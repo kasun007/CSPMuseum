@@ -3,7 +3,7 @@
 - [x] Phase 0 — Project setup
 - [x] Phase 1 — Brand tokens, app shell, English and Sinhala
 - [x] Phase 2 — Content model and seed data
-- [ ] Phase 3 — Syllabus
+- [x] Phase 3 — Syllabus
 - [ ] Phase 4 — Timeline and knowledge network
 - [ ] Phase 5 — Museum core
 - [ ] Phase 6 — Exhibits, primary texts and guided tours
@@ -35,3 +35,12 @@
 - **Open:** Russell, Wittgenstein and Arendt are profiled but not named in any hall; left unplaced for CSP to decide.
 - Project Gutenberg was down for maintenance on 2026-11-25, so no legal-text links could be verified.
 - CMS edits clear the content cache and revalidate all static pages (`src/cms/hooks.ts`).
+
+### Phase 3
+- Static pages in /en and /si: `/syllabus`, `/syllabus/[module]` (7), `/philosophers` (filters), `/philosophers/[slug]` (52),
+  `/glossary` (A–Z + filter + concepts), `/reading`.
+- Study page objectives, arguments and discussion questions are the module's items that mention the thinker; when none
+  match, the card shows "To be added" (no per-philosopher objectives exist in the seed yet).
+- "Back to museum" uses `?from=<hall>&pos=<x,z,yaw>` when present, else the philosopher's hall.
+- Progress (localStorage) powers module bars, "Mark as complete" and gold checks.
+- Playwright: `tests/e2e/syllabus.spec.ts` (every module, five study pages, both locales, axe clean).

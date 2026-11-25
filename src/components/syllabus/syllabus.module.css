@@ -1,0 +1,24 @@
+.progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.progressTrack {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+  overflow: hidden;
+  min-width: 80px;
+}
+.progressFill {
+  display: block;
+  height: 100%;
+  background: var(--color-accent);
+  border-radius: inherit;
+}
+.progressText {
+  font: var(--type-small);
+  color: var(--color-muted);
+  white-space: nowrap;
+}

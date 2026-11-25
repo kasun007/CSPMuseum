@@ -1,4 +1,5 @@
 import type { Metadata } from 'next'
+import Script from 'next/script'
 import { hasLocale, NextIntlClientProvider } from 'next-intl'
 import { getTranslations, setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
@@ -30,10 +31,10 @@ export default async function LocaleLayout({ children, params }: LayoutProps<'/[
   const t = await getTranslations({ locale, namespace: 'header' })
   return (
     <html lang={locale} className={`${workSans.variable} ${notoSinhala.variable}`} suppressHydrationWarning>
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: motionBootScript }} />
-      </head>
       <body>
+        <Script id="motion-boot" strategy="beforeInteractive">
+          {motionBootScript}
+        </Script>
         <a href="#main" className="skip-link">
           {t('skip')}
         </a>

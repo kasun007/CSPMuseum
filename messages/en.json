@@ -194,7 +194,8 @@
     "reference": "Reference entry",
     "place": "Place",
     "movements": "Movements",
-    "notProfiled": "This philosopher has not been profiled yet. CSP faculty will add the study unit."
+    "notProfiled": "This philosopher has not been profiled yet. CSP faculty will add the study unit.",
+    "unit": "Unit {n}"
   },
   "philosophers": {
     "title": "Philosophers",
