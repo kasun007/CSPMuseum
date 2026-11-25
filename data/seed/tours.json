@@ -1,0 +1,33 @@
+{
+  "_meta": {
+    "status": "DRAFT routes. Tour titles are from docs/requirements.md (Guided tours). Stops are a first proposal following the hall order and the movements in content.json; narration is empty until CSP faculty write it (EN and SI)."
+  },
+  "tours": [
+    { "slug": "ancient-greek", "title": "A journey through ancient Greek philosophy", "stops": [
+      { "hall": "hall-1", "philosopher": "thales" }, { "hall": "hall-1", "philosopher": "heraclitus" }, { "hall": "hall-1", "philosopher": "parmenides" },
+      { "hall": "hall-1", "philosopher": "socrates" }, { "hall": "hall-1", "philosopher": "plato" }, { "hall": "hall-1", "philosopher": "aristotle" },
+      { "hall": "hall-1", "book": "republic" } ] },
+    { "slug": "rationalism", "title": "The development of rationalism", "stops": [
+      { "hall": "hall-3", "philosopher": "descartes" }, { "hall": "hall-3", "book": "meditations" }, { "hall": "hall-3", "philosopher": "spinoza" },
+      { "hall": "hall-3", "philosopher": "kant" } ] },
+    { "slug": "kant-to-hegel", "title": "From Kant to Hegel", "stops": [
+      { "hall": "hall-3", "philosopher": "kant" }, { "hall": "hall-3", "book": "critique-of-pure-reason" }, { "hall": "hall-4", "philosopher": "hegel" },
+      { "hall": "hall-4", "book": "phenomenology-of-spirit" } ] },
+    { "slug": "nietzsche", "title": "Understanding Nietzsche", "stops": [
+      { "hall": "hall-4", "philosopher": "schopenhauer" }, { "hall": "hall-4", "philosopher": "nietzsche" }, { "hall": "hall-4", "book": "zarathustra" } ] },
+    { "slug": "existentialism", "title": "The origins of existentialism", "stops": [
+      { "hall": "hall-4", "philosopher": "kierkegaard" }, { "hall": "hall-4", "philosopher": "nietzsche" }, { "hall": "hall-5", "philosopher": "heidegger" },
+      { "hall": "hall-5", "philosopher": "sartre" }, { "hall": "hall-5", "philosopher": "beauvoir" }, { "hall": "hall-5", "philosopher": "camus" } ] },
+    { "slug": "heidegger", "title": "Heidegger and the question of being", "stops": [
+      { "hall": "hall-5", "philosopher": "husserl" }, { "hall": "hall-5", "philosopher": "heidegger" }, { "hall": "hall-5", "book": "being-and-time" } ] },
+    { "slug": "structuralism", "title": "From structuralism to post-structuralism", "stops": [
+      { "hall": "hall-6", "philosopher": "saussure" }, { "hall": "hall-6", "philosopher": "levi-strauss" }, { "hall": "hall-6", "philosopher": "lacan" },
+      { "hall": "hall-6", "philosopher": "foucault" }, { "hall": "hall-6", "philosopher": "derrida" }, { "hall": "hall-6", "philosopher": "deleuze" } ] },
+    { "slug": "derrida", "title": "Derrida and deconstruction", "stops": [
+      { "hall": "hall-5", "philosopher": "husserl" }, { "hall": "hall-6", "philosopher": "saussure" }, { "hall": "hall-6", "philosopher": "derrida" },
+      { "hall": "hall-6", "book": "of-grammatology" } ] },
+    { "slug": "contemporary-realism", "title": "Contemporary realism and new materialism", "stops": [
+      { "hall": "hall-7", "philosopher": "badiou" }, { "hall": "hall-7", "philosopher": "meillassoux" }, { "hall": "hall-7", "book": "after-finitude" },
+      { "hall": "hall-7", "philosopher": "harman" } ] }
+  ]
+}

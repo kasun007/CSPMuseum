@@ -2,7 +2,7 @@
 
 - [x] Phase 0 — Project setup
 - [x] Phase 1 — Brand tokens, app shell, English and Sinhala
-- [ ] Phase 2 — Content model and seed data
+- [x] Phase 2 — Content model and seed data
 - [ ] Phase 3 — Syllabus
 - [ ] Phase 4 — Timeline and knowledge network
 - [ ] Phase 5 — Museum core
@@ -20,3 +20,18 @@
 - Language switch keeps path, query and hash (`src/lib/locale-path.ts`, unit-tested).
 - Reduced motion and lightweight mode live in `src/lib/preferences.ts` (localStorage + device setting).
 - Review page: `/en/styleguide`.
+
+### Phase 2
+- Payload 3 at `/admin`, localized (en default, si falls back to en).
+- Database: local SQLite file `data/csp.db` unless `DATABASE_URL` is a `postgres://` URL (Supabase).
+- `pnpm seed` upserts by slug (idempotent): 46 profiled philosophers + 6 name-only records
+  (Saussure, Lévi-Strauss, Badiou, Meillassoux, Harman, and Freud because links refer to him),
+  7 periods, 30 movements, 37 concepts, 32 glossary terms, 82 links, 10 videos, 11 halls, 11 books, 9 tours,
+  CSP courses/publications/events, CSP covers as Media (credit + licence recorded).
+- Media requires alt, credit, licence and source; a portrait must reference such a media item
+  (`scripts/verify-cms.ts` checks the refusal).
+- `data/seed/halls.json`, `books.json`, `tours.json` are **drafts** (see their `_meta`): titles and minimum lists come
+  from the requirements; summaries, narration and legal-text links are empty until CSP supplies them.
+- **Open:** Russell, Wittgenstein and Arendt are profiled but not named in any hall; left unplaced for CSP to decide.
+- Project Gutenberg was down for maintenance on 2026-11-25, so no legal-text links could be verified.
+- CMS edits clear the content cache and revalidate all static pages (`src/cms/hooks.ts`).

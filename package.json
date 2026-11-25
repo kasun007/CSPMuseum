@@ -12,7 +12,7 @@
     "test": "vitest run",
     "check": "next typegen && tsc --noEmit && eslint && vitest run",
     "test:e2e": "playwright test",
-    "seed": "tsx scripts/seed.ts",
+    "seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "format": "prettier --write .",
     "payload": "payload"
   },
@@ -34,6 +34,7 @@
     "payload": "3.94.2",
     "react": "19.3.0",
     "react-dom": "19.3.0",
+    "server-only": "0.0.1",
     "three": "0.187.0"
   },
   "devDependencies": {

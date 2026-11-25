@@ -1,0 +1,35 @@
+{
+  "_meta": {
+    "status": "Draft hall layout. Hall names and minimum philosophers are from docs/requirements.md (Virtual museum → Exhibition halls). Profiled philosophers not named there are added to the hall of their period. Portraits are ordered by birth date; name-only records follow. CSP to confirm.",
+    "unplaced": ["russell", "wittgenstein", "arendt"],
+    "unplacedNote": "Profiled 20th-century thinkers outside phenomenology/existentialism and structuralism. Open question for CSP: which hall (or a new one) they belong in."
+  },
+  "halls": [
+    { "slug": "hall-1", "number": 1, "wing": "main", "title": "Ancient philosophy", "rangeLabel": "c. 600 BCE – 300 CE", "periods": ["ancient"],
+      "philosophers": ["thales", "socrates", "plato", "aristotle", "heraclitus", "parmenides", "epicurus", "pythagoras", "zeno", "plotinus"] },
+    { "slug": "hall-2", "number": 2, "wing": "main", "title": "Medieval philosophy", "rangeLabel": "300 – 1500", "periods": ["medieval"],
+      "philosophers": ["augustine", "avicenna", "ghazali", "averroes", "aquinas", "ockham"] },
+    { "slug": "hall-3", "number": 3, "wing": "main", "title": "Renaissance and early modern", "rangeLabel": "1400 – 1800", "periods": ["renaissance", "early-modern"],
+      "philosophers": ["machiavelli", "bacon", "descartes", "spinoza", "locke", "hume", "kant", "berkeley", "rousseau"] },
+    { "slug": "hall-4", "number": 4, "wing": "main", "title": "German philosophy and the 19th century", "rangeLabel": "1800 – 1900", "periods": ["nineteenth"],
+      "philosophers": ["hegel", "schopenhauer", "kierkegaard", "marx", "nietzsche", "mill"] },
+    { "slug": "hall-5", "number": 5, "wing": "main", "title": "Phenomenology and existentialism", "rangeLabel": "1900 – 2000", "periods": ["twentieth"],
+      "philosophers": ["husserl", "heidegger", "sartre", "beauvoir", "camus"] },
+    { "slug": "hall-6", "number": 6, "wing": "main", "title": "Structuralism and post-structuralism", "rangeLabel": "1900 – 2000", "periods": ["twentieth"],
+      "philosophers": ["saussure", "levi-strauss", "foucault", "derrida", "deleuze", "lacan"] },
+    { "slug": "hall-7", "number": 7, "wing": "main", "title": "Contemporary philosophy", "rangeLabel": "2000 – present", "periods": ["contemporary"],
+      "philosophers": ["badiou", "meillassoux", "harman", "zizek", "butler", "habermas"] },
+    { "slug": "hall-8", "number": 8, "wing": "world", "title": "Indian philosophy", "rangeLabel": "", "periods": [], "philosophers": [] },
+    { "slug": "hall-9", "number": 9, "wing": "world", "title": "Buddhist philosophy", "rangeLabel": "", "periods": [], "philosophers": [] },
+    { "slug": "hall-10", "number": 10, "wing": "world", "title": "Chinese philosophy", "rangeLabel": "", "periods": [], "philosophers": [] },
+    { "slug": "hall-11", "number": 11, "wing": "world", "title": "Islamic philosophy", "rangeLabel": "", "periods": [], "philosophers": [] }
+  ],
+  "nameOnly": [
+    { "slug": "saussure", "name": "Ferdinand de Saussure", "period": "twentieth", "fromExternal": true },
+    { "slug": "levi-strauss", "name": "Claude Lévi-Strauss", "period": "twentieth" },
+    { "slug": "badiou", "name": "Alain Badiou", "period": "contemporary" },
+    { "slug": "meillassoux", "name": "Quentin Meillassoux", "period": "contemporary" },
+    { "slug": "harman", "name": "Graham Harman", "period": "contemporary" },
+    { "slug": "freud", "name": "Sigmund Freud", "period": "twentieth", "fromExternal": true }
+  ]
+}

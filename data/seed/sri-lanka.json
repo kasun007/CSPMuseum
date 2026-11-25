@@ -1,0 +1,22 @@
+{
+  "_meta": {
+    "status": "Items confirmed on csp.lk as listed in docs/build-guide.md (Phase 7) and docs/requirements.md (Philosophy in Sri Lanka). Covers are CSP's own, used as supplied. Empty fields show 'To be added'."
+  },
+  "courses": [
+    { "slug": "deconstruction", "title": "The Deconstruction Course", "short": "Deconstruction", "duration": "6 months", "url": "https://csp.lk/en/courses/index.html" },
+    { "slug": "postmodernism", "title": "Postmodernism", "short": "Postmodernism", "duration": "6 months", "url": "https://csp.lk/en/courses/index.html" }
+  ],
+  "publications": [
+    { "slug": "realness-of-the-artistic-object", "title": "The Realness of the Artistic Object", "authors": "", "price": "", "launchDate": "", "cover": "/brand/covers/book-realness-of-the-artistic-object.jpg" },
+    { "slug": "philosophical-papers", "title": "Philosophical Papers", "authors": "ed. Ranga Manupriya", "price": "Rs. 1,650", "launchDate": "", "cover": "/brand/covers/book-philosophical-papers.jpg" },
+    { "slug": "being-and-thought", "title": "Being and Thought", "authors": "Vangeesa Sumanasekara", "price": "Rs. 950", "launchDate": "", "cover": "/brand/covers/book-being-and-thought.jpg" },
+    { "slug": "politics-of-universality", "title": "Politics of Universality", "authors": "Ranga Manupriya, Waranga de Silva, Vangeesa Sumanasekara", "price": "Rs. 950", "launchDate": "", "cover": "/brand/covers/book-politics-of-universality.jpg" },
+    { "slug": "alternative-nalinism", "title": "An Introduction to an Alternative Nalinism", "authors": "Vangeesa Sumanasekara", "price": "Rs. 500", "launchDate": "", "cover": "/brand/covers/book-alternative-nalinism.jpg" },
+    { "slug": "after-finitude-si", "title": "After Finitude (Sinhala)", "authors": "Quentin Meillassoux", "price": "", "launchDate": "", "cover": "/brand/covers/book-after-finitude.jpg" }
+  ],
+  "events": [
+    { "slug": "book-launch-2026-08", "date": "2026-08-25", "title": "Book launch", "line": "" },
+    { "slug": "opening-ceremony-2025-10", "date": "2025-10-10", "title": "Opening ceremony", "line": "Remarks from the ceremony" },
+    { "slug": "sunday-observer-2025-09", "date": "2025-09-21", "title": "Press", "line": "Interview in the Sunday Observer" }
+  ]
+}

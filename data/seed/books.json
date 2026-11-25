@@ -1,0 +1,18 @@
+{
+  "_meta": {
+    "status": "DRAFT structure for CSP. Titles and authors are the minimum set in docs/requirements.md; publication dates are copied from the authors' works lists in content.json where given. Background, arguments, importance, introductions and legal-text links are empty ('To be added') until CSP faculty supply and check them. Project Gutenberg could not be reached to verify links on 2026-11-25, so no legal-text links are listed."
+  },
+  "books": [
+    { "slug": "republic", "title": "Republic", "author": "plato", "firstPublished": "" },
+    { "slug": "metaphysics", "title": "Metaphysics", "author": "aristotle", "firstPublished": "" },
+    { "slug": "meditations", "title": "Meditations on First Philosophy", "author": "descartes", "firstPublished": "1641" },
+    { "slug": "critique-of-pure-reason", "title": "Critique of Pure Reason", "author": "kant", "firstPublished": "1781; 2nd ed. 1787" },
+    { "slug": "phenomenology-of-spirit", "title": "Phenomenology of Spirit", "author": "hegel", "firstPublished": "1807" },
+    { "slug": "capital", "title": "Capital, Vol. 1", "author": "marx", "firstPublished": "1867" },
+    { "slug": "zarathustra", "title": "Thus Spoke Zarathustra", "author": "nietzsche", "firstPublished": "1883–1885" },
+    { "slug": "being-and-time", "title": "Being and Time", "author": "heidegger", "firstPublished": "1927" },
+    { "slug": "being-and-nothingness", "title": "Being and Nothingness", "author": "sartre", "firstPublished": "1943" },
+    { "slug": "of-grammatology", "title": "Of Grammatology", "author": "derrida", "firstPublished": "1967" },
+    { "slug": "after-finitude", "title": "After Finitude", "author": "meillassoux", "firstPublished": "", "cspEdition": true, "cover": "/brand/covers/book-after-finitude.jpg" }
+  ]
+}
