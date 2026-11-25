@@ -246,7 +246,8 @@
     "noConnections": "No documented links for this thinker yet.",
     "openStudy": "Open study page",
     "living": "living",
-    "keysHint": "← → to step between periods"
+    "keysHint": "← → to step between periods",
+    "selectedLabel": "Selected"
   },
   "network": {
     "title": "Knowledge network",

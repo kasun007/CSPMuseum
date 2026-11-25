@@ -4,7 +4,7 @@
 - [x] Phase 1 — Brand tokens, app shell, English and Sinhala
 - [x] Phase 2 — Content model and seed data
 - [x] Phase 3 — Syllabus
-- [ ] Phase 4 — Timeline and knowledge network
+- [x] Phase 4 — Timeline and knowledge network
 - [ ] Phase 5 — Museum core
 - [ ] Phase 6 — Exhibits, primary texts and guided tours
 - [ ] Phase 7 — Sri Lanka, search, progress and videos
@@ -44,3 +44,15 @@
 - "Back to museum" uses `?from=<hall>&pos=<x,z,yaw>` when present, else the philosopher's hall.
 - Progress (localStorage) powers module bars, "Mark as complete" and gold checks.
 - Playwright: `tests/e2e/syllabus.spec.ts` (every module, five study pages, both locales, axe clean).
+
+### Phase 4
+- `src/three/quality.ts`: detect-gpu (benchmarks self-hosted in `public/benchmarks`) → full / simplified / light;
+  override with `?quality=` or the Lightweight mode toggle (localStorage).
+- `/timeline`: R3F scene (dynamic import, no SSR): seven marble platforms joined by a gold line, a stand-in bust per
+  thinker spaced by birth year (blended with rank to avoid clumps); prev/next/overview and ← →; hover card; selection
+  draws links (influence solid gold, critique dashed bronze, affinity dotted). Side list of buttons is the keyboard path.
+  2D lifespan chart (piecewise axis, period bands) is always present and is the default under 760 px / light.
+- `/network`: 3D graph (x = time, clusters by movement) and 2D SVG with focusable nodes; filters per link kind plus
+  computed "shared movement" (off by default); selecting isolates links and lists evidence notes. `?focus=<slug>`.
+- 3D text uses `src/three/objects/TextPlane.tsx` (canvas texture in Work Sans) — no external font fetch.
+- R3F disposes geometries/materials on unmount; TextPlane disposes its texture.

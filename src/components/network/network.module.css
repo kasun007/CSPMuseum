@@ -1,0 +1,162 @@
+.view {
+  display: grid;
+  gap: var(--space-6);
+}
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.kindLabel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.main {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: var(--space-6);
+  align-items: start;
+}
+.canvasWrap {
+  min-width: 0;
+}
+.stage3d {
+  height: 620px;
+  border-radius: var(--radius-xl);
+  overflow: hidden;
+  background: var(--color-ink);
+}
+.svgScroll {
+  overflow-x: auto;
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-4);
+}
+.svg {
+  width: 100%;
+  min-width: 900px;
+  height: auto;
+  display: block;
+}
+.clusterLabel {
+  font: 500 10px/1 var(--font-sans);
+  fill: var(--color-muted);
+}
+.tick {
+  font: 400 11px/1 var(--font-sans);
+  fill: var(--color-muted);
+}
+.node {
+  cursor: pointer;
+  outline: none;
+}
+.node:focus-visible circle {
+  stroke: var(--color-accent-deep);
+  stroke-width: 3px;
+}
+.node:hover .nodeLabel,
+.node:focus-visible .nodeLabel {
+  fill: var(--color-accent-deep);
+  font-weight: 600;
+}
+.nodeLabel {
+  font: 500 11px/1 var(--font-sans);
+  fill: var(--color-ink);
+}
+.nodeSel {
+  fill: var(--color-accent-deep);
+  font-weight: 600;
+  font-size: 12px;
+}
+.side {
+  display: grid;
+  gap: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  padding: var(--space-6);
+  position: sticky;
+  top: 100px;
+  max-height: calc(100vh - 120px);
+  overflow: auto;
+}
+.small {
+  font: var(--type-small);
+  color: var(--color-muted);
+}
+.selName {
+  font: var(--type-title);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+.evidence {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+.evidence li {
+  display: flex;
+  gap: var(--space-3);
+  align-items: flex-start;
+  font: var(--type-small);
+}
+.evidence li svg {
+  margin-top: 12px;
+}
+.linkBtn {
+  background: none;
+  border: 0;
+  padding: 0;
+  min-height: 32px;
+  font: var(--type-label);
+  color: var(--color-accent-deep);
+  text-decoration: underline;
+  cursor: pointer;
+  text-align: left;
+}
+.note {
+  color: var(--color-text);
+}
+.picker {
+  display: grid;
+  gap: var(--space-1);
+  margin-top: var(--space-4);
+}
+.select {
+  min-height: 44px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink);
+  background: var(--color-surface);
+  font: var(--type-label);
+  color: var(--color-ink);
+}
+@media (max-width: 1099px) {
+  .main {
+    grid-template-columns: 1fr;
+  }
+  .side {
+    position: static;
+    max-height: none;
+  }
+  .stage3d {
+    height: 460px;
+  }
+}
