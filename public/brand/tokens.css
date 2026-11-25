@@ -1,0 +1,46 @@
+/* Colombo School of Philosophy — generated from the CSP design system tokens (v3) */
+@font-face { font-family: "Work Sans"; src: url("fonts/WorkSans-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+@font-face { font-family: "Noto Sans Sinhala"; src: url("fonts/NotoSansSinhala-Variable.woff2") format("woff2"); font-weight: 100 900; font-style: normal; font-display: swap; }
+
+:root {
+  /* Colour */
+  --color-ink: #14263a;          /* headings, filled buttons, dark panels */
+  --color-ink-soft: #22384f;     /* hover on navy, borders on dark panels */
+  --color-text: #2b3138;         /* body copy */
+  --color-muted: #5d6570;        /* secondary text (not on ink) */
+  --color-paper: #f6f5f1;        /* page background, inner card panels */
+  --color-surface: #ffffff;      /* cards, header bar, light pills */
+  --color-line: #e3e1db;         /* card borders, dividers */
+  --color-accent: #a8834a;       /* antique gold: 24px+ text, dots, highlights */
+  --color-accent-deep: #7d5f2c;  /* gold at text size: links, focus ring */
+  --color-tint: #efe8da;         /* sand tint; secondary text on ink */
+  --on-accent: var(--color-ink);
+
+  /* Type */
+  --font-sans: "Work Sans", "Noto Sans Sinhala", system-ui, sans-serif;
+  --font-si-sans: "Noto Sans Sinhala", "Work Sans", system-ui, sans-serif;
+  --type-display: 500 3.625rem/4rem var(--font-sans);     --type-display-tracking: -0.02em;
+  --type-heading: 400 3rem/3.5rem var(--font-sans);       --type-heading-tracking: -0.02em;
+  --type-title: 500 1.5rem/1.875rem var(--font-sans);     --type-title-tracking: -0.01em;
+  --type-label: 500 0.9375rem/1.25rem var(--font-sans);
+  --type-lead: 400 1.25rem/1.875rem var(--font-sans);
+  --type-body: 400 1rem/1.5rem var(--font-sans);
+  --type-small: 400 0.875rem/1.25rem var(--font-sans);
+  --type-button: 500 0.9375rem/1.25rem var(--font-sans);
+  --type-tag: 500 0.6875rem/1rem var(--font-sans);        --type-tag-tracking: 0.06em;
+  --type-si-heading: 500 2.5rem/3.75rem var(--font-si-sans);
+  --type-si-body: 400 1rem/1.875rem var(--font-si-sans);
+
+  /* Spacing (4px base) */
+  --space-1: 0.25rem; --space-2: 0.5rem; --space-3: 0.75rem; --space-4: 1rem; --space-6: 1.5rem;
+  --space-8: 2rem; --space-12: 3rem; --space-16: 4rem; --space-24: 6rem;
+
+  /* Radius */
+  --radius-sm: 8px; --radius-md: 16px; --radius-lg: 24px; --radius-xl: 30px; --radius-pill: 100px;
+
+  /* Shadow, filters, layout */
+  --shadow-float: 1px 3px 10px #00000033;
+  --filter-photo: grayscale(1) contrast(1.1);
+  --filter-banner: grayscale(1) contrast(1.1) brightness(0.45);
+  --layout-max: 77.5rem; --layout-measure: 38rem; --layout-gutter: 1.25rem;
+}
