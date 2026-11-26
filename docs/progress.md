@@ -58,22 +58,33 @@
 - R3F disposes geometries/materials on unmount; TextPlane disposes its texture.
 
 ### Phase 5
-- 3D follows `design/museum-concept/scene.html` (the design reference) as exactly as possible:
-  - **Hall:** 15 × 8 × 44 m; navy walls with a marble dado, gold rail and cornice; skylight strip with marble beams every 5 m.
-  - **Portraits:** 2.4 × 3 m in gold frames, each with a paper name plate and a warm spotlight.
-  - **Fittings:** brass posts at ±4.6 m and a pedestal bust 20 m in.
-  - **Camera and atmosphere:** eye height 3.4 m, 58° field of view, exponential fog.
-  - **Entrance:** portico, steps, 10 fluted columns, gold inscription, pediment with navy tympanum and owl medallion, lamp posts, moonlight.
-- The concept was written for three r128's legacy lighting. Light intensities are converted to physical units and tuned by screenshot against `docs/images/3d/*.png`.
-- **Quality tiers:**
-  - full: reflective floor, shadows, a spotlight per portrait, column uplights;
-  - simplified: no reflections or shadows;
-  - light: no spotlights; the 2D gallery is the default.
-- **Routes:**
-  - `/museum`: index of the 11 halls.
-  - `/museum/[hall]`: the 3D hall, with a HUD, map (M), reticle and hint card. E or click selects a portrait, and a temporary card links to the study page.
-  - **URL state:** `?pos=x,z,yaw` is kept in sync; `?view=2d` switches to the gallery.
-  - **Hall transitions:** the next hall is prefetched near the door, with a fade on transition.
-  - **Accessible route:** a keyboard portrait list with "Walk here" and "Explore".
-- The selection card is a stand-in. Phase 6 replaces it with the full ExhibitPanel.
-- World-wing halls (8–11) have no portraits yet and show "This hall is still being curated".
+- **Design source:**
+  - The entrance follows `design/museum-concept/scene.html`.
+  - The halls follow the approved walkthrough, `design/walkthrough/index.html` (starter update, 2026-11-26).
+- **Building:** Halls 1–7 are one continuous gallery, 7 × 44 m. Doorway walls have gold frames and are signed on both sides.
+- **Hall fittings:**
+  - Portraits are 0.78 × the concept size, with a soft halo.
+  - Display cases stand opposite their author's portrait.
+  - Two busts flank each far door, with brass posts along the walls.
+  - A few spotlights follow the visitor.
+- **Visitor:**
+  - A generic figure (not a likeness), seen from behind, with an Eye view toggle.
+  - On Enter, the visitor walks up the portico steps.
+- **Guided walk:**
+  - On by default; stops at each portrait and case with a "Now viewing" card.
+  - The card's line is the first sentence of the CMS bio, or "Profile to be added".
+  - Controls: Pause, Speed 1×/2×/4×, Walk myself (W/S walk, A/D turn, drag to look), Back to entrance.
+  - The end card says "You have walked from Thales to the present".
+- **Additions to the design, from the requirements and build guide:**
+  - **Keys:** M toggles the map; E opens the viewed portrait's study page.
+  - **URL:** `?pos=` (relative to the hall) restores the spot in "Walk myself" mode, and the URL follows the hall being walked.
+  - **2D:** 2D gallery by default on phones and in the light tier; a keyboard portrait list with "Walk here"; a flat page for the world-wing halls.
+  - **Reduced motion:** turns the guided walk off; "Walk here" cuts instead of walking.
+- **Data changes:**
+  - `halls.json` uses the approved hall lists and order, plus the walkthrough's ranges (Hall 5 1900–1960, Hall 6 1910–1990).
+  - Pythagoras, Zeno, Plotinus, Ockham, Berkeley, Rousseau and Habermas are now `unplaced` (open question for CSP).
+  - `books.json` gains hall/beside placement, display-case captions, missing dates and stand-in cover colours from the walkthrough, plus *Summa Theologiae* (Hall 2).
+- **Portraits:** the walkthrough's per-period bust drawings are **not** used. Portraits use `public/brand/stand-in-bust.svg` with the stand-in label (CLAUDE.md rule).
+- **Name plates:** moved 0.1 m forward. In the walkthrough they sit behind the dado and are hidden.
+- **Tooling:** Rapier physics was removed; collisions use the walkthrough's simple rules (`walkLayout.ts`, unit-tested).
+- **Placeholder:** the selection card is a stand-in until the Phase 6 ExhibitPanel.

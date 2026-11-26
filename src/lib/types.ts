@@ -111,6 +111,13 @@ export type Book = {
   legalTexts: { label: string; url: string; licence: string }[]
   cover: ImageRef | null
   cspEdition: boolean
+  /** hall whose display cases show it, and the portrait it stands opposite */
+  hall: string | null
+  beside: string | null
+  /** one-line display-case caption */
+  caption: string
+  /** background of the typographic stand-in cover (until a licensed cover is entered) */
+  standInColour: string
 }
 
 export type TourStop = { hall: string; philosopher: string | null; book: string | null; narration: string }

@@ -23,7 +23,6 @@
     "@payloadcms/richtext-lexical": "3.94.2",
     "@react-three/drei": "10.7.9",
     "@react-three/fiber": "9.8.2",
-    "@react-three/rapier": "2.2.0",
     "@supabase/supabase-js": "2.119.2",
     "detect-gpu": "5.0.70",
     "graphql": "16.15.0",

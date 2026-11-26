@@ -90,7 +90,7 @@ export type RawHalls = {
   nameOnly: { slug: string; name: string; period: string; fromExternal?: boolean }[]
 }
 export type RawBooks = {
-  books: { slug: string; title: string; author: string; firstPublished: string; cspEdition?: boolean; cover?: string }[]
+  books: { slug: string; title: string; author: string; firstPublished: string; cspEdition?: boolean; cover?: string; hall?: string; beside?: string; caption?: string; standInColour?: string }[]
 }
 export type RawTours = {
   tours: { slug: string; title: string; stops: { hall: string; philosopher?: string; book?: string; narration?: string }[] }[]
@@ -228,7 +228,7 @@ export function buildSeed(
       .map((v) => v.id),
   }))
 
-  /* Portraits in a hall: profiled by birth year, then name-only records. */
+  /* Portraits hang in the order listed in halls.json (the approved walkthrough order). */
   const halls: Hall[] = hallsFile.halls.map((h) => ({
     slug: h.slug,
     number: h.number,
@@ -236,13 +236,7 @@ export function buildSeed(
     rangeLabel: h.rangeLabel,
     periods: h.periods,
     wing: h.wing,
-    philosophers: [...h.philosophers].sort((a, b) => {
-      const pa = byId.get(a)
-      const pb = byId.get(b)
-      const ka = pa?.profiled ? (pa.born ?? 0) : Number.POSITIVE_INFINITY
-      const kb = pb?.profiled ? (pb.born ?? 0) : Number.POSITIVE_INFINITY
-      return ka - kb
-    }),
+    philosophers: [...h.philosophers],
   }))
 
   const links: Link[] = content.links.map((l) => ({ from: l.from, to: l.to, kind: l.kind as LinkKind, note: l.note }))
@@ -260,6 +254,10 @@ export function buildSeed(
     legalTexts: [],
     cover: b.cover ? CSP_COVER(b.cover, b.cspEdition ? `${b.title} (CSP Sinhala edition)` : b.title) : null,
     cspEdition: Boolean(b.cspEdition),
+    hall: b.hall ?? null,
+    beside: b.beside ?? null,
+    caption: b.caption ?? '',
+    standInColour: b.standInColour ?? '',
   }))
 
   const tours: Tour[] = toursFile.tours.map((t, i) => ({

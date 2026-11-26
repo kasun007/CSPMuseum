@@ -1,18 +1,128 @@
 {
   "_meta": {
-    "status": "DRAFT structure for CSP. Titles and authors are the minimum set in docs/requirements.md; publication dates are copied from the authors' works lists in content.json where given. Background, arguments, importance, introductions and legal-text links are empty ('To be added') until CSP faculty supply and check them. Project Gutenberg could not be reached to verify links on 2026-11-25, so no legal-text links are listed."
+    "status": "DRAFT structure for CSP. Titles and authors are the minimum set in docs/requirements.md; publication dates are copied from the authors' works lists in content.json where given. Background, arguments, importance, introductions and legal-text links are empty ('To be added') until CSP faculty supply and check them. Project Gutenberg could not be reached to verify links on 2026-11-25, so no legal-text links are listed. Hall placement, the display-case caption, missing dates (Republic, Metaphysics, Summa Theologiae, After Finitude) and the stand-in cover colours come from the approved walkthrough design (design/walkthrough/index.html). Summa Theologiae is added because the walkthrough shows it in Hall 2."
   },
   "books": [
-    { "slug": "republic", "title": "Republic", "author": "plato", "firstPublished": "" },
-    { "slug": "metaphysics", "title": "Metaphysics", "author": "aristotle", "firstPublished": "" },
-    { "slug": "meditations", "title": "Meditations on First Philosophy", "author": "descartes", "firstPublished": "1641" },
-    { "slug": "critique-of-pure-reason", "title": "Critique of Pure Reason", "author": "kant", "firstPublished": "1781; 2nd ed. 1787" },
-    { "slug": "phenomenology-of-spirit", "title": "Phenomenology of Spirit", "author": "hegel", "firstPublished": "1807" },
-    { "slug": "capital", "title": "Capital, Vol. 1", "author": "marx", "firstPublished": "1867" },
-    { "slug": "zarathustra", "title": "Thus Spoke Zarathustra", "author": "nietzsche", "firstPublished": "1883–1885" },
-    { "slug": "being-and-time", "title": "Being and Time", "author": "heidegger", "firstPublished": "1927" },
-    { "slug": "being-and-nothingness", "title": "Being and Nothingness", "author": "sartre", "firstPublished": "1943" },
-    { "slug": "of-grammatology", "title": "Of Grammatology", "author": "derrida", "firstPublished": "1967" },
-    { "slug": "after-finitude", "title": "After Finitude", "author": "meillassoux", "firstPublished": "", "cspEdition": true, "cover": "/brand/covers/book-after-finitude.jpg" }
+    {
+      "slug": "republic",
+      "title": "Republic",
+      "author": "plato",
+      "firstPublished": "c. 375 BCE",
+      "hall": "hall-1",
+      "beside": "plato",
+      "caption": "A dialogue on justice that builds an ideal city to see justice \"writ large\", with the allegory of the cave.",
+      "standInColour": "#6b2b2b"
+    },
+    {
+      "slug": "metaphysics",
+      "title": "Metaphysics",
+      "author": "aristotle",
+      "firstPublished": "4th century BCE",
+      "hall": "hall-1",
+      "beside": "aristotle",
+      "caption": "Aristotle's inquiry into being as being, substance and first causes; the title was given by later editors.",
+      "standInColour": "#3e4b2e"
+    },
+    {
+      "slug": "summa-theologiae",
+      "title": "Summa Theologiae",
+      "author": "aquinas",
+      "firstPublished": "1265–1274",
+      "hall": "hall-2",
+      "beside": "aquinas",
+      "caption": "An unfinished summary of Christian theology, set out as questions, objections and replies.",
+      "standInColour": "#4b2d4a"
+    },
+    {
+      "slug": "meditations",
+      "title": "Meditations on First Philosophy",
+      "author": "descartes",
+      "firstPublished": "1641",
+      "hall": "hall-3",
+      "beside": "descartes",
+      "caption": "Six meditations that doubt everything that can be doubted, to find a foundation in \"I think\".",
+      "standInColour": "#2d3c55"
+    },
+    {
+      "slug": "critique-of-pure-reason",
+      "title": "Critique of Pure Reason",
+      "author": "kant",
+      "firstPublished": "1781; 2nd ed. 1787",
+      "hall": "hall-3",
+      "beside": "kant",
+      "caption": "Asks what we can know a priori; argues we know appearances, not things in themselves.",
+      "standInColour": "#14263a"
+    },
+    {
+      "slug": "phenomenology-of-spirit",
+      "title": "Phenomenology of Spirit",
+      "author": "hegel",
+      "firstPublished": "1807",
+      "hall": "hall-4",
+      "beside": "hegel",
+      "caption": "Traces consciousness through its forms, including the famous master–slave dialectic.",
+      "standInColour": "#4a3524"
+    },
+    {
+      "slug": "capital",
+      "title": "Capital, Vol. 1",
+      "author": "marx",
+      "firstPublished": "1867",
+      "hall": "hall-4",
+      "beside": "marx",
+      "caption": "A critique of political economy: commodities, labour-power and the production of surplus value.",
+      "standInColour": "#6e2121"
+    },
+    {
+      "slug": "zarathustra",
+      "title": "Thus Spoke Zarathustra",
+      "author": "nietzsche",
+      "firstPublished": "1883–1885",
+      "hall": "hall-4",
+      "beside": "nietzsche",
+      "caption": "A philosophical narrative that introduces the overman and the eternal recurrence.",
+      "standInColour": "#2b4a4a"
+    },
+    {
+      "slug": "being-and-time",
+      "title": "Being and Time",
+      "author": "heidegger",
+      "firstPublished": "1927",
+      "hall": "hall-5",
+      "beside": "heidegger",
+      "caption": "Reopens the question of the meaning of being through an analysis of human existence (Dasein).",
+      "standInColour": "#3a3a3a"
+    },
+    {
+      "slug": "being-and-nothingness",
+      "title": "Being and Nothingness",
+      "author": "sartre",
+      "firstPublished": "1943",
+      "hall": "hall-5",
+      "beside": "sartre",
+      "caption": "An essay on phenomenological ontology: consciousness, freedom and bad faith.",
+      "standInColour": "#30405a"
+    },
+    {
+      "slug": "of-grammatology",
+      "title": "Of Grammatology",
+      "author": "derrida",
+      "firstPublished": "1967",
+      "hall": "hall-6",
+      "beside": "derrida",
+      "caption": "Questions the priority of speech over writing in Western thought; a founding text of deconstruction.",
+      "standInColour": "#5a4a2a"
+    },
+    {
+      "slug": "after-finitude",
+      "title": "After Finitude",
+      "author": "meillassoux",
+      "firstPublished": "2006",
+      "cspEdition": true,
+      "cover": "/brand/covers/book-after-finitude.jpg",
+      "hall": "hall-7",
+      "beside": "meillassoux",
+      "caption": "Argues against \"correlationism\" and for thought's access to a reality independent of us."
+    }
   ]
 }

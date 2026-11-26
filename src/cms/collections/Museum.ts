@@ -49,6 +49,10 @@ export const Books: CollectionConfig = {
       ],
     },
     { name: 'cover', type: 'upload', relationTo: 'media' },
+    { name: 'standInColour', type: 'text', admin: { description: 'Background of the typographic stand-in cover shown until a licensed cover is uploaded (hex).' } },
+    { name: 'caption', type: 'textarea', localized: true, admin: { description: 'One line shown on the display case in the hall.' } },
+    { name: 'hall', type: 'relationship', relationTo: 'halls', admin: { description: 'Hall whose display cases show this book.' } },
+    { name: 'beside', type: 'relationship', relationTo: 'philosophers', admin: { description: 'The case stands opposite this portrait.' } },
   ],
 }
 

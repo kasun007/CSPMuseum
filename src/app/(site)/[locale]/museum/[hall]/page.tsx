@@ -3,12 +3,12 @@ import { setRequestLocale } from 'next-intl/server'
 import { notFound } from 'next/navigation'
 import { SiteHeader } from '@/components/csp/SiteHeader'
 import { SearchSlot } from '@/components/csp/SearchSlot'
-import { MuseumHall } from '@/components/museum/MuseumHall'
+import { MuseumWalk } from '@/components/museum/MuseumWalk'
 import { FooterColophon } from '@/components/csp/FooterColophon'
 import { routing } from '@/i18n/routing'
 import { getStore } from '@/lib/content'
 import { asLocale } from '@/lib/locale'
-import { hallViewData } from '@/lib/museum-data'
+import { museumData } from '@/lib/museum-data'
 
 export async function generateStaticParams() {
   const store = await getStore(routing.defaultLocale)
@@ -25,12 +25,12 @@ export default async function HallPage({ params }: PageProps<'/[locale]/museum/[
   const { locale: l, hall: slug } = await params
   const locale = asLocale(l)
   setRequestLocale(locale)
-  const data = hallViewData(await getStore(locale), slug)
+  const data = museumData(await getStore(locale), slug)
   if (!data) notFound()
   return (
     <>
       <main id="main" tabIndex={-1}>
-        <MuseumHall hall={data} header={<SiteHeader variant="overlay" search={<SearchSlot />} />} />
+        <MuseumWalk data={data} header={<SiteHeader variant="overlay" search={<SearchSlot />} />} />
       </main>
       <FooterColophon />
     </>

@@ -3,10 +3,11 @@
 import { MeshReflectorMaterial } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
-import { ACESFilmicToneMapping, CanvasTexture, Fog, Object3D, Shape, SRGBColorSpace, TextureLoader, Vector3, type Texture } from 'three'
+import { ACESFilmicToneMapping, CanvasTexture, Fog, Object3D, Shape, SRGBColorSpace, TextureLoader, Vector3, type Group, type Texture } from 'three'
 import { Column } from '../objects/Column'
 import { marbleTexture } from '../objects/marble'
 import { useMuseumMaterials } from '../objects/materials'
+import { createMotion, VisitorFigure } from '../objects/VisitorFigure'
 import type { QualitySettings } from '../quality'
 
 /*
@@ -20,8 +21,6 @@ const Z = -26
 const CW = 42
 const BASE_Y = 2.5
 export const ENTRANCE_CAMERA = { position: [0, 3.6, 36] as const, target: [0, 9, Z] as const, fov: 48 }
-/** where "Enter the museum" glides to: through the doorway */
-const DOOR_TARGET = new Vector3(0, BASE_Y + 4.2, Z - 2.6)
 
 export type EntranceSceneProps = {
   settings: QualitySettings
@@ -248,36 +247,55 @@ function Lights({ settings }: { settings: QualitySettings }) {
   )
 }
 
-/** Holds the opening view; when `entering`, glides through the doorway (or cuts, with reduced motion). */
-function CameraRig({ entering, reducedMotion, onEntered }: { entering: boolean; reducedMotion: boolean; onEntered: () => void }) {
-  const t = useRef(0)
+/** Step fronts of the portico (walkthrough `stepY`): the visitor rises 0.5 m at each. */
+function stepY(z: number) {
+  let y = 0
+  ;[-16, -17.4, -18.8, -20.2, -21.6].forEach((f, i) => {
+    if (z < f) y = 0.5 * (i + 1)
+  })
+  return y
+}
+
+/**
+ * Holds the opening view. On "Enter the museum" the visitor appears on the forecourt and walks
+ * up the steps and through the lit doorway while the camera follows (walkthrough `approach`).
+ * With reduced motion there is no walk: `onEntered` fires straight away.
+ */
+function Approach({ entering, reducedMotion, onEntered }: { entering: boolean; reducedMotion: boolean; onEntered: () => void }) {
+  const visitor = useRef<Group>(null)
+  const motion = useRef(createMotion())
   const done = useRef(false)
-  const from = useMemo(() => new Vector3(...ENTRANCE_CAMERA.position), [])
   const look = useMemo(() => new Vector3(...ENTRANCE_CAMERA.target), [])
-  const tmp = useMemo(() => new Vector3(), [])
+  const home = useMemo(() => new Vector3(...ENTRANCE_CAMERA.position), [])
   useEffect(() => {
     if (entering && reducedMotion && !done.current) {
       done.current = true
       onEntered()
     }
+    if (entering && visitor.current) visitor.current.position.set(0, 0, 22)
   }, [entering, reducedMotion, onEntered])
-  useFrame(({ camera }, dt) => {
-    if (!entering || reducedMotion) {
-      camera.position.copy(from)
+  useFrame(({ camera }, rawDt) => {
+    const v = visitor.current
+    if (!entering || reducedMotion || !v) {
+      camera.position.copy(home)
       camera.lookAt(look)
       return
     }
-    t.current = Math.min(1, t.current + Math.min(dt, 0.05) / 3)
-    const e = t.current < 0.5 ? 4 * t.current ** 3 : 1 - (-2 * t.current + 2) ** 3 / 2
-    camera.position.lerpVectors(from, DOOR_TARGET, e)
-    tmp.lerpVectors(look, new Vector3(0, BASE_Y + 4.5, Z - 10), e)
-    camera.lookAt(tmp)
-    if (t.current >= 0.92 && !done.current) {
+    const dt = Math.min(rawDt, 0.05)
+    const a = v.position
+    a.z -= 4.2 * dt
+    motion.current.baseY = stepY(a.z) * 0.9 + motion.current.baseY * 0.1
+    motion.current.moving = true
+    motion.current.rate = 1.2
+    camera.position.lerp(new Vector3(a.x, motion.current.baseY + 2.4, a.z + 5.2), Math.min(1, dt * 1.6))
+    look.lerp(new Vector3(a.x, motion.current.baseY + 1.8, a.z - 8), Math.min(1, dt * 2))
+    camera.lookAt(look)
+    if (a.z < -27.4 && !done.current) {
       done.current = true
       onEntered()
     }
   })
-  return null
+  return <VisitorFigure groupRef={visitor} motionRef={motion} visible={entering && !reducedMotion} />
 }
 
 export function EntranceScene({ settings, inscription, ariaLabel, entering, reducedMotion, onEntered }: EntranceSceneProps) {
@@ -296,7 +314,7 @@ export function EntranceScene({ settings, inscription, ariaLabel, entering, redu
       <Lights settings={settings} />
       <Ground settings={settings} />
       <Portico inscription={inscription} settings={settings} />
-      <CameraRig entering={entering} reducedMotion={reducedMotion} onEntered={onEntered} />
+      <Approach entering={entering} reducedMotion={reducedMotion} onEntered={onEntered} />
     </Canvas>
   )
 }

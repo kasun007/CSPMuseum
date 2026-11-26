@@ -169,6 +169,10 @@ async function load(locale: Locale): Promise<Store> {
       legalTexts: Array.isArray(b.legalTexts) ? b.legalTexts.map((l: Doc) => ({ label: str(l.label), url: str(l.url), licence: str(l.licence) })) : [],
       cover: image(b.cover as Rel),
       cspEdition: b.cspEdition === true,
+      hall: slug(S.halls, b.hall as Rel),
+      beside: slug(S.philosophers, b.beside as Rel),
+      caption: str(b.caption),
+      standInColour: str(b.standInColour),
     })),
     tours: tours.map((t) => ({
       slug: str(t.slug),

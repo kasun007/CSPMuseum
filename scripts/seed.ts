@@ -188,6 +188,10 @@ async function main() {
       introductions: list(b.introductions),
       legalTexts: b.legalTexts,
       cover: b.cover ? await upsertMedia(payload, b.cover) : null,
+      standInColour: b.standInColour,
+      caption: b.caption,
+      hall: b.hall ? idOf('halls', b.hall) : null,
+      beside: b.beside ? idOf('philosophers', b.beside) : null,
     })
   }
   for (const t of data.tours) {

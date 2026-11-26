@@ -15,13 +15,13 @@ describe('seed transform', () => {
     expect(badiou.datesLabel).toBe('')
     expect(badiou.born).toBeNull()
   })
-  it('has 7 periods, 82 links, 10 videos, 11 halls, 9 tours, 11 books', () => {
+  it('has 7 periods, 82 links, 10 videos, 11 halls, 9 tours, 12 books', () => {
     expect(seed.periods).toHaveLength(7)
     expect(seed.links).toHaveLength(82)
     expect(seed.videos).toHaveLength(10)
     expect(seed.halls).toHaveLength(11)
     expect(seed.tours).toHaveLength(9)
-    expect(seed.books).toHaveLength(11)
+    expect(seed.books).toHaveLength(12)
   })
   it('every link and hall points to a known philosopher', () => {
     const ids = new Set(seed.philosophers.map((p) => p.slug))
@@ -38,11 +38,17 @@ describe('seed transform', () => {
     expect(hall(7)).toEqual(expect.arrayContaining(['badiou', 'meillassoux', 'harman', 'zizek', 'butler']))
     for (const n of [8, 9, 10, 11]) expect(hall(n)).toEqual([])
   })
-  it('orders hall portraits by birth with name-only records last', () => {
-    const h1 = seed.halls.find((h) => h.number === 1)!.philosophers
-    expect(h1[0]).toBe('thales')
-    const h6 = seed.halls.find((h) => h.number === 6)!.philosophers
-    expect(h6.slice(-2)).toEqual(['saussure', 'levi-strauss'].filter((s) => h6.slice(-2).includes(s)))
+  it('hangs portraits in the approved walkthrough order', () => {
+    const hall = (n: number) => seed.halls.find((h) => h.number === n)!.philosophers
+    expect(hall(1)).toEqual(['thales', 'socrates', 'plato', 'aristotle', 'heraclitus', 'parmenides', 'epicurus'])
+    expect(hall(6).slice(0, 2)).toEqual(['saussure', 'levi-strauss'])
+  })
+  it('places every book in a hall, opposite a portrait in that hall', () => {
+    for (const b of seed.books) {
+      const h = seed.halls.find((x) => x.slug === b.hall)
+      expect(h, b.slug).toBeTruthy()
+      expect(h!.philosophers, b.slug).toContain(b.beside)
+    }
   })
   it('never invents legal-text links or book summaries', () => {
     for (const b of seed.books) {

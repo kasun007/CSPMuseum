@@ -496,6 +496,22 @@ export interface Book {
       }[]
     | null;
   cover?: (number | null) | Media;
+  /**
+   * Background of the typographic stand-in cover shown until a licensed cover is uploaded (hex).
+   */
+  standInColour?: string | null;
+  /**
+   * One line shown on the display case in the hall.
+   */
+  caption?: string | null;
+  /**
+   * Hall whose display cases show this book.
+   */
+  hall?: (number | null) | Hall;
+  /**
+   * The case stands opposite this portrait.
+   */
+  beside?: (number | null) | Philosopher;
   updatedAt: string;
   createdAt: string;
 }
@@ -984,6 +1000,10 @@ export interface BooksSelect<T extends boolean = true> {
         id?: T;
       };
   cover?: T;
+  standInColour?: T;
+  caption?: T;
+  hall?: T;
+  beside?: T;
   updatedAt?: T;
   createdAt?: T;
 }
