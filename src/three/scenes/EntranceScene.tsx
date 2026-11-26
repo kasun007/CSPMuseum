@@ -2,9 +2,10 @@
 
 import { MeshReflectorMaterial } from '@react-three/drei'
 import { Canvas, useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
-import { ACESFilmicToneMapping, CanvasTexture, Fog, Object3D, Shape, SRGBColorSpace, TextureLoader, Vector3, type Group, type Texture } from 'three'
+import { useCallback, useEffect, useMemo, useRef } from 'react'
+import { ACESFilmicToneMapping, CanvasTexture, Fog, Object3D, Shape, SRGBColorSpace, TextureLoader, Vector3, type Group, type PointLight, type Texture } from 'three'
 import { Column } from '../objects/Column'
+import { Doors, easeInOut } from '../objects/Doors'
 import { marbleTexture } from '../objects/marble'
 import { useMuseumMaterials } from '../objects/materials'
 import { createMotion, VisitorFigure } from '../objects/VisitorFigure'
@@ -22,14 +23,6 @@ const CW = 42
 const BASE_Y = 2.5
 export const ENTRANCE_CAMERA = { position: [0, 3.6, 36] as const, target: [0, 9, Z] as const, fov: 48 }
 
-export type EntranceSceneProps = {
-  settings: QualitySettings
-  inscription: string
-  ariaLabel: string
-  entering: boolean
-  reducedMotion: boolean
-  onEntered: () => void
-}
 
 function textCanvas(text: string, color: string) {
   const c = document.createElement('canvas')
@@ -125,7 +118,120 @@ function Pediment() {
   )
 }
 
-function Portico({ inscription, settings }: { inscription: string; settings: QualitySettings }) {
+/** Where the doors stand and where the vestibule behind them ends. */
+export const DOOR_Z = Z - 3.0
+const DW = 6
+const DH = 10.5
+const VZ0 = Z - 3.9
+const VL = 12
+const VW = 8.6
+const VH = 11.5
+
+/** Back wall with the doorway opening, gold frame, stylobate, doors, light leaks and the lit vestibule. */
+function Doorway({ openRef }: { openRef: React.RefObject<number> }) {
+  const m = useMuseumMaterials()
+  const side = (CW - 2) / 2 - DW / 2
+  const vz = VZ0 - VL / 2
+  return (
+    <group>
+      {[-1, 1].map((sx) => (
+        <mesh key={sx} material={m.navy} position={[sx * (DW / 2 + side / 2), BASE_Y + 7.5, Z - 3.4]}>
+          <boxGeometry args={[side, 15, 1]} />
+        </mesh>
+      ))}
+      <mesh material={m.navy} position={[0, BASE_Y + DH + (15 - DH) / 2, Z - 3.4]}>
+        <boxGeometry args={[DW, 15 - DH, 1]} />
+      </mesh>
+      {[-1, 1].map((sx) => (
+        <mesh key={`j${sx}`} material={m.gold} position={[sx * (DW / 2 + 0.3), BASE_Y + 5.4, DOOR_Z]}>
+          <boxGeometry args={[0.6, 11.6, 0.6]} />
+        </mesh>
+      ))}
+      <mesh material={m.gold} position={[0, BASE_Y + DH + 0.3, DOOR_Z]}>
+        <boxGeometry args={[DW + 1.2, 0.6, 0.6]} />
+      </mesh>
+      {/* stylobate under the colonnade: the floor between the top step and the doors */}
+      <mesh material={m.marble} position={[0, BASE_Y / 2, DOOR_Z]}>
+        <boxGeometry args={[CW + 0.6, BASE_Y, 6.4]} />
+      </mesh>
+      <Doors width={DW} height={DH} openRef={openRef} position={[0, BASE_Y, DOOR_Z]} />
+      {/* warm light leaking through the gap between the leaves and under them */}
+      <mesh position={[0, BASE_Y + DH / 2, DOOR_Z - 0.14]}>
+        <planeGeometry args={[0.08, DH - 0.1]} />
+        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
+      </mesh>
+      <mesh position={[0, BASE_Y + 0.05, DOOR_Z - 0.14]}>
+        <planeGeometry args={[DW, 0.1]} />
+        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
+      </mesh>
+      {/* the vestibule: marble floor, navy walls with gold rail, the hall door glowing at the end */}
+      <mesh material={m.marble} position={[0, BASE_Y - 0.1, vz]}>
+        <boxGeometry args={[VW, 0.2, VL]} />
+      </mesh>
+      {[-1, 1].map((sx) => (
+        <group key={`v${sx}`}>
+          <mesh material={m.navy} position={[(sx * VW) / 2, BASE_Y + VH / 2, vz]}>
+            <boxGeometry args={[0.4, VH, VL]} />
+          </mesh>
+          <mesh material={m.gold} position={[sx * (VW / 2 - 0.02), BASE_Y + 1.14, vz]}>
+            <boxGeometry args={[0.42, 0.08, VL]} />
+          </mesh>
+          <mesh material={m.gold} position={[sx * 2.25, BASE_Y + 3, VZ0 - VL + 0.25]}>
+            <boxGeometry args={[0.3, 6, 0.5]} />
+          </mesh>
+        </group>
+      ))}
+      <mesh material={m.navy} position={[0, BASE_Y + VH, vz]}>
+        <boxGeometry args={[VW, 0.4, VL]} />
+      </mesh>
+      <mesh material={m.navy} position={[0, BASE_Y + VH / 2, VZ0 - VL]}>
+        <boxGeometry args={[VW, VH, 0.4]} />
+      </mesh>
+      <mesh position={[0, BASE_Y + 3, VZ0 - VL + 0.22]}>
+        <planeGeometry args={[4.2, 6]} />
+        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+const DOOR_LIGHTS = [
+  { pos: [0, BASE_Y + 5, Z + 2.5], dim: 50, full: 170, dist: 20, color: '#ffc886' },
+  { pos: [0, BASE_Y + 8, VZ0 - VL / 2], dim: 12, full: 70, dist: 14, color: '#ffc886' },
+  { pos: [0, BASE_Y + 5, VZ0 - VL + 2], dim: 6, full: 35, dist: 10, color: '#ffd9a0' },
+] as const
+
+/** Warm lights at the door and in the vestibule: dim while closed, full once open (light tier: one interior light). */
+function DoorLights({ openRef, light }: { openRef: React.RefObject<number>; light: boolean }) {
+  const refs = useRef<(PointLight | null)[]>([])
+  const spec = light ? DOOR_LIGHTS.slice(0, 2) : DOOR_LIGHTS
+  useFrame(() => {
+    const f = openRef.current ?? 0
+    spec.forEach((l, i) => {
+      const el = refs.current[i]
+      if (el) el.intensity = l.dim + (l.full - l.dim) * f
+    })
+  })
+  return (
+    <>
+      {spec.map((l, i) => (
+        <pointLight
+          key={i}
+          ref={(el) => {
+            refs.current[i] = el
+          }}
+          position={[l.pos[0], l.pos[1], l.pos[2]]}
+          intensity={l.dim}
+          distance={l.dist}
+          decay={1.8}
+          color={l.color}
+        />
+      ))}
+    </>
+  )
+}
+
+function Portico({ inscription, settings, openRef }: { inscription: string; settings: QualitySettings; openRef: React.RefObject<number> }) {
   const m = useMuseumMaterials()
   const sh = settings.shadows
   const xs = useMemo(() => Array.from({ length: 10 }, (_, i) => -CW / 2 + 2.4 + (i * (CW - 4.8)) / 9), [])
@@ -137,17 +243,7 @@ function Portico({ inscription, settings }: { inscription: string; settings: Qua
           <boxGeometry args={[CW + 8 - i * 1.2, 0.5, 10 - i * 1.4]} />
         </mesh>
       ))}
-      {/* back wall, doorway and its gold frame */}
-      <mesh material={m.navy} position={[0, BASE_Y + 7.5, Z - 3.4]}>
-        <boxGeometry args={[CW - 2, 15, 1]} />
-      </mesh>
-      <mesh material={m.gold} position={[0, BASE_Y + 5.4, Z - 3.0]}>
-        <boxGeometry args={[7.2, 11.6, 0.6]} />
-      </mesh>
-      <mesh position={[0, BASE_Y + 5.25, Z - 2.65]}>
-        <planeGeometry args={[6, 10.5]} />
-        <meshBasicMaterial color="#ffd9a0" toneMapped={false} />
-      </mesh>
+      <Doorway openRef={openRef} />
       {/* columns */}
       {xs.map((x) => (
         <Column key={x} position={[x, BASE_Y, Z]} shadows={sh} segments={settings.quality === 'light' ? 40 : 80} />
@@ -232,8 +328,6 @@ function Lights({ settings }: { settings: QualitySettings }) {
       />
       <primitive object={keyTarget} />
       <spotLight position={[0, 3, 30]} target={keyTarget} intensity={light ? 5200 : 2800} distance={90} angle={0.42} penumbra={0.6} decay={1.4} color="#fff0d8" />
-      {/* door glow */}
-      {!light ? <pointLight position={[0, BASE_Y + 5, Z - 0.5]} intensity={176} distance={26} decay={1.8} color="#ffc886" /> : null}
       {/* column uplights (full tier only: ten spotlights) */}
       {settings.quality === 'full'
         ? ups.map(({ x, target }) => (
@@ -256,49 +350,226 @@ function stepY(z: number) {
   return y
 }
 
+export type EntranceMode = 'tour' | 'enter' | 'exit' | null
+export type EntrancePhase = 'idle' | 'approach' | 'climb' | 'wait' | 'doors' | 'through' | 'reduced' | 'out' | 'closing' | 'return' | 'done'
+export type EntranceDebug = { phase: EntrancePhase; visitorZ: number; door: number; cam: [number, number, number] }
+
 /**
- * Holds the opening view. On "Enter the museum" the visitor appears on the forecourt and walks
- * up the steps and through the lit doorway while the camera follows (walkthrough `approach`).
- * With reduced motion there is no walk: `onEntered` fires straight away.
+ * The entry sequence (design/walkthrough `startIntro`): the visitor crosses the forecourt from
+ * z ≈ +22, climbs the steps (feet follow each step), stops 2 m from the doors, the doors swing
+ * open over 1.8 s while the camera rises and pulls back, and the visitor walks through; once the
+ * camera is past the doorway `onDone` fires (the page then fades into Hall 1).
+ * "enter" walks 1.5× faster than "tour". "exit" plays it backwards: the visitor steps out and the
+ * doors close behind them. Paused = everything frozen, doors included.
+ * Reduced motion: no walk or glide — the doors show open for 1 s, then `onDone`.
  */
-function Approach({ entering, reducedMotion, onEntered }: { entering: boolean; reducedMotion: boolean; onEntered: () => void }) {
+function Sequence({
+  mode,
+  paused,
+  reducedMotion,
+  openRef,
+  onPhase,
+  onDone,
+  debugRef,
+}: {
+  mode: EntranceMode
+  paused: boolean
+  reducedMotion: boolean
+  openRef: React.RefObject<number>
+  onPhase: (p: EntrancePhase) => void
+  onDone: () => void
+  debugRef?: React.RefObject<EntranceDebug | null>
+}) {
   const visitor = useRef<Group>(null)
   const motion = useRef(createMotion())
-  const done = useRef(false)
+  const st = useRef({ phase: 'idle' as EntrancePhase, wait: 0, t0: 0, door: null as null | { from: number; to: number; t: number }, exitT: 0 })
   const look = useMemo(() => new Vector3(...ENTRANCE_CAMERA.target), [])
   const home = useMemo(() => new Vector3(...ENTRANCE_CAMERA.position), [])
+  const cb = useRef({ onPhase, onDone })
   useEffect(() => {
-    if (entering && reducedMotion && !done.current) {
-      done.current = true
-      onEntered()
-    }
-    if (entering && visitor.current) visitor.current.position.set(0, 0, 22)
-  }, [entering, reducedMotion, onEntered])
-  useFrame(({ camera }, rawDt) => {
+    cb.current = { onPhase, onDone }
+  })
+  const setPhase = useCallback((p: EntrancePhase) => {
+    st.current.phase = p
+    cb.current.onPhase(p)
+  }, [])
+
+  /* start a sequence */
+  useEffect(() => {
     const v = visitor.current
-    if (!entering || reducedMotion || !v) {
+    const s = st.current
+    s.door = null
+    if (!mode) {
+      s.phase = 'idle'
+      return
+    }
+    s.t0 = performance.now()
+    if (mode === 'exit') {
+      if (reducedMotion) {
+        openRef.current = 0
+        setPhase('done')
+        cb.current.onDone()
+        return
+      }
+      openRef.current = 1
+      v?.position.set(0, 0, DOOR_Z - 2.2)
+      motion.current.baseY = BASE_Y
+      if (v) v.rotation.y = Math.PI
+      s.exitT = 0
+      setPhase('out')
+      return
+    }
+    openRef.current = 0
+    if (reducedMotion) {
+      openRef.current = 1
+      setPhase('reduced')
+      return
+    }
+    v?.position.set(0, 0, 22)
+    if (v) v.rotation.y = 0
+    motion.current.baseY = 0
+    setPhase('approach')
+  }, [mode, reducedMotion, openRef, setPhase])
+
+  useFrame(({ camera }, rawDt) => {
+    const s = st.current
+    const v = visitor.current
+    const dt = Math.min(rawDt, 0.05)
+    if (debugRef) debugRef.current = { phase: s.phase, visitorZ: v?.position.z ?? 0, door: (openRef.current ?? 0) * 100, cam: [camera.position.x, camera.position.y, camera.position.z] }
+    if (!mode) {
       camera.position.copy(home)
+      look.set(...ENTRANCE_CAMERA.target)
       camera.lookAt(look)
       return
     }
-    const dt = Math.min(rawDt, 0.05)
-    const a = v.position
-    a.z -= 4.2 * dt
-    motion.current.baseY = stepY(a.z) * 0.9 + motion.current.baseY * 0.1
-    motion.current.moving = true
-    motion.current.rate = 1.2
-    camera.position.lerp(new Vector3(a.x, motion.current.baseY + 2.4, a.z + 5.2), Math.min(1, dt * 1.6))
-    look.lerp(new Vector3(a.x, motion.current.baseY + 1.8, a.z - 8), Math.min(1, dt * 2))
-    camera.lookAt(look)
-    if (a.z < -27.4 && !done.current) {
-      done.current = true
-      onEntered()
+    if (s.phase === 'idle' || s.phase === 'done') return
+    if (s.phase === 'reduced') {
+      // hero view, doors open, no movement; a cut after 1 s
+      camera.position.copy(home)
+      camera.lookAt(look)
+      if (performance.now() - s.t0 >= 1000) {
+        setPhase('done')
+        cb.current.onDone()
+      }
+      return
     }
+    if (paused || !v) return
+
+    // the doors (frozen with everything else while paused)
+    if (s.door) {
+      const d = s.door
+      d.t = Math.min(1, d.t + dt / 1.8)
+      openRef.current = d.from + (d.to - d.from) * easeInOut(d.t)
+      if (d.t >= 1) {
+        s.door = null
+        if (s.phase === 'doors') setPhase('through')
+        else if (s.phase === 'closing') {
+          s.exitT = 0
+          setPhase('return')
+        }
+      }
+    }
+
+    const a = v.position
+    let moving = false
+    if (mode === 'exit') {
+      if (s.phase === 'out') {
+        a.z += 2.2 * dt
+        moving = true
+        if (a.z >= DOOR_Z + 3.2) {
+          s.door = { from: openRef.current ?? 1, to: 0, t: 0 }
+          setPhase('closing')
+        }
+        camera.position.lerp(new Vector3(0, BASE_Y + 3.2, DOOR_Z + 9), Math.min(1, dt * 3))
+        look.lerp(new Vector3(0, BASE_Y + 2.6, a.z - 1), Math.min(1, dt * 2))
+      } else if (s.phase === 'return') {
+        s.exitT += dt
+        camera.position.lerp(home, Math.min(1, dt * 1.5))
+        look.lerp(new Vector3(...ENTRANCE_CAMERA.target), Math.min(1, dt * 1.5))
+        if (s.exitT > 1.8) {
+          setPhase('done')
+          cb.current.onDone()
+        }
+      }
+      motion.current.baseY = stepY(a.z) * 0.9 + motion.current.baseY * 0.1
+      motion.current.moving = moving
+      motion.current.rate = 0.7
+      camera.lookAt(look)
+      return
+    }
+
+    const speed = mode === 'enter' ? 4.2 : 2.8
+    const walkTo = (zt: number) => {
+      const step = speed * dt
+      if (a.z - zt <= step) {
+        a.z = zt
+        return true
+      }
+      a.z -= step
+      return false
+    }
+    if (s.phase === 'approach') {
+      moving = true
+      if (walkTo(-15.4)) setPhase('climb')
+    } else if (s.phase === 'climb') {
+      moving = true
+      if (walkTo(DOOR_Z + 2)) {
+        s.wait = mode === 'enter' ? 2 / 3 : 1
+        setPhase('wait')
+      }
+    } else if (s.phase === 'wait') {
+      s.wait -= dt
+      if (s.wait <= 0) {
+        s.door = { from: 0, to: 1, t: 0 }
+        setPhase('doors')
+      }
+    } else if (s.phase === 'through') {
+      moving = true
+      walkTo(DOOR_Z - 9)
+      if (camera.position.z < DOOR_Z - 1.9) {
+        setPhase('done')
+        cb.current.onDone()
+      }
+    }
+    motion.current.baseY = stepY(a.z) * 0.9 + motion.current.baseY * 0.1
+    motion.current.moving = moving
+    motion.current.rate = speed / 3.5
+    const by = motion.current.baseY
+    if (s.phase === 'doors') {
+      // rise and pull back so both leaves are seen opening
+      camera.position.lerp(new Vector3(0, by + 5.6, a.z + 11), Math.min(1, dt * 0.9))
+      look.lerp(new Vector3(0, by + 4.6, DOOR_Z - 1), Math.min(1, dt * 2))
+    } else {
+      camera.position.lerp(new Vector3(a.x, by + 2.4, a.z + 5), Math.min(1, dt * 1.6))
+      look.lerp(new Vector3(a.x, by + 1.8, a.z - 8), Math.min(1, dt * 2))
+    }
+    camera.lookAt(look)
   })
-  return <VisitorFigure groupRef={visitor} motionRef={motion} visible={entering && !reducedMotion} />
+  return <VisitorFigure groupRef={visitor} motionRef={motion} visible={Boolean(mode) && !reducedMotion} />
 }
 
-export function EntranceScene({ settings, inscription, ariaLabel, entering, reducedMotion, onEntered }: EntranceSceneProps) {
+export function EntranceScene({
+  settings,
+  inscription,
+  ariaLabel,
+  mode,
+  paused,
+  reducedMotion,
+  onPhase,
+  onDone,
+  debugRef,
+}: {
+  settings: QualitySettings
+  inscription: string
+  ariaLabel: string
+  mode: EntranceMode
+  paused: boolean
+  reducedMotion: boolean
+  onPhase: (p: EntrancePhase) => void
+  onDone: () => void
+  debugRef?: React.RefObject<EntranceDebug | null>
+}) {
+  const openRef = useRef(0)
   return (
     <Canvas
       shadows={settings.shadows}
@@ -312,9 +583,10 @@ export function EntranceScene({ settings, inscription, ariaLabel, entering, redu
       role="img"
     >
       <Lights settings={settings} />
+      <DoorLights openRef={openRef} light={settings.quality === 'light'} />
       <Ground settings={settings} />
-      <Portico inscription={inscription} settings={settings} />
-      <Approach entering={entering} reducedMotion={reducedMotion} onEntered={onEntered} />
+      <Portico inscription={inscription} settings={settings} openRef={openRef} />
+      <Sequence mode={mode} paused={paused} reducedMotion={reducedMotion} openRef={openRef} onPhase={onPhase} onDone={onDone} debugRef={debugRef} />
     </Canvas>
   )
 }

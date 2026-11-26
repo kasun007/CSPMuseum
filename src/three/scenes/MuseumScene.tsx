@@ -3,9 +3,10 @@
 import { MeshReflectorMaterial } from '@react-three/drei'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { useCallback, useEffect, useMemo, useRef } from 'react'
-import { ACESFilmicToneMapping, Color, FogExp2, Object3D, Raycaster, Vector2, Vector3, type Group, type SpotLight } from 'three'
+import { ACESFilmicToneMapping, CanvasTexture, Color, FogExp2, Object3D, Raycaster, SRGBColorSpace, Vector2, Vector3, type Group, type SpotLight } from 'three'
 import { PedestalBust } from '../objects/Bust'
 import { DisplayCase, type CaseBook } from '../objects/DisplayCase'
+import { Doors } from '../objects/Doors'
 import { marbleTexture } from '../objects/marble'
 import { useMuseumMaterials } from '../objects/materials'
 import { PortraitFrame, type PortraitInfo } from '../objects/PortraitFrame'
@@ -53,6 +54,51 @@ export type MuseumSceneProps = {
 const { L, HW, HH } = WALK
 
 /* ---------------- building ---------------- */
+
+const OPEN = { current: 1 }
+
+/** What you see through the open entry doors: a night sky gradient, dark ground and two lamp-post glows. */
+function Forecourt() {
+  const m = useMuseumMaterials()
+  const sky = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 512
+    c.height = 256
+    const g = c.getContext('2d')!
+    const r = g.createRadialGradient(256, 40, 10, 256, 90, 330)
+    r.addColorStop(0, '#22384f')
+    r.addColorStop(0.35, '#14263a')
+    r.addColorStop(0.8, '#070a10')
+    g.fillStyle = r
+    g.fillRect(0, 0, 512, 256)
+    const t = new CanvasTexture(c)
+    t.colorSpace = SRGBColorSpace
+    return t
+  }, [])
+  return (
+    <group>
+      <mesh position={[0, 8, 9]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[40, 20]} />
+        <meshBasicMaterial map={sky} fog={false} />
+      </mesh>
+      <mesh position={[0, 0.02, 5]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[16, 9]} />
+        <meshBasicMaterial color="#0b1320" fog={false} />
+      </mesh>
+      {[-4.5, 4.5].map((x) => (
+        <group key={x} position={[x, 0, 7.5]}>
+          <mesh material={m.gold} position={[0, 2.2, 0]}>
+            <cylinderGeometry args={[0.06, 0.09, 4.4, 8]} />
+          </mesh>
+          <mesh position={[0, 4.6, 0]}>
+            <sphereGeometry args={[0.3, 14, 10]} />
+            <meshBasicMaterial color="#ffe0a8" fog={false} toneMapped={false} />
+          </mesh>
+        </group>
+      ))}
+    </group>
+  )
+}
 
 function CrossWall({ z, front, back, glowDoor }: { z: number; front?: string; back?: string; glowDoor?: boolean }) {
   const m = useMuseumMaterials()
@@ -152,7 +198,10 @@ function Building({ hallSigns, entranceSign, endSign, settings }: { hallSigns: s
         </mesh>
       ))}
       {/* entry wall (lit door behind the visitor) and a doorway wall at the end of each hall */}
-      <CrossWall z={0.25} glowDoor back={entranceSign} />
+      <CrossWall z={0.25} back={entranceSign} />
+      {/* the main doors stand open behind the visitor, onto the night forecourt */}
+      <Doors width={WALK.DOOR_W} height={WALK.DOOR_H} openRef={OPEN} position={[0, 0, 0.25]} />
+      <Forecourt />
       {hallSigns.map((sign, h) => (
         <CrossWall key={h} z={-(h + 1) * L} front={hallSigns[h + 1] ?? endSign} glowDoor={h === nh - 1} />
       ))}

@@ -9,7 +9,7 @@ test.describe('entrance', () => {
     await page.goto('/en?quality=light')
     await expect(page.getByRole('heading', { level: 1, name: 'The virtual museum of philosophy' })).toBeVisible()
     await expect(page.getByRole('button', { name: /Enter the museum/ })).toBeVisible()
-    await expect(page.getByRole('link', { name: 'Take a guided tour' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Take a guided tour' })).toBeVisible()
     await expect(page.getByRole('button', { name: 'Lightweight mode' })).toBeVisible()
     await expectNoAxeViolations(page, ['canvas'])
   })

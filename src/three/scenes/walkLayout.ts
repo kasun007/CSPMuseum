@@ -148,6 +148,8 @@ export function resumeTour(full: WalkJob[], z: number, portraits: PortraitSlot[]
 export function collide(p: { x: number; z: number }, hallCount: number, cases: { x: number; z: number }[], busts: { x: number; z: number }[]) {
   p.x = Math.max(-WALK.HW + 0.9, Math.min(WALK.HW - 0.9, p.x))
   p.z = Math.min(-0.8, Math.max(-hallCount * WALK.L + 1, p.z))
+  // the open entry door leaves stand just inside the entry wall
+  if (p.z > -2.4 && Math.abs(p.x) > 1.5 && Math.abs(p.x) < 3.1) p.x = Math.sign(p.x) * (Math.abs(p.x) < 2.3 ? 1.5 : 3.1)
   for (let h = 1; h <= hallCount; h++) {
     const wz = -h * WALK.L
     if (Math.abs(p.z - wz) < 0.7 && Math.abs(p.x) > WALK.DOOR_W / 2 - 0.4) p.z = p.z > wz ? wz + 0.7 : wz - 0.7

@@ -77,3 +77,56 @@
     line-height: 1.625rem;
   }
 }
+
+/* guided-tour narration bar (design/walkthrough: navy bar, subtitle, pills) */
+.narr {
+  position: absolute;
+  left: clamp(12px, 3vw, 48px);
+  right: clamp(12px, 3vw, 48px);
+  bottom: clamp(12px, 3vh, 32px);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px 24px;
+  padding: 18px 24px;
+  border-radius: 30px;
+  border: 1px solid var(--color-ink-soft);
+  background: rgb(20 38 58 / 0.94);
+}
+.narrText {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+.narrText p {
+  margin: 0;
+}
+.narrTour,
+.narrStop {
+  font-size: 0.8125rem;
+  color: var(--color-tint);
+}
+.narrSub {
+  margin-top: 6px !important;
+  min-height: 1.45em;
+  font: 400 clamp(1rem, 1.6vw, 1.1875rem) / 1.45 var(--font-sans);
+  color: var(--color-paper);
+}
+.narrButtons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.fade {
+  position: absolute;
+  inset: 0;
+  background: #070a10;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.7s;
+}
+.fadeOn {
+  opacity: 1;
+}
+:global([data-reduced-motion='true']) .fade {
+  transition: none;
+}

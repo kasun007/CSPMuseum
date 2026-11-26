@@ -104,3 +104,20 @@
 - **Shader warm-up:** shaders are pre-compiled behind the loading screen, so the cut into Hall 1 doesn't stall.
 - **Tests:** `pnpm test:walkthrough` (`playwright.walkthrough.config.ts`, `tests/walkthrough/intro.spec.ts`) runs 6 tests on desktop 1440×900 and mobile 390×844, all passing. A `window.__walk.state()` hook exposes the scene state to the tests. Screenshots are in `design/walkthrough/screenshots/`.
 - **Build guide:** the Phase 5 and 6 prompts and acceptance lists now include the doors, the outside-in tour and reduced motion. The real app's museum does not have the doors or the outside-in tour yet; they are for Phases 5–6 follow-up.
+
+### App — doors and the outside-in entry (2026-11-26)
+- **What's ported:** the walkthrough's doors and entry sequence are now in the Next.js app.
+  - `src/three/objects/Doors.tsx` holds the doors.
+  - `EntranceScene` adds the opening, stylobate, light leaks and vestibule, warm door lights that rise as the doors open, and a `Sequence` controller.
+  - `EntranceView` adds the narration bar, Space/Esc and the fade.
+- **Home page:**
+  - **Take a guided tour:** starts outside, the doors open, and the visitor goes on into Hall 1 and the guided walk.
+  - **Enter the museum:** the same sequence 1.5× faster with no narration, arriving at `?walk=self` in Walk myself mode.
+  - **Back to entrance:** goes to `/?exit=1`, where the visitor steps out and the doors close.
+  - **Hall 1:** the entry doors stand open onto the night forecourt.
+- **Reduced motion:** the doors are shown open for 1 s, then it cuts in.
+- **Phones:** the 2D default is unchanged, so the pills go straight to Hall 1.
+- **Quality override:** `?quality=` is carried into the museum.
+- **Test hook:** `?debug=1` exposes `window.__cspEntrance.state()` for Playwright.
+- **Tests:** `tests/e2e/entrance-doors.spec.ts` has 5 tests, all passing.
+- **Note:** against the dev server, the reduced-motion cut is decided within 1.5 s; the Hall 1 page load is extra time.

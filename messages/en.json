@@ -87,7 +87,17 @@
     "inscription": "COLOMBO SCHOOL OF PHILOSOPHY",
     "sceneLabel": "The museum entrance: a marble portico at night",
     "explore": "Or go straight to",
-    "halls": "The halls"
+    "halls": "The halls",
+    "tourRegion": "Guided tour",
+    "tourName": "A walk through the history of philosophy",
+    "tourStop1": "Stop 1 of 3 · The forecourt",
+    "tourStop2": "Stop 2 of 3 · The steps",
+    "tourStop3": "Stop 3 of 3 · The doors",
+    "tourSub1": "The Colombo School of Philosophy — the virtual museum of philosophy.",
+    "tourSub2": "Enter the history of thought.",
+    "pauseTour": "Pause tour",
+    "resumeTour": "Resume tour",
+    "skipIntro": "Skip intro"
   },
   "museum": {
     "title": "Museum",

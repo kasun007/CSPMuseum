@@ -77,7 +77,8 @@ export function MuseumWalk({ data, header }: { data: MuseumData; header: React.R
       setStart({ ...p, hall: startHall })
       setPose(p)
     }
-    if (p || reducedMotion) setControl((c) => ({ ...c, auto: false }))
+    // a saved spot, "Enter the museum" (?walk=self) and reduced motion all start in Walk myself
+    if (p || q.get('walk') === 'self' || reducedMotion) setControl((c) => ({ ...c, auto: false }))
   }, [ready, quality, mode, wing, startHall, reducedMotion])
 
   /* reduced motion turns the guided walk off */
@@ -143,7 +144,7 @@ export function MuseumWalk({ data, header }: { data: MuseumData; header: React.R
 
   const backToEntrance = () => {
     setFading(true)
-    setTimeout(() => router.push('/'), reducedMotion ? 0 : 700)
+    setTimeout(() => router.push('/?exit=1'), reducedMotion ? 0 : 700)
   }
   const walkAgain = () => {
     setEnded(false)
