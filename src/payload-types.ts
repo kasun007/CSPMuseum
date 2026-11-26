@@ -275,6 +275,15 @@ export interface Video {
    */
   verified?: boolean | null;
   verifiedOn?: string | null;
+  /**
+   * 11 characters, e.g. from youtube.com/watch?v=… — lets the video play in the Video Hall.
+   */
+  youtubeId?: string | null;
+  /**
+   * Upload date (YYYY-MM-DD).
+   */
+  published?: string | null;
+  channel?: ('eidos' | 'other') | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -955,6 +964,9 @@ export interface VideosSelect<T extends boolean = true> {
   relatedReading?: T;
   verified?: T;
   verifiedOn?: T;
+  youtubeId?: T;
+  published?: T;
+  channel?: T;
   updatedAt?: T;
   createdAt?: T;
 }

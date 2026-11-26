@@ -89,5 +89,17 @@ export const Videos: CollectionConfig = {
       admin: { position: 'sidebar', description: 'Only verified videos are shown. Tick after opening every link.' },
     },
     { name: 'verifiedOn', type: 'date', admin: { position: 'sidebar' } },
+    { name: 'youtubeId', label: 'YouTube video ID', type: 'text', admin: { position: 'sidebar', description: '11 characters, e.g. from youtube.com/watch?v=… — lets the video play in the Video Hall.' } },
+    { name: 'published', type: 'text', admin: { position: 'sidebar', description: 'Upload date (YYYY-MM-DD).' } },
+    {
+      name: 'channel',
+      type: 'select',
+      defaultValue: 'other',
+      options: [
+        { label: 'Eidos by CSP', value: 'eidos' },
+        { label: 'Other', value: 'other' },
+      ],
+      admin: { position: 'sidebar' },
+    },
   ],
 }

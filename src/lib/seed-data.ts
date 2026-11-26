@@ -6,6 +6,7 @@
  */
 import type {
   Book,
+  Video,
   Course,
   Difficulty,
   Event,
@@ -134,6 +135,17 @@ const CSP_COVER = (url: string, title: string): ImageRef => ({
   sourceUrl: 'https://csp.lk/en/books/index.html',
 })
 
+export type RawEidos = { videos: { id: string; title: string; published?: string; desc?: string }[] }
+
+/** The YouTube video ID in a watch / youtu.be / embed URL, if any. */
+export function youtubeIdOf(urls: string[]): string | null {
+  for (const u of urls) {
+    const m = u.match(/(?:youtube\.com\/watch\?(?:.*&)?v=|youtu\.be\/|youtube(?:-nocookie)?\.com\/embed\/)([A-Za-z0-9_-]{11})/)
+    if (m) return m[1]
+  }
+  return null
+}
+
 /* ---------- transform ---------- */
 export function buildSeed(
   content: RawContent,
@@ -141,6 +153,7 @@ export function buildSeed(
   booksFile: RawBooks,
   toursFile: RawTours,
   sriLanka: RawSriLanka,
+  eidos: RawEidos = { videos: [] },
 ): SiteData {
   const hallOf = new Map<string, string>()
   for (const h of hallsFile.halls) for (const p of h.philosophers) hallOf.set(p, h.slug)
@@ -288,7 +301,7 @@ export function buildSeed(
     movements: content.movements.map((m) => ({ slug: m.id, name: m.name, period: m.period, span: m.span, description: m.desc })),
     concepts: content.concepts.map((c) => ({ slug: c.id, name: c.name, definition: c.def, philosophers: c.who })),
     glossary: content.glossary.map((g) => ({ slug: slugify(g.term), term: g.term, definition: g.def })),
-    videos: content.videos.map((v) => ({
+    videos: content.videos.map((v): Video => ({
       slug: v.id,
       title: v.title,
       series: v.series,
@@ -301,7 +314,28 @@ export function buildSeed(
       relatedReading: v.reading ?? '',
       /* content.json lists these as verified videos */
       verified: true,
-    })),
+      youtubeId: youtubeIdOf(v.links.map((l) => l.u)),
+      published: '',
+      channel: 'other',
+    })).concat(
+      /* CSP's own Eidos channel, from its public RSS feed (data/seed/eidos.json) */
+      eidos.videos.map((v): Video => ({
+        slug: `eidos-${v.id}`,
+        title: v.title,
+        series: 'Eidos by CSP',
+        length: '',
+        year: v.published ? Number(v.published.slice(0, 4)) : null,
+        topic: '',
+        description: v.desc ?? '',
+        philosophers: [],
+        links: [{ label: 'Watch on YouTube', source: 'Eidos by CSP (YouTube)', url: `https://www.youtube.com/watch?v=${v.id}` }],
+        relatedReading: '',
+        verified: true,
+        youtubeId: v.id,
+        published: v.published ?? '',
+        channel: 'eidos',
+      })),
+    ),
     links,
     halls,
     books,

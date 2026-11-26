@@ -15,10 +15,11 @@ describe('seed transform', () => {
     expect(badiou.datesLabel).toBe('')
     expect(badiou.born).toBeNull()
   })
-  it('has 7 periods, 82 links, 10 videos, 11 halls, 9 tours, 16 books', () => {
+  it('has 7 periods, 82 links, 10 + 15 Eidos videos, 11 halls, 9 tours, 16 books', () => {
     expect(seed.periods).toHaveLength(7)
     expect(seed.links).toHaveLength(82)
-    expect(seed.videos).toHaveLength(10)
+    expect(seed.videos.filter((v) => v.channel === 'other')).toHaveLength(10)
+    expect(seed.videos.filter((v) => v.channel === 'eidos')).toHaveLength(15)
     expect(seed.halls).toHaveLength(11)
     expect(seed.tours).toHaveLength(9)
     expect(seed.books).toHaveLength(16)
@@ -74,5 +75,14 @@ describe('seed helpers', () => {
   it('searchUrl labels searches by source', () => {
     expect(searchUrl({ q: 'kant lecture' })).toEqual({ url: 'https://www.youtube.com/results?search_query=kant%20lecture', source: 'youtube' })
     expect(searchUrl({ bbc: 'In Our Time' }).source).toBe('bbc')
+  })
+  it('Eidos videos are playable YouTube uploads; other videos play only if they link to YouTube', () => {
+    for (const v of seed.videos.filter((x) => x.channel === 'eidos')) {
+      expect(v.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/)
+      expect(v.links[0].url).toBe(`https://www.youtube.com/watch?v=${v.youtubeId}`)
+    }
+    const sandel = seed.videos.find((v) => v.slug === 'sandel-justice-1')!
+    expect(sandel.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/)
+    expect(seed.videos.find((v) => v.slug === 'magee-burnyeat-plato')!.youtubeId).toBeNull()
   })
 })

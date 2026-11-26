@@ -155,7 +155,8 @@
     "casesInHall": "Display cases in this hall",
     "opening": "Opening the museum…",
     "hallFurtherReading": "Hall {n} · Further reading",
-    "library": "CSP Library"
+    "library": "CSP Library",
+    "theatre": "Video Theatre"
   },
   "exhibit": {
     "label": "Exhibit: {name}",
@@ -453,5 +454,31 @@
     "shelfTitle": "On the shelves",
     "shelfHint": "Every publication in the library, with its cover, author and price. Use Tab and Enter to reach each one.",
     "enter": "CSP Library"
+  },
+  "theatre": {
+    "title": "Video Theatre",
+    "tag": "Eidos by CSP",
+    "headingBefore": "The video",
+    "headingHl": "theatre",
+    "count": "{count, plural, one {# video from the Eidos channel} other {# videos from the Eidos channel}}",
+    "sceneLabel": "The Video Theatre: rows of velvet seats facing a screen",
+    "idle": "Choose a video from the programme",
+    "nowShowing": "Now showing",
+    "published": "Published {date}",
+    "play": "Play",
+    "playing": "Playing",
+    "stop": "Stop",
+    "watchOnYouTube": "Watch on YouTube",
+    "channel": "Eidos by CSP on YouTube",
+    "playerTitle": "YouTube video player: {title}",
+    "programme": "Programme",
+    "programmeHint": "Videos from Eidos, the Colombo School of Philosophy's YouTube channel, newest first. Titles are shown as published. Use Tab and Enter to play one.",
+    "empty": "No videos have been added yet.",
+    "backToMuseum": "Back to the museum",
+    "showList": "Show programme",
+    "show3d": "Show 3D theatre",
+    "keys": "Drag to look · choose a video below or press Play",
+    "source": "From the channel's public feed. Older videos can be added in the CMS by YouTube ID.",
+    "enter": "Video Theatre"
   }
 }

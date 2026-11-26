@@ -84,6 +84,12 @@ export type Video = {
   links: { label: string; source: string; url: string }[]
   relatedReading: string
   verified: boolean
+  /** 11-character YouTube ID when the video can be played on the site (embedded) */
+  youtubeId: string | null
+  /** ISO date, for channel uploads */
+  published: string
+  /** 'eidos' = CSP's own Eidos channel */
+  channel: 'eidos' | 'other'
 }
 
 export type Link = { from: string; to: string; kind: LinkKind; note: string }

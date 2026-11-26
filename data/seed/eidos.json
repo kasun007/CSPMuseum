@@ -1,0 +1,103 @@
+{
+  "_meta": {
+    "source": "Public RSS feed of the Eidos YouTube channel (Colombo School of Philosophy), https://www.youtube.com/feeds/videos.xml?channel_id=UCH4JYYD3y0dNlIj188sBa7A, read on 2026-11-26. Titles, video IDs, dates and description first lines are copied as published; nothing is added. The feed lists only the 15 most recent uploads — older videos can be added here (or in the CMS) by video ID.",
+    "channel": {
+      "id": "UCH4JYYD3y0dNlIj188sBa7A",
+      "handle": "@EidosbyCSP",
+      "title": "Eidos",
+      "url": "https://www.youtube.com/@EidosbyCSP"
+    }
+  },
+  "videos": [
+    {
+      "id": "y0Qw83cXEsg",
+      "title": "හිතට වැටුණු මිසයිල: දෘෂ්ටිවාදාත්මක කියවීමක්",
+      "published": "2026-11-10",
+      "desc": ""
+    },
+    {
+      "id": "SeRpOQ58yo8",
+      "title": "සිංහල බෞද්ධ අන්තවාදය: දාර්ශනික පසුබිම | Vangeesa Sumanasekara",
+      "published": "2026-10-16",
+      "desc": ""
+    },
+    {
+      "id": "Ilos4kKYMi4",
+      "title": "කලාව නිර්වචනය කළ හැකිද?  | How to define art? - Vangeesa Sumanasekara",
+      "published": "2026-09-18",
+      "desc": ""
+    },
+    {
+      "id": "ItplKFP5zw4",
+      "title": "දාර්ශනිකයන් දේශපාලනයට වැදගත් ඇයි? | Philosophy and Politics | Vangeesa Sumanasekara",
+      "published": "2026-09-11",
+      "desc": "#eidosbycsp #vangeesasumanasekara #philosophysinhalen"
+    },
+    {
+      "id": "TiC4-4nyvgg",
+      "title": "සුනිල් විජේසිරිවර්ධනට දාර්ශනික විවේචනයක් | A Philosophical Critique | Vangeesa Sumanasekara",
+      "published": "2026-09-04",
+      "desc": "සුනිල් විජේසිරිවර්ධන සමග විදර්ශන කන්නන්ගර \"මේ දැන් මෙතැන\" නාලිකාවේ කළ සම්පූර්ණ සාකච්ඡාව සඳහා මේ සබැඳිය ඔස්සේ පිවිසෙන්න:"
+    },
+    {
+      "id": "nHpPYiLmkho",
+      "title": "දැනුමේ ප්‍රාථමික ස්වරූපය | knowledge and Being | Vangeesa Sumanasekara",
+      "published": "2026-08-27",
+      "desc": "#eidos #vangeesasumanasekara #srilanka #philosophy"
+    },
+    {
+      "id": "sHKnD1hE0ZY",
+      "title": "නන්දා මාලිනි යුක්තියේ ආත්මයක් ලෙස | A Philosophical Defense | Vangeesa Sumanasekara",
+      "published": "2026-08-22",
+      "desc": "#eidosbycsp #nandamalini #srilanka"
+    },
+    {
+      "id": "I4OyMp20Ho8",
+      "title": "රජරට අයිති බත්ගම අයටද? #history #srilanka #slpolitics",
+      "published": "2026-08-18",
+      "desc": ""
+    },
+    {
+      "id": "eldnaJ64mq8",
+      "title": "විජයාගමන කතාවේ නිගමනය #srilanka #slpolitics #vangeesasumanasekara",
+      "published": "2026-08-17",
+      "desc": ""
+    },
+    {
+      "id": "EJo-vA7fZ0U",
+      "title": "බුදුන්ගේ ලකාගමනය යටත්විජිතකරණයකි #srilanka  #slpolitics",
+      "published": "2026-08-17",
+      "desc": ""
+    },
+    {
+      "id": "w7prpi3-i0s",
+      "title": "බුදුන්ගේ ලංකාගමනය සහ මහාවංශය | Discussion with Nirmal Ranjith Dewasiri",
+      "published": "2026-08-03",
+      "desc": "#vangeesasumanasekara #eidosbycsp #srilanka"
+    },
+    {
+      "id": "KLaHj9r708k",
+      "title": "ඩෙරීඩා අධ්‍යයන කවයේ ආරම්භය | New Reading Group on Derrida",
+      "published": "2026-07-31",
+      "desc": "Eidos නාලිකාව පසුපස සිටින Colombo School of Philosophy එක මගින් සංවිධානය කරන නව සාමූහික අධ්‍යයන කවය 2026 අගෝස්තු 1 වන සෙනසුරාදා ආරම්භ වෙයි. එහිදී අධ්‍යයනය කිරීම"
+    },
+    {
+      "id": "8N_OyvC7ndU",
+      "title": "අරගලයෙන් පසු කලාව සහ චින්තනය | From Aragalaya to Art: The Power of Thought - Ranga Manupriya",
+      "published": "2026-07-22",
+      "desc": ""
+    },
+    {
+      "id": "NH7TzbkLpqs",
+      "title": "බියජනක චිත්‍රපටියේ සත්භාවවේදය | The Ontology of the Horror Movie - Ranga Manupriya",
+      "published": "2026-07-14",
+      "desc": "#eidosbycsp #horrormovies #srilanka"
+    },
+    {
+      "id": "OuSxU58sJjY",
+      "title": "චිත්‍රසේනගෙන් පසු නර්තනය | What came after Chithrasena in Sri Lankan dance? - Ranga Manupriya",
+      "published": "2026-07-08",
+      "desc": ""
+    }
+  ]
+}

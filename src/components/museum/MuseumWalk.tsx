@@ -298,6 +298,9 @@ export function MuseumWalk({ data, header }: { data: MuseumData; header: React.R
                 <PillButton href="/museum/library" variant="outline">
                   {t('library')}
                 </PillButton>
+                <PillButton href="/museum/theatre" variant="outline">
+                  {t('theatre')}
+                </PillButton>
                 <PillButton
                   variant="outline"
                   onClick={() => {
@@ -310,7 +313,7 @@ export function MuseumWalk({ data, header }: { data: MuseumData; header: React.R
                 <span className={styles.keys}>{coarse ? t('touchKeys') : t('keys')}</span>
               </div>
 
-              {mapOpen ? <Minimap halls={data.map} current={data.halls[hall]?.slug ?? current.slug} progress={hallProgress(pose.z, hall)} label={t('map')} libraryLabel={t('library')} /> : null}
+              {mapOpen ? <Minimap halls={data.map} current={data.halls[hall]?.slug ?? current.slug} progress={hallProgress(pose.z, hall)} label={t('map')} libraryLabel={t('library')} theatreLabel={t('theatre')} /> : null}
 
               {coarse && !control.auto ? (
                 <div className={styles.pad} role="group" aria-label={t('padLabel')}>

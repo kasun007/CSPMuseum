@@ -139,3 +139,21 @@
 - **Data:** everything comes from the Publications collection (seeded from `data/seed/sri-lanka.json`). Missing authors, prices and launch dates read "To be added".
 - **Still to do:** the Philosophy in Sri Lanka page (Phase 7) should reuse this shelf.
 - **Tests:** `tests/e2e/library.spec.ts` (3 tests).
+
+### Video Theatre (2026-11-26)
+- **The room:** `/[locale]/museum/theatre` is a small cinema (`src/three/scenes/TheaterScene.tsx`): raked velvet seats, a stage, a gold-trimmed proscenium, curtains and a 16:9 screen.
+  - The screen shows the chosen video's thumbnail and title.
+  - **Play** lays a privacy-enhanced YouTube player (`youtube-nocookie.com`) exactly over the 3D screen, and the house lights dim. Stop or Esc removes it.
+  - A cross-origin video can't be a WebGL texture, hence the HTML player over the screen.
+- **2D view:** a plain 16:9 player above the programme. It's the default on phones and in the light tier.
+- **Programme:**
+  - Every video has Play and "Watch on YouTube".
+  - `?v=<id>` selects a video.
+  - Sinhala titles are marked `lang="si"`.
+- **Data:** `data/seed/eidos.json` holds the 15 most recent uploads from the Eidos channel's public RSS feed, read on 2026-11-26.
+  - Titles, IDs, dates and descriptions are copied as published.
+  - Videos have new `youtubeId`, `published` and `channel` fields, so older uploads can be added in the CMS by YouTube ID.
+  - Only verified videos with `channel = eidos` appear.
+- **Links:** reached from the museum index, the hall bar and the museum map.
+- **Tests:** `tests/e2e/theatre.spec.ts` (3 tests).
+- **Phase 9 note:** a Content-Security-Policy must allow `frame-src https://www.youtube-nocookie.com` and `img-src https://i.ytimg.com`.

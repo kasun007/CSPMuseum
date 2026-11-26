@@ -8,7 +8,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { getPayload, type CollectionSlug, type Payload } from 'payload'
 import config from '../src/payload.config'
-import { buildSeed, type RawBooks, type RawContent, type RawHalls, type RawSriLanka, type RawTours } from '../src/lib/seed-data'
+import { buildSeed, type RawBooks, type RawContent, type RawEidos, type RawHalls, type RawSriLanka, type RawTours } from '../src/lib/seed-data'
 import type { ImageRef } from '../src/lib/types'
 
 const root = process.cwd()
@@ -20,6 +20,7 @@ const data = buildSeed(
   readJson<RawBooks>('books.json'),
   readJson<RawTours>('tours.json'),
   readJson<RawSriLanka>('sri-lanka.json'),
+  readJson<RawEidos>('eidos.json'),
 )
 
 const list = (xs: string[]) => xs.map((text) => ({ text }))
@@ -163,6 +164,9 @@ async function main() {
       links: v.links,
       relatedReading: v.relatedReading,
       verified: v.verified,
+      youtubeId: v.youtubeId,
+      published: v.published,
+      channel: v.channel,
     })
   }
 

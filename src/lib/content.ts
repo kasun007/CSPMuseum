@@ -143,6 +143,9 @@ async function load(locale: Locale): Promise<Store> {
       links: Array.isArray(v.links) ? v.links.map((l: Doc) => ({ label: str(l.label), source: str(l.source), url: str(l.url) })) : [],
       relatedReading: str(v.relatedReading),
       verified: v.verified === true,
+      youtubeId: /^[A-Za-z0-9_-]{11}$/.test(str(v.youtubeId)) ? str(v.youtubeId) : null,
+      published: str(v.published),
+      channel: v.channel === 'eidos' ? 'eidos' : 'other',
     })),
     links: links
       .map((l) => ({ from: slug(S.philosophers, l.from as Rel) ?? '', to: slug(S.philosophers, l.to as Rel) ?? '', kind: str(l.kind) as LinkKind, note: str(l.note) }))
