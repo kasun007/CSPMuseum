@@ -1,4 +1,50 @@
 {
-  "portraits": {},
-  "books": {}
+  "portraits": {
+    "socrates": {
+      "src": "socrates.png",
+      "alt": "Marble bust of Socrates on a plinth, between bookcases in a library",
+      "credit": "Photograph supplied by the site owner (photographer to be confirmed)",
+      "licence": "Licence to be confirmed before launch",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "aristotle": {
+      "src": "aristotle.png",
+      "alt": "Stone statue of Aristotle on a brick façade, holding a banner inscribed ARISTOTELES",
+      "credit": "Photograph supplied by the site owner (photographer to be confirmed)",
+      "licence": "Licence to be confirmed before launch",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    }
+  },
+  "books": {
+    "greatest-philosophy-books-ever-written": {
+      "src": "greatest-philosophy-books.png",
+      "credit": "Cover © the publisher (to be confirmed)",
+      "licence": "Cover permission to be confirmed",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "philosophy-from-the-ancient-greeks": {
+      "src": "rooney-philosophy.png",
+      "credit": "Cover © the publisher (to be confirmed)",
+      "licence": "Cover permission to be confirmed",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "the-oldest-book-in-the-world": {
+      "src": "manley-oldest-book-in-the-world.png",
+      "credit": "Cover © Thames & Hudson",
+      "licence": "Cover permission to be confirmed",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "the-little-book-of-philosophy": {
+      "src": "poulton-little-book-of-philosophy.png",
+      "credit": "Cover © the publisher (to be confirmed)",
+      "licence": "Cover permission to be confirmed",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    }
+  }
 }

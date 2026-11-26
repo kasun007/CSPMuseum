@@ -45,7 +45,7 @@ async function main() {
       alt: entry.alt?.trim() || (kind === 'portrait' ? `Portrait of ${label}` : `Cover of ${label}`),
       credit: entry.credit.trim(),
       licence: entry.licence.trim(),
-      sourceUrl: entry.source.trim(),
+      sourceUrl: (entry.source ?? '').trim(),
     }
     const found = await payload.find({ collection: 'media', where: { filename: { equals: path.basename(filePath) } }, limit: 1, depth: 0 })
     const mediaId = found.docs[0]

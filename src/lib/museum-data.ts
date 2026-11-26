@@ -31,9 +31,10 @@ export function museumData(store: Store, slug: string): MuseumData | null {
     .map(({ b, hall }) => ({
       slug: b.slug,
       title: b.title,
-      authorName: store.philosopher(b.author)?.name ?? '',
+      authorName: store.philosopher(b.author)?.name ?? b.authorText,
       year: b.firstPublished,
       caption: b.caption,
+      shelf: b.shelf,
       hall,
       beside: b.beside!,
       colour: b.standInColour,

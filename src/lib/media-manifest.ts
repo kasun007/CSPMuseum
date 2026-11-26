@@ -6,8 +6,10 @@
  *     "books":     { "critique-of-pure-reason": { "src": "critique-1781.jpg", "credit": "…", "licence": "…", "source": "…" } } }
  *
  * Every entry needs a file, a credit, a licence and the source page it was cleared from.
+ * An entry marked `"pending": true` (supplied by the site owner, source not yet recorded) gives a
+ * provenance note instead of a source page; its credit and licence must say so, because visitors see them.
  */
-export type MediaEntry = { src: string; credit: string; licence: string; source: string; alt?: string }
+export type MediaEntry = { src: string; credit: string; licence: string; source: string; alt?: string; pending?: boolean }
 export type MediaManifest = { portraits?: Record<string, MediaEntry>; books?: Record<string, MediaEntry> }
 
 export type CheckedEntry = { kind: 'portrait' | 'book'; slug: string; entry: MediaEntry }
@@ -36,7 +38,7 @@ export function checkManifest(
       else if (!fileExists(e.src)) bad(`file not found: ${e.src}`)
       else if (!e.credit?.trim()) bad('credit is missing')
       else if (!e.licence?.trim()) bad('licence is missing')
-      else if (!/^https?:\/\//.test(e.source ?? '')) bad('source must be the page the image was cleared from (https://…)')
+      else if (e.pending ? !e.source?.trim() : !/^https?:\/\//.test(e.source ?? '')) bad(e.pending ? 'a pending entry needs a provenance note in source' : 'source must be the page the image was cleared from (https://…)')
       else ok.push({ kind, slug, entry: e })
     }
   }

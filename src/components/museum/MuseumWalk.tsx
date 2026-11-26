@@ -256,7 +256,7 @@ export function MuseumWalk({ data, header }: { data: MuseumData; header: React.R
                   </>
                 ) : viewedBook ? (
                   <>
-                    <p className={styles.nowLabel}>{t('hallPrimaryText', { n: data.halls[viewedBook.h].number })}</p>
+                    <p className={styles.nowLabel}>{t(viewedBook.b.shelf === 'further' ? 'hallFurtherReading' : 'hallPrimaryText', { n: data.halls[viewedBook.h].number })}</p>
                     <h2 className={styles.nowName}>{viewedBook.b.title}</h2>
                     <p className={styles.nowDates}>{[viewedBook.b.authorName, viewedBook.b.year].filter(Boolean).join(' · ')}</p>
                     <p className={styles.nowLine}>{viewedBook.b.caption || tc('toBeAdded')}</p>

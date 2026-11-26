@@ -173,6 +173,8 @@ async function load(locale: Locale): Promise<Store> {
       beside: slug(S.philosophers, b.beside as Rel),
       caption: str(b.caption),
       standInColour: str(b.standInColour),
+      authorText: str(b.authorText),
+      shelf: b.shelf === 'further' ? 'further' : 'primary',
     })),
     tours: tours.map((t) => ({
       slug: str(t.slug),

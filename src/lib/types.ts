@@ -116,6 +116,10 @@ export type Book = {
   beside: string | null
   /** one-line display-case caption */
   caption: string
+  /** author's name when they are not a philosopher in the museum */
+  authorText: string
+  /** primary text, or further reading (introductions and anthologies) */
+  shelf: 'primary' | 'further'
   /** background of the typographic stand-in cover (until a licensed cover is entered) */
   standInColour: string
 }

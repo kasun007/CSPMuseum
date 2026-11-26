@@ -18,6 +18,7 @@ export type WalkBook = {
   authorName: string
   year: string
   caption: string
+  shelf: 'primary' | 'further'
   /** index into `halls` */
   hall: number
   beside: string

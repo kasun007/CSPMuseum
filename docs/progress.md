@@ -121,3 +121,12 @@
 - **Test hook:** `?debug=1` exposes `window.__cspEntrance.state()` for Playwright.
 - **Tests:** `tests/e2e/entrance-doors.spec.ts` has 5 tests, all passing.
 - **Note:** against the dev server, the reduced-motion cut is decided within 1.5 s; the Hall 1 page load is extra time.
+
+### Entrance fix and first real images (2026-11-26)
+- **Entrance fix:** the entrance is now 3D whenever the browser has WebGL. Before, a plain visit detected the "light" tier, showed no 3D, and the pills jumped straight to Hall 1, so the walk and doors were never seen. A pill pressed before the quality check finishes is now queued. A regression test covers a plain visit.
+- **Portraits:** Socrates (a library bust labelled "Socrates") and Aristotle (a statue with an "ARISTOTELES" banner) use photos the site owner supplied.
+  - Two other supplied photos were not used. One is St Peter in St Peter's Square, not a philosopher; the other is an unlabelled seated statue.
+- **Further reading:** four books supplied with their covers form a "Further reading" shelf (`shelf: further`, author as text) in Hall 1, opposite Thales, Socrates, Heraclitus and Parmenides. Titles and authors are as printed on the covers; publication details and captions are to be added.
+- **OPEN, before launch:** all six images are marked `pending` in `data/portraits/media.json`.
+  - Their credit and licence read "to be confirmed", and visitors see that wording.
+  - CSP must record each photo's source page and licence (e.g. the Unsplash photographer and link) and get or confirm cover permission, then remove `pending`.

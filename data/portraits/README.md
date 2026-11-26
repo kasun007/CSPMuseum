@@ -93,3 +93,7 @@ You can also upload one image at a time in the CMS (`/admin` → Media, then set
 | 5 | Jean-Paul Sartre, *Being and Nothingness* | `being-and-nothingness` | Typographic stand-in |
 | 6 | Jacques Derrida, *Of Grammatology* | `of-grammatology` | Typographic stand-in |
 | 7 | Quentin Meillassoux, *After Finitude* | `after-finitude` | CSP edition cover in place |
+
+## Pending entries
+
+An image supplied before its source is known can be added with `"pending": true`. Its `source` then holds a provenance note (e.g. "Supplied by the site owner on 2026-11-26; source page to be recorded") instead of a URL, and its credit and licence must say "to be confirmed". Visitors see that wording. Replace it with the real source page, credit and licence before launch, and remove `pending`.

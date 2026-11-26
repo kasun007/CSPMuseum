@@ -12,7 +12,20 @@ async function open(page: Page, q = '') {
 }
 
 test.describe('entrance doors and the outside-in tour', () => {
-  test.setTimeout(240_000)
+  // heavy 3D sequences: one at a time, so the software renderer in CI keeps a usable frame rate
+  test.describe.configure({ mode: 'serial' })
+  test.setTimeout(300_000)
+
+  test('a plain visit (no overrides, any quality tier) shows the 3D portico and the tour starts outside', async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await page.goto('/en?debug=1')
+    // a click before the quality check finishes is queued, not sent straight to Hall 1
+    await page.getByRole('button', { name: 'Take a guided tour' }).click()
+    await expect(page.locator('canvas')).toBeVisible({ timeout: 30_000 })
+    await expect.poll(async () => (await state(page)).phase, { timeout: 30_000 }).toBe('approach')
+    expect(page.url()).not.toContain('/museum/')
+    await expect(page.getByRole('region', { name: 'Guided tour' })).toBeVisible()
+  })
 
   test('Take a guided tour: walks up, the doors open first, then Hall 1 and the guided walk', async ({ page }) => {
     const errors: string[] = []
@@ -43,7 +56,7 @@ test.describe('entrance doors and the outside-in tour', () => {
   test('Pause freezes the visitor and the doors; Skip intro goes to Hall 1', async ({ page }) => {
     await open(page)
     await page.getByRole('button', { name: 'Take a guided tour' }).click()
-    await expect.poll(async () => (await state(page)).door, { timeout: 120_000, intervals: [50] }).toBeGreaterThan(10)
+    await expect.poll(async () => (await state(page)).door, { timeout: 240_000, intervals: [50] }).toBeGreaterThan(10)
     await page.getByRole('button', { name: 'Pause tour' }).click()
     const a = await state(page)
     await page.waitForTimeout(1000)

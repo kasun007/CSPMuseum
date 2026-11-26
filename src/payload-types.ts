@@ -472,6 +472,8 @@ export interface Book {
   slug: string;
   title: string;
   author?: (number | null) | Philosopher;
+  authorText?: string | null;
+  shelf?: ('primary' | 'further') | null;
   firstPublished?: string | null;
   cspEdition?: boolean | null;
   background?: string | null;
@@ -979,6 +981,8 @@ export interface BooksSelect<T extends boolean = true> {
   slug?: T;
   title?: T;
   author?: T;
+  authorText?: T;
+  shelf?: T;
   firstPublished?: T;
   cspEdition?: T;
   background?: T;

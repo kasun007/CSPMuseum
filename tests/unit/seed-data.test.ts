@@ -15,13 +15,13 @@ describe('seed transform', () => {
     expect(badiou.datesLabel).toBe('')
     expect(badiou.born).toBeNull()
   })
-  it('has 7 periods, 82 links, 10 videos, 11 halls, 9 tours, 12 books', () => {
+  it('has 7 periods, 82 links, 10 videos, 11 halls, 9 tours, 16 books', () => {
     expect(seed.periods).toHaveLength(7)
     expect(seed.links).toHaveLength(82)
     expect(seed.videos).toHaveLength(10)
     expect(seed.halls).toHaveLength(11)
     expect(seed.tours).toHaveLength(9)
-    expect(seed.books).toHaveLength(12)
+    expect(seed.books).toHaveLength(16)
   })
   it('every link and hall points to a known philosopher', () => {
     const ids = new Set(seed.philosophers.map((p) => p.slug))

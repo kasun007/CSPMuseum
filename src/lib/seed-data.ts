@@ -90,7 +90,7 @@ export type RawHalls = {
   nameOnly: { slug: string; name: string; period: string; fromExternal?: boolean }[]
 }
 export type RawBooks = {
-  books: { slug: string; title: string; author: string; firstPublished: string; cspEdition?: boolean; cover?: string; hall?: string; beside?: string; caption?: string; standInColour?: string }[]
+  books: { slug: string; title: string; author?: string; authorText?: string; shelf?: 'primary' | 'further'; firstPublished: string; cspEdition?: boolean; cover?: string; hall?: string; beside?: string; caption?: string; standInColour?: string }[]
 }
 export type RawTours = {
   tours: { slug: string; title: string; stops: { hall: string; philosopher?: string; book?: string; narration?: string }[] }[]
@@ -244,12 +244,12 @@ export function buildSeed(
   const books: Book[] = booksFile.books.map((b) => ({
     slug: b.slug,
     title: b.title,
-    author: b.author,
+    author: b.author ?? '',
     firstPublished: b.firstPublished,
     background: '',
     arguments: '',
     importance: '',
-    related: [...new Set(links.filter((l) => l.from === b.author || l.to === b.author).map((l) => (l.from === b.author ? l.to : l.from)))],
+    related: b.author ? [...new Set(links.filter((l) => l.from === b.author || l.to === b.author).map((l) => (l.from === b.author ? l.to : l.from)))] : [],
     introductions: [],
     legalTexts: [],
     cover: b.cover ? CSP_COVER(b.cover, b.cspEdition ? `${b.title} (CSP Sinhala edition)` : b.title) : null,
@@ -257,6 +257,8 @@ export function buildSeed(
     hall: b.hall ?? null,
     beside: b.beside ?? null,
     caption: b.caption ?? '',
+    authorText: b.authorText ?? '',
+    shelf: b.shelf ?? 'primary',
     standInColour: b.standInColour ?? '',
   }))
 

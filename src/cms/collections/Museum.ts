@@ -31,6 +31,16 @@ export const Books: CollectionConfig = {
     slugField,
     { name: 'title', type: 'text', required: true, localized: true },
     { name: 'author', type: 'relationship', relationTo: 'philosophers' },
+    { name: 'authorText', label: 'Author (if not a philosopher in the museum)', type: 'text' },
+    {
+      name: 'shelf',
+      type: 'select',
+      defaultValue: 'primary',
+      options: [
+        { label: 'Primary text', value: 'primary' },
+        { label: 'Further reading', value: 'further' },
+      ],
+    },
     { name: 'firstPublished', type: 'text' },
     { name: 'cspEdition', label: 'CSP edition', type: 'checkbox', defaultValue: false },
     { name: 'background', type: 'textarea', localized: true },

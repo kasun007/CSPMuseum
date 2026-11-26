@@ -8,10 +8,19 @@ import { Tag } from '@/components/csp/Tag'
 import { useRouter } from '@/i18n/navigation'
 import { useLightweight, useReducedMotion } from '@/lib/preferences'
 import type { EntranceDebug, EntranceMode, EntrancePhase } from '@/three/scenes/EntranceScene'
-import { prefers2D, useQuality } from '@/three/quality'
+import { useQuality } from '@/three/quality'
 import styles from './entrance.module.css'
 
 const EntranceScene = dynamic(() => import('@/three/scenes/EntranceScene').then((m) => m.EntranceScene), { ssr: false })
+
+function hasWebGL() {
+  try {
+    const c = document.createElement('canvas')
+    return Boolean(c.getContext('webgl2') ?? c.getContext('webgl'))
+  } catch {
+    return false
+  }
+}
 
 /** Hall 1, keeping a ?quality= override (testing, support) across the hand-off. */
 function hallHref(m: EntranceMode) {
@@ -38,7 +47,7 @@ export function EntranceView({ header }: { header: React.ReactNode }) {
   const tc = useTranslations('common')
   const router = useRouter()
   const reducedMotion = useReducedMotion()
-  const { quality, settings, ready } = useQuality()
+  const { settings, ready } = useQuality()
   const [lightweight, setLightweight] = useLightweight()
   const [show3d, setShow3d] = useState(false)
   const [mode, setMode] = useState<EntranceMode>(null)
@@ -48,14 +57,23 @@ export function EntranceView({ header }: { header: React.ReactNode }) {
   const debugRef = useRef<EntranceDebug | null>(null)
   const leaving = useRef(false)
 
+  /* The entrance is always 3D when the browser has WebGL — the quality tier only makes it
+     cheaper (light: no reflections, fewer lights). Only the hall galleries default to 2D. */
   useEffect(() => {
-    if (!ready) return
-    const threeD = !prefers2D(quality, window.innerWidth)
+    const threeD = hasWebGL()
     // eslint-disable-next-line react-hooks/set-state-in-effect -- device check after mount
     setShow3d(threeD)
-    const q = new URLSearchParams(window.location.search)
-    if (q.get('exit') && threeD) setMode('exit')
-  }, [ready, quality])
+    if (new URLSearchParams(window.location.search).get('exit') && threeD) setMode('exit')
+  }, [])
+
+  /* a pill pressed before the quality check finished starts as soon as it has */
+  const [pending, setPending] = useState<'tour' | 'enter' | null>(null)
+  useEffect(() => {
+    if (!ready || !pending) return
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- start the queued sequence
+    setMode(pending)
+    setPending(null)
+  }, [ready, pending])
 
   /* test hook (?debug=1): the scene state for Playwright */
   useEffect(() => {
@@ -81,7 +99,8 @@ export function EntranceView({ header }: { header: React.ReactNode }) {
       return
     }
     setPaused(false)
-    setMode(m)
+    if (ready) setMode(m)
+    else setPending(m)
   }
   const onDone = useCallback(() => {
     if (mode === 'exit') {
@@ -114,13 +133,13 @@ export function EntranceView({ header }: { header: React.ReactNode }) {
     return () => window.removeEventListener('keydown', onKey)
   }, [mode, skip])
 
-  const away = mode !== null
+  const away = mode !== null || pending !== null
   const stop = STOP[phase]
   const subtitle = stop === 1 ? t('tourSub1') : stop ? t('tourSub2') : ''
 
   return (
     <div className={`${styles.hero} on-ink`} data-mode={mode ?? 'idle'} data-phase={phase}>
-      {show3d ? (
+      {show3d && ready ? (
         <div className={styles.canvas}>
           <EntranceScene
             settings={settings}

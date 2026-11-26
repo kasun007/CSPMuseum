@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "status": "DRAFT structure for CSP. Titles and authors are the minimum set in docs/requirements.md; publication dates are copied from the authors' works lists in content.json where given. Background, arguments, importance, introductions and legal-text links are empty ('To be added') until CSP faculty supply and check them. Project Gutenberg could not be reached to verify links on 2026-11-25, so no legal-text links are listed. Hall placement, the display-case caption, missing dates (Republic, Metaphysics, Summa Theologiae, After Finitude) and the stand-in cover colours come from the approved walkthrough design (design/walkthrough/index.html). Summa Theologiae is added because the walkthrough shows it in Hall 2."
+    "status": "DRAFT structure for CSP. Titles and authors are the minimum set in docs/requirements.md; publication dates are copied from the authors' works lists in content.json where given. Background, arguments, importance, introductions and legal-text links are empty ('To be added') until CSP faculty supply and check them. Project Gutenberg could not be reached to verify links on 2026-11-25, so no legal-text links are listed. Hall placement, the display-case caption, missing dates (Republic, Metaphysics, Summa Theologiae, After Finitude) and the stand-in cover colours come from the approved walkthrough design (design/walkthrough/index.html). Summa Theologiae is added because the walkthrough shows it in Hall 2. The four 'further reading' books (shelf: further) were supplied by the site owner on 2026-11-26 with their cover images; titles and authors are as printed on the covers. Publication details and captions are to be added; cover permission is to be confirmed."
   },
   "books": [
     {
@@ -123,6 +123,50 @@
       "hall": "hall-7",
       "beside": "meillassoux",
       "caption": "Argues against \"correlationism\" and for thought's access to a reality independent of us."
+    },
+    {
+      "slug": "greatest-philosophy-books-ever-written",
+      "title": "Greatest Philosophy Books Ever Written: Works of Marcus Aurelius, Niccolò Machiavelli & others",
+      "authorText": "Various authors",
+      "shelf": "further",
+      "firstPublished": "",
+      "hall": "hall-1",
+      "beside": "thales",
+      "caption": "",
+      "standInColour": "#14263a"
+    },
+    {
+      "slug": "philosophy-from-the-ancient-greeks",
+      "title": "Philosophy: From the Ancient Greeks to Great Thinkers of Modern Times",
+      "authorText": "Anne Rooney",
+      "shelf": "further",
+      "firstPublished": "",
+      "hall": "hall-1",
+      "beside": "socrates",
+      "caption": "",
+      "standInColour": "#14263a"
+    },
+    {
+      "slug": "the-oldest-book-in-the-world",
+      "title": "The Oldest Book in the World: Philosophy in the Age of the Pyramids",
+      "authorText": "Bill Manley",
+      "shelf": "further",
+      "firstPublished": "",
+      "hall": "hall-1",
+      "beside": "heraclitus",
+      "caption": "",
+      "standInColour": "#14263a"
+    },
+    {
+      "slug": "the-little-book-of-philosophy",
+      "title": "The Little Book of Philosophy",
+      "authorText": "Rachel Poulton",
+      "shelf": "further",
+      "firstPublished": "",
+      "hall": "hall-1",
+      "beside": "parmenides",
+      "caption": "",
+      "standInColour": "#14263a"
     }
   ]
 }

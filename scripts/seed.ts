@@ -189,6 +189,8 @@ async function main() {
       legalTexts: b.legalTexts,
       cover: b.cover ? await upsertMedia(payload, b.cover) : null,
       standInColour: b.standInColour,
+      authorText: b.authorText,
+      shelf: b.shelf,
       caption: b.caption,
       hall: b.hall ? idOf('halls', b.hall) : null,
       beside: b.beside ? idOf('philosophers', b.beside) : null,
