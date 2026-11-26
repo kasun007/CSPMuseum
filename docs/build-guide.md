@@ -383,13 +383,27 @@ Read CLAUDE.md, docs/design.md (Screens 1–2, 3D art direction, Interaction and
 docs/requirements.md (Virtual museum) and build-guide Phase 5.
 Port the entrance and hall from design/museum-concept/scene.html (s=entrance, s=hall):
 keep its geometry, materials, colours, light values and camera positions.
+Port the walk, the visitor, the doors and the outside-in entry from
+design/walkthrough/index.html (makeDoors, openDoors, startIntro, toEntrance).
 
 1. Home /[locale] = museum entrance scene: marble portico (fluted columns, stepped
    base, entablature with gold inscription "COLOMBO SCHOOL OF PHILOSOPHY", owl logo
    medallion in the pediment, lit doorway), night lighting per design.md. HTML overlay:
    SiteHeader, tag, "The virtual museum of philosophy" (gold "philosophy"), the
    tagline, pills Enter the museum / Take a guided tour / Lightweight mode.
-   Enter = camera glide through the doorway into Hall 1 (cut if reduced motion).
+   Main doors (src/three/objects/Doors): two bronze-navy leaves (close to color-ink)
+   with a thin gold frame, two raised panels and a gold ring handle each, hinged on
+   their outer edges; closed at first, warm light leaking from the gap and under them;
+   a short lit vestibule (marble floor, navy walls, warm light) behind. openDoors(1.8 s)
+   swings both leaves ~100° inward with ease-in-out while the interior light rises.
+   Enter = the visitor walks across the forecourt (z ≈ +22), climbs the steps (feet
+   follow each step), stops ~2 m from the doors, the doors open, the visitor walks
+   through, then a 0.7 s fade into Hall 1; the visitor then walks by themselves
+   (Walk myself). No narration, 1.5× the tour's walking speed.
+   Reduced motion (device or site toggle): no walk or camera glide outside; the doors
+   show open for 1 s, then a cut into Hall 1. Lightweight: same sequence, no
+   reflections, one interior light. Optional soft door sound only if Sound is on
+   (off by default).
 2. src/three/objects: Column, PortraitFrame (gold frame, mat, image texture or the
    stand-in, paper name plate with name + dates, its own spotlight), Bust (stand-in),
    Plinth, Doorway (shows next hall name). Each loads a .glb from public/models
@@ -398,7 +412,11 @@ keep its geometry, materials, colours, light values and camera positions.
    walls, marble floor (subtle reflection only in "full"), gold dado rail, coffered
    ceiling with skylight strip, portraits alternating both walls ~9.5 m apart in the
    hall's order, bust at centre, stanchions, doorway to the next hall. Lazy-load the
-   next hall when the visitor nears the doorway; fade between halls.
+   next hall when the visitor nears the doorway; fade between halls. Hall 1's entry
+   wall carries the same pair of doors, standing open, with the night forecourt
+   (dark-blue gradient, two lamp-post glows) visible through them. "Back to
+   entrance" fades out, shows the visitor stepping outside and the doors closing
+   behind them, then the entrance overlay returns.
 4. Controls (src/three/controls): FirstPerson (W A S D / arrows, mouse look with
    optional pointer lock, eye height 1.7 m, @react-three/rapier walls), Touch
    (left joystick + drag to look, or tap floor hotspots in "simplified").
@@ -418,6 +436,9 @@ Update docs/progress.md.
 **Acceptance**
 
 - [ ] Entrance matches concept image 1; Enter leads into Hall 1
+- [ ] Enter: the visitor walks up the steps; the doors open (~100°) before the visitor reaches them and the visitor never passes through a closed leaf; the visitor arrives in Hall 1 in Walk myself mode
+- [ ] Hall 1 shows the entry doors open onto the night forecourt; Back to entrance closes the doors behind the visitor and restores the overlay
+- [ ] Reduced motion: doors shown open, then a cut into Hall 1 within 2 s, with no camera glide; no console errors
 - [ ] Visitor can walk Halls 1–7 without passing through walls
 - [ ] Every portrait shows name plate and stand-in label where no licensed image exists
 - [ ] Phone shows the 2D gallery by default; lightweight 3D can be switched on
@@ -452,13 +473,29 @@ Port the exhibit panel, display cases and museum plan from design/museum-concept
    "Read the original text" (legalTexts link, licence shown) and "Explore <author>".
    HTML list of all books beside the canvas. Seed books from data/seed/books.json;
    any book without legal text links shows "No legally available text listed yet".
-3. Tours /[locale]/tours: tour list (design.md screen 6) with a 3D overhead plan of the
+3. Outside-in guided tour ("Take a guided tour" on the entrance; port startIntro from
+   design/walkthrough/index.html): hide the overlay; a navy narration bar shows the tour
+   name "A walk through the history of philosophy", the stop label, the subtitle
+   (also in an aria-live region), Pause tour and Skip intro. The visitor starts on the
+   forecourt; the camera eases from the hero view to a third-person shot (~2.4 m up,
+   5 m back). Foot of the steps: "The Colombo School of Philosophy — the virtual museum
+   of philosophy." Up the steps, a 1 s pause ~2 m from the doors: "Enter the history
+   of thought." openDoors() while the camera rises and pulls back; the visitor walks
+   through, the camera follows, 0.7 s fade into Hall 1, then the guided walk through
+   Halls 1–7 continues. Pause tour freezes everything, including the doors mid-swing;
+   Skip intro (Esc) cuts to Hall 1; Space pauses; Enter on the pill starts it.
+   Reduced motion: as for Enter (doors open 1 s, cut), no auto-advance.
+4. Tours /[locale]/tours: tour list (design.md screen 6) with a 3D overhead plan of the
    museum and the route drawn as a glowing gold line; stops as lit points.
    Tour player: camera follows an eased spline between stops inside the halls; at each
    stop the narration bar shows subtitles (and plays audio if present), with Pause
    tour, Next stop and Leave tour (visitor keeps control at that spot). Reduced motion
    = cut between stops, no auto-advance.
-4. Playwright: open Socrates' exhibit, go to his study page, come back to the same hall
+5. Playwright: run the outside-in tour (desktop 1440×900 and mobile 390×844): starts
+   outside (z > 15); door rotation reaches ~100° before the visitor reaches the
+   doorway; Hall 1 of 7 after the fade and the walk reaches the first portrait; Pause
+   freezes position; Skip intro lands in Hall 1; reduced motion reaches Hall 1 within
+   2 s; no console errors. Open Socrates' exhibit, go to his study page, come back to the same hall
    position; run one tour to the end; open Kant's book and its original-text link.
 Update docs/progress.md.
 ```
@@ -469,6 +506,7 @@ Update docs/progress.md.
 - [ ] Explore this philosopher → study page → Back to museum returns to the same spot
 - [ ] At least the 11 required books are on display, each with legal-text status shown
 - [ ] All 9 tours run, pause, skip and can be left mid-way
+- [ ] "Take a guided tour" begins outside: narration bar with subtitles (announced by screen readers), the doors open, the visitor enters Hall 1 and the guided walk continues; Pause freezes the doors mid-swing; Skip intro, Space and Esc work
 
 ## Phase 7 — Sri Lanka, search, progress and videos
 

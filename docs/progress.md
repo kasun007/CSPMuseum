@@ -88,3 +88,19 @@
 - **Name plates:** moved 0.1 m forward. In the walkthrough they sit behind the dado and are hidden.
 - **Tooling:** Rapier physics was removed; collisions use the walkthrough's simple rules (`walkLayout.ts`, unit-tested).
 - **Placeholder:** the selection card is a stand-in until the Phase 6 ExhibitPanel.
+
+### Walkthrough prototype — doors and the outside-in tour (2026-11-26)
+- `design/walkthrough/index.html` changes:
+  - **Doors:** real main doors replace the glowing plane (`makeDoors`). There are two hinged bronze-navy leaves with gold frames, raised panels and ring handles, and warm light leaks through the gap and under the leaves. A lit vestibule sits behind them.
+  - **Opening:** `openDoors` / `closeDoors` animate the leaves with ease-in-out and raise the interior light. A soft synthesised sound plays only if Sound is on (off by default).
+  - **Guided tour:** "Take a guided tour" now starts outside. The visitor crosses the forecourt and climbs the steps, the doors open, the visitor walks through and the view fades into Hall 1, where the guided walk continues. The narration bar has an aria-live subtitle, Pause tour and Skip intro; Space pauses and Esc skips.
+  - **Enter the museum:** same sequence, 1.5× faster, no narration; ends in Walk myself mode.
+  - **Hall 1:** the entry doors stand open onto the night forecourt.
+  - **Back to entrance:** the visitor steps out and the doors close behind them.
+  - **Reduced motion:** the device setting, the site toggle or `?reduced=1` shows the doors open for 1 s, then cuts in.
+- **Geometry added:**
+  - a stylobate under the colonnade, which the prototype lacked (the visitor would have floated between the top step and the doors);
+  - an opening in the portico back wall.
+- **Shader warm-up:** shaders are pre-compiled behind the loading screen, so the cut into Hall 1 doesn't stall.
+- **Tests:** `pnpm test:walkthrough` (`playwright.walkthrough.config.ts`, `tests/walkthrough/intro.spec.ts`) runs 6 tests on desktop 1440×900 and mobile 390×844, all passing. A `window.__walk.state()` hook exposes the scene state to the tests. Screenshots are in `design/walkthrough/screenshots/`.
+- **Build guide:** the Phase 5 and 6 prompts and acceptance lists now include the doors, the outside-in tour and reduced motion. The real app's museum does not have the doors or the outside-in tour yet; they are for Phases 5–6 follow-up.
