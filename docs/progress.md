@@ -157,3 +157,11 @@
 - **Links:** reached from the museum index, the hall bar and the museum map.
 - **Tests:** `tests/e2e/theatre.spec.ts` (3 tests).
 - **Phase 9 note:** a Content-Security-Policy must allow `frame-src https://www.youtube-nocookie.com` and `img-src https://i.ytimg.com`.
+- **Walk in and sit (update):** the visitor (the generic figure from the Library) now walks in through a lit door at the back onto an entrance landing.
+  - **Moving around:** W/S walk and A/D turn, or drag to look.
+  - **Sitting down:** click any free seat, press E beside one, or press "Take a seat" (row 4, seat 1). The visitor walks down the aisle and along the row, turns, and sits.
+  - **Watching:** seated, the view is just behind the visitor's head, or through their eyes with "Eye view". The YouTube player appears on the screen only once they're seated.
+  - **Play while standing:** finds a seat first.
+  - **Stand up:** E or "Stand up" stops the film.
+- **Seating:** the auditorium was rebuilt with rows on rising treads (each row's legroom on its own step) and 96 chairs with armrests. Five generic visitors already sit in the audience.
+- **Code:** the layout is in `src/three/scenes/theaterLayout.ts` (unit-tested). `VisitorFigure` gained knees and a blendable seated pose (`motion.sit`).

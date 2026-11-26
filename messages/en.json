@@ -461,7 +461,7 @@
     "headingBefore": "The video",
     "headingHl": "theatre",
     "count": "{count, plural, one {# video from the Eidos channel} other {# videos from the Eidos channel}}",
-    "sceneLabel": "The Video Theatre: rows of velvet seats facing a screen",
+    "sceneLabel": "The Video Theatre: a cinema with rows of velvet seats facing a screen; your visitor walks in and sits down to watch",
     "idle": "Choose a video from the programme",
     "nowShowing": "Now showing",
     "published": "Published {date}",
@@ -477,8 +477,14 @@
     "backToMuseum": "Back to the museum",
     "showList": "Show programme",
     "show3d": "Show 3D theatre",
-    "keys": "Drag to look · choose a video below or press Play",
+    "keys": "W A S D or arrows to walk · click a seat to sit · E to sit or stand",
     "source": "From the channel's public feed. Older videos can be added in the CMS by YouTube ID.",
-    "enter": "Video Theatre"
+    "enter": "Video Theatre",
+    "keysSeated": "Drag to look around · E to stand up",
+    "takeSeat": "Take a seat",
+    "standUp": "Stand up",
+    "seatedAt": "You are sitting in row {row}, seat {seat}",
+    "walking": "Walk to any free seat, or press Take a seat",
+    "findingSeat": "Finding your seat…"
   }
 }

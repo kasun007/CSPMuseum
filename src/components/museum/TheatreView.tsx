@@ -7,7 +7,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { PillButton } from '@/components/csp/PillButton'
 import { Tag } from '@/components/csp/Tag'
 import { useReducedMotion } from '@/lib/preferences'
-import type { ScreenRect } from '@/three/scenes/TheaterScene'
+import type { ScreenRect, TheaterApi } from '@/three/scenes/TheaterScene'
+import { SEATS } from '@/three/scenes/theaterLayout'
 import { prefers2D, useQuality } from '@/three/quality'
 import styles from './theatre.module.css'
 import m from './museum.module.css'
@@ -40,7 +41,11 @@ export function TheatreView({ videos, header }: { videos: TheatreVideo[]; header
   const [playing, setPlaying] = useState(false)
   const [rect, setRect] = useState<ScreenRect | null>(null)
   const [sceneReady, setSceneReady] = useState(false)
+  const [seat, setSeat] = useState<number | null>(null)
+  const [goingToSeat, setGoingToSeat] = useState(false)
+  const [eye, setEye] = useState(false)
   const stage = useRef<HTMLDivElement>(null)
+  const apiRef = useRef<TheaterApi | null>(null)
 
   useEffect(() => {
     if (!ready || mode !== null) return
@@ -64,15 +69,30 @@ export function TheatreView({ videos, header }: { videos: TheatreVideo[]; header
     (i: number) => {
       setCurrent(i)
       setPlaying(true)
+      // in the 3D theatre the visitor first walks to a seat; the film starts once they are sitting
+      if (mode === '3d' && seat === null) {
+        setGoingToSeat(true)
+        apiRef.current?.sit()
+      }
       const u = new URL(window.location.href)
       u.searchParams.set('v', videos[i].id)
       window.history.replaceState(window.history.state, '', u)
       stage.current?.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth', block: 'start' })
     },
-    [videos, reducedMotion],
+    [videos, reducedMotion, mode, seat],
   )
 
+  const onSeated = useCallback((s: number | null) => {
+    setSeat(s)
+    setGoingToSeat(false)
+    if (s === null) setPlaying(false)
+  }, [])
+  const takeSeat = () => {
+    setGoingToSeat(true)
+    apiRef.current?.sit()
+  }
   const v = current !== null ? videos[current] : null
+  const seated = seat !== null
   const is3d = mode === '3d'
   const date = (s: string) => (s ? format.dateTime(new Date(`${s}T00:00:00`), { year: 'numeric', month: 'long', day: 'numeric' }) : '')
   const player = (style?: React.CSSProperties, className?: string) =>
@@ -96,7 +116,10 @@ export function TheatreView({ videos, header }: { videos: TheatreVideo[]; header
           <div className={m.canvas}>
             <TheaterScene
               video={v ? { id: v.id, title: v.title } : null}
-              playing={playing}
+              playing={playing && seated}
+              eye={eye}
+              apiRef={apiRef}
+              onSeated={onSeated}
               idleTitle={t('idle')}
               settings={settings}
               reducedMotion={reducedMotion}
@@ -106,7 +129,7 @@ export function TheatreView({ videos, header }: { videos: TheatreVideo[]; header
             />
           </div>
         ) : null}
-        {is3d && rect && sceneReady ? player({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, styles.screenPlayer) : null}
+        {is3d && seated && rect && sceneReady ? player({ left: rect.left, top: rect.top, width: rect.width, height: rect.height }, styles.screenPlayer) : null}
         {header}
         <div className={m.hud}>
           <div className={m.title}>
@@ -117,26 +140,52 @@ export function TheatreView({ videos, header }: { videos: TheatreVideo[]; header
             <p className={m.meta}>{t('count', { count: videos.length })}</p>
           </div>
           {is3d ? (
-            <div className={m.bar}>
-              {v ? (
-                playing ? (
-                  <PillButton variant="paper" onClick={() => setPlaying(false)}>
-                    {t('stop')}
-                  </PillButton>
+            <>
+              <p className={styles.status} aria-live="polite">
+                {seated ? t('seatedAt', { row: SEATS[seat].row + 1, seat: SEATS[seat].k + 1 }) : goingToSeat ? t('findingSeat') : t('walking')}
+              </p>
+              <div className={m.bar}>
+                {seated ? (
+                  <>
+                    {v ? (
+                      playing ? (
+                        <PillButton variant="paper" onClick={() => setPlaying(false)}>
+                          {t('stop')}
+                        </PillButton>
+                      ) : (
+                        <PillButton variant="paper" dot onClick={() => play(current!)}>
+                          {t('play')}
+                        </PillButton>
+                      )
+                    ) : null}
+                    <PillButton variant="outline" onClick={() => apiRef.current?.stand()}>
+                      {t('standUp')}
+                    </PillButton>
+                    <PillButton variant="outline" aria-pressed={eye} onClick={() => setEye((e) => !e)}>
+                      {tm('eyeView')}
+                    </PillButton>
+                  </>
                 ) : (
-                  <PillButton variant="paper" dot onClick={() => play(current!)}>
-                    {t('play')}
-                  </PillButton>
-                )
-              ) : null}
-              <PillButton href="/museum/hall-1?walk=self" variant="outline">
-                {t('backToMuseum')}
-              </PillButton>
-              <PillButton variant="outline" onClick={() => setMode('2d')}>
-                {t('showList')}
-              </PillButton>
-              <span className={m.keys}>{t('keys')}</span>
-            </div>
+                  <>
+                    <PillButton variant="paper" dot onClick={takeSeat} disabled={goingToSeat}>
+                      {t('takeSeat')}
+                    </PillButton>
+                    {v ? (
+                      <PillButton variant="outline" onClick={() => play(current!)}>
+                        {t('play')}
+                      </PillButton>
+                    ) : null}
+                    <PillButton href="/museum/hall-1?walk=self" variant="outline">
+                      {t('backToMuseum')}
+                    </PillButton>
+                  </>
+                )}
+                <PillButton variant="outline" onClick={() => setMode('2d')}>
+                  {t('showList')}
+                </PillButton>
+                <span className={m.keys}>{seated ? t('keysSeated') : t('keys')}</span>
+              </div>
+            </>
           ) : mode === '2d' ? (
             <div className={m.flatControls}>
               <PillButton variant="paper" onClick={() => setMode('3d')}>
