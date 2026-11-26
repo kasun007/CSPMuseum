@@ -118,7 +118,13 @@
     "walkHere": "Walk here",
     "sceneLabel": "{hall}: a first-person view of the gallery",
     "lockPointer": "Click the view to look around; Esc releases the mouse",
-    "notPlaced": "Not yet placed in a hall"
+    "notPlaced": "Not yet placed in a hall",
+    "indexTag": "The virtual museum",
+    "indexBefore": "Walk through the",
+    "indexHl": "halls",
+    "indexLead": "Seven halls follow the history of Western philosophy in order; four more form the world philosophy wing. Walk them in 3D, or use the gallery view.",
+    "startHall1": "Start in Hall 1",
+    "enterHall": "Enter hall"
   },
   "exhibit": {
     "label": "Exhibit: {name}",

@@ -5,7 +5,7 @@
 - [x] Phase 2 — Content model and seed data
 - [x] Phase 3 — Syllabus
 - [x] Phase 4 — Timeline and knowledge network
-- [ ] Phase 5 — Museum core
+- [x] Phase 5 — Museum core
 - [ ] Phase 6 — Exhibits, primary texts and guided tours
 - [ ] Phase 7 — Sri Lanka, search, progress and videos
 - [ ] Phase 8 — Lightweight mode, accessibility, performance, tests
@@ -56,3 +56,24 @@
   computed "shared movement" (off by default); selecting isolates links and lists evidence notes. `?focus=<slug>`.
 - 3D text uses `src/three/objects/TextPlane.tsx` (canvas texture in Work Sans) — no external font fetch.
 - R3F disposes geometries/materials on unmount; TextPlane disposes its texture.
+
+### Phase 5
+- 3D follows `design/museum-concept/scene.html` (the design reference) as exactly as possible:
+  - **Hall:** 15 × 8 × 44 m; navy walls with a marble dado, gold rail and cornice; skylight strip with marble beams every 5 m.
+  - **Portraits:** 2.4 × 3 m in gold frames, each with a paper name plate and a warm spotlight.
+  - **Fittings:** brass posts at ±4.6 m and a pedestal bust 20 m in.
+  - **Camera and atmosphere:** eye height 3.4 m, 58° field of view, exponential fog.
+  - **Entrance:** portico, steps, 10 fluted columns, gold inscription, pediment with navy tympanum and owl medallion, lamp posts, moonlight.
+- The concept was written for three r128's legacy lighting. Light intensities are converted to physical units and tuned by screenshot against `docs/images/3d/*.png`.
+- **Quality tiers:**
+  - full: reflective floor, shadows, a spotlight per portrait, column uplights;
+  - simplified: no reflections or shadows;
+  - light: no spotlights; the 2D gallery is the default.
+- **Routes:**
+  - `/museum`: index of the 11 halls.
+  - `/museum/[hall]`: the 3D hall, with a HUD, map (M), reticle and hint card. E or click selects a portrait, and a temporary card links to the study page.
+  - **URL state:** `?pos=x,z,yaw` is kept in sync; `?view=2d` switches to the gallery.
+  - **Hall transitions:** the next hall is prefetched near the door, with a fade on transition.
+  - **Accessible route:** a keyboard portrait list with "Walk here" and "Explore".
+- The selection card is a stand-in. Phase 6 replaces it with the full ExhibitPanel.
+- World-wing halls (8–11) have no portraits yet and show "This hall is still being curated".

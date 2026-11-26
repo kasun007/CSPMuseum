@@ -23,14 +23,14 @@ export type NetworkSceneProps = {
   label: string
 }
 
-export default function NetworkScene({ nodes, clusters, edges, selected, connected, quality, reducedMotion, onSelect, label }: NetworkSceneProps) {
+export default function NetworkScene({ nodes, edges, selected, connected, quality, reducedMotion, onSelect, label }: NetworkSceneProps) {
   const q = QUALITY_SETTINGS[quality]
   const pos = useMemo(() => {
     const m = new Map<string, [number, number, number]>()
     /* clusters spread over six lanes (y) and depth layers (z), so time stays on x */
     nodes.forEach((n) => m.set(n.slug, [n.x * X - X / 2, ((n.row % 6) - 2.5) * ROW * 2.2, -Math.floor(n.row / 6) * 7 + 10]))
     return m
-  }, [nodes, clusters])
+  }, [nodes])
   return (
     <Canvas dpr={q.dpr} gl={{ antialias: q.antialias }} camera={{ fov: 50, position: [0, 4, 80] }} aria-label={label} role="img">
       <color attach="background" args={[C.night]} />

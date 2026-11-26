@@ -1,6 +1,9 @@
 'use client'
 
 import type { ThreeElements } from '@react-three/fiber'
+import { useMemo } from 'react'
+import { Vector2 } from 'three'
+import { useMuseumMaterials } from './materials'
 import { useGLTFIfPresent } from './useModel'
 
 type Props = ThreeElements['group'] & { highlight?: boolean; color?: string }
@@ -32,6 +35,45 @@ export function Bust({ highlight = false, color = '#e9e6df', ...props }: Props) 
         <sphereGeometry args={[0.12, 24, 18]} />
         <meshStandardMaterial color={color} roughness={0.45} emissive={emissive} emissiveIntensity={highlight ? 0.35 : 0} />
       </mesh>
+    </group>
+  )
+}
+
+const PROFILE: [number, number][] = [
+  [0, 0],
+  [0.5, 0],
+  [0.55, 0.05],
+  [0.44, 0.12],
+  [0.6, 0.28],
+  [0.8, 0.48],
+  [0.76, 0.62],
+  [0.52, 0.72],
+  [0.26, 0.8],
+  [0, 0.82],
+]
+
+/**
+ * Marble bust on a tall pedestal, from scene.html `bust3D()` (about 4.4 m at scale 1,
+ * matching the 8 m hall). A stand-in form: no likeness of any person.
+ */
+export function PedestalBust({ shadows = false, ...props }: ThreeElements['group'] & { shadows?: boolean }) {
+  const m = useMuseumMaterials()
+  const profile = useMemo(() => PROFILE.map(([x, y]) => new Vector2(x, y)), [])
+  const parts: { geo: React.ReactNode; y: number; s?: [number, number, number]; z?: number }[] = [
+    { geo: <boxGeometry args={[1.1, 2.6, 1.1]} />, y: 1.3 },
+    { geo: <boxGeometry args={[1.3, 0.16, 1.3]} />, y: 2.68 },
+    { geo: <latheGeometry args={[profile, 32]} />, y: 2.76, s: [1.2, 1, 0.62] },
+    { geo: <cylinderGeometry args={[0.14, 0.17, 0.34, 16]} />, y: 3.68 },
+    { geo: <sphereGeometry args={[0.31, 32, 24]} />, y: 4.06, s: [0.92, 1.12, 1], z: 0.02 },
+    { geo: <sphereGeometry args={[0.2, 20, 14]} />, y: 3.8, s: [1, 1.1, 0.8], z: 0.12 },
+  ]
+  return (
+    <group {...props}>
+      {parts.map((p, i) => (
+        <mesh key={i} material={m.marble} position={[0, p.y, p.z ?? 0]} scale={p.s ?? [1, 1, 1]} castShadow={shadows} receiveShadow={shadows}>
+          {p.geo}
+        </mesh>
+      ))}
     </group>
   )
 }
