@@ -130,3 +130,12 @@
 - **OPEN, before launch:** all six images are marked `pending` in `data/portraits/media.json`.
   - Their credit and licence read "to be confirmed", and visitors see that wording.
   - CSP must record each photo's source page and licence (e.g. the Unsplash photographer and link) and get or confirm cover permission, then remove `pending`.
+
+### CSP Library (2026-11-26)
+- **The room:** `/[locale]/museum/library` is a walkable reading room (`src/three/scenes/LibraryScene.tsx`). It has dark wood bookcases, a wood floor, a coffered ceiling, a reading table with brass lamps and a gold "CSP Library" sign.
+- **The books:** CSP's own publications stand face-out in six lit niches; click one, or use "Walk here", for its card. The cards show title, authors, price, launch date, cover credit and a link to csp.lk. Other shelves hold untitled decorative spines only, so no titles are invented.
+- **2D shelf:** the same books as an HTML shelf, in true-colour covers, is the default on phones and in the light tier, and the keyboard route.
+- **Links:** reached from the museum hall bar ("CSP Library"), the museum map and the museum index.
+- **Data:** everything comes from the Publications collection (seeded from `data/seed/sri-lanka.json`). Missing authors, prices and launch dates read "To be added".
+- **Still to do:** the Philosophy in Sri Lanka page (Phase 7) should reuse this shelf.
+- **Tests:** `tests/e2e/library.spec.ts` (3 tests).

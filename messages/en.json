@@ -154,7 +154,8 @@
     "padRight": "Turn right",
     "casesInHall": "Display cases in this hall",
     "opening": "Opening the museum…",
-    "hallFurtherReading": "Hall {n} · Further reading"
+    "hallFurtherReading": "Hall {n} · Further reading",
+    "library": "CSP Library"
   },
   "exhibit": {
     "label": "Exhibit: {name}",
@@ -432,5 +433,25 @@
     "title": "This room is empty",
     "text": "The page you were looking for is not in the museum.",
     "home": "Back to the entrance"
+  },
+  "library": {
+    "title": "CSP Library",
+    "tag": "CSP Library",
+    "headingBefore": "Books published by the Colombo School of",
+    "headingHl": "Philosophy",
+    "count": "{count, plural, one {# publication} other {# publications}}",
+    "sign": "CSP Library",
+    "sceneLabel": "The CSP Library: a reading room with CSP's publications face-out on lit shelves",
+    "cardLabel": "CSP Library · Publication",
+    "price": "Price",
+    "launched": "Launched",
+    "viewOnCsp": "View on csp.lk",
+    "backToMuseum": "Back to the museum",
+    "showShelf": "Show shelf",
+    "show3d": "Show 3D library",
+    "keys": "W A S D or arrows to walk · drag to look · click a book",
+    "shelfTitle": "On the shelves",
+    "shelfHint": "Every publication in the library, with its cover, author and price. Use Tab and Enter to reach each one.",
+    "enter": "CSP Library"
   }
 }

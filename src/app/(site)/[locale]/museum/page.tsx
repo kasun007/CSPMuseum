@@ -19,6 +19,7 @@ export default async function MuseumIndex({ params }: PageProps<'/[locale]/museu
   setRequestLocale(locale)
   const t = await getTranslations('museum')
   const tc = await getTranslations('common')
+  const tl = await getTranslations('library')
   const store = await getStore(locale)
   const card = (h: ReturnType<typeof store.halls>[number]) => {
     const people = store.hallPhilosophers(h.slug)
@@ -57,6 +58,20 @@ export default async function MuseumIndex({ params }: PageProps<'/[locale]/museu
       <section className={s.section} aria-labelledby="main-halls">
         <SectionHeading id="main-halls" before={t('mainLoop')} />
         <ul className={`${s.listPlain} ${s.grid3}`}>{store.mainHalls().map(card)}</ul>
+      </section>
+      <section className={s.section} aria-labelledby="csp-library">
+        <SectionHeading id="csp-library" before={tl('title')} />
+        <Card label={tl('count', { count: store.publications().length })}>
+          <h3 className={s.cardTitle}>{tl('headingBefore')} {tl('headingHl')}</h3>
+          <p className={s.small} style={{ color: 'var(--color-text)' }}>
+            {store.publications().map((p) => p.title).join(' · ')}
+          </p>
+          <div className={s.actions}>
+            <PillButton href="/museum/library" variant="ink" small dot>
+              {tl('enter')}
+            </PillButton>
+          </div>
+        </Card>
       </section>
       <section className={s.section} aria-labelledby="world-wing">
         <SectionHeading id="world-wing" before={t('wing')} />

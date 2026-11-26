@@ -9,7 +9,7 @@ import styles from './museum.module.css'
  * edged in gold and filling as the visitor walks through it) and the world wing below, dashed
  * until it is curated. Every cell is a link, so the map doubles as keyboard navigation.
  */
-export function Minimap({ halls, current, progress, label }: { halls: MapHall[]; current: string; progress: number; label: string }) {
+export function Minimap({ halls, current, progress, label, libraryLabel }: { halls: MapHall[]; current: string; progress: number; label: string; libraryLabel: string }) {
   const main = halls.filter((h) => h.wing === 'main')
   const world = halls.filter((h) => h.wing === 'world')
   return (
@@ -39,6 +39,9 @@ export function Minimap({ halls, current, progress, label }: { halls: MapHall[];
           </li>
         ))}
       </ul>
+      <Link href="/museum/library" className={styles.mapLibrary}>
+        {libraryLabel}
+      </Link>
     </nav>
   )
 }
