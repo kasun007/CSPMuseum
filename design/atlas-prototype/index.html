@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Philosophy Atlas</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: two rooms — a dark museum gallery for exploring, a quiet reading room for studying.
+   IDEA: marble busts on floating colonnades joined by a gold thread of time; click a bust and you walk into its study room.
+   PICTURE: the Three.js museum fills the first screen; busts, platforms, dust in the light.
+   COLOUR and TYPE: midnight, antique gold, bronze, muted silver, warm ivory; reading pages are ivory paper with ink. Cormorant Garamond + Inter.
+   LAYOUT: full-bleed museum, then study order and lifespans; reading pages one calm column with a sticky aside. */
+:root{color-scheme:dark;--ground:#0b0d12;--s1:#141822;--s2:#1c2130;--hair:#2a3042;--ivory:#ece4d2;--muted:#a49d8d;--gold:#c9a85a;--gsoft:#3d3420;--bronze:#b07a45;--silver:#aab1bf;--lapis:#8ea6d8;--ongold:#16120a;
+--serif:"Cormorant Garamond","Iowan Old Style",Georgia,serif;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+body[data-mode=paper]{color-scheme:light;--ground:#f3eee3;--s1:#fbf8f2;--s2:#ebe4d5;--hair:#dcd1bc;--ivory:#1f1b16;--muted:#5f584b;--gold:#86661f;--gsoft:#efe2bf;--bronze:#8b5627;--silver:#646b78;--lapis:#2c5293;--ongold:#fff}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:80px}
+body{margin:0;background:var(--ground);color:var(--ivory);font:16px/1.65 var(--sans);overflow-x:clip;transition:background-color .5s ease,color .5s ease}
+a{color:var(--gold);text-underline-offset:3px}
+a.ext{color:var(--lapis)}
+h1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.06;text-wrap:balance;margin:0 0 .4em}
+h1{font-size:clamp(36px,5vw,56px)}h2{font-size:clamp(26px,3vw,34px);margin-top:1.5em}h3{font-size:22px}
+p{margin:0 0 1em;max-width:70ch}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+.band{padding:clamp(32px,5vw,72px) 0}
+.muted{color:var(--muted)}.small{font-size:14px}
+.sr{position:absolute;left:-9999px}
+/* header — always the museum's dark */
+header{position:sticky;top:0;z-index:30;background:rgba(11,13,18,.9);backdrop-filter:blur(10px);border-bottom:1px solid #2a3042;color:#ece4d2}
+.bar{display:flex;align-items:center;gap:14px;min-height:60px;flex-wrap:wrap;padding-block:8px}
+.brand{font-family:var(--serif);font-size:24px;font-weight:600;color:#ece4d2;text-decoration:none;white-space:nowrap}
+nav.main{display:flex;gap:2px;overflow-x:auto;flex:1;scrollbar-width:none}
+nav.main a{flex:none;color:#a49d8d;text-decoration:none;padding:8px 10px;border-radius:6px;font-size:14px;font-weight:500}
+nav.main a:hover{color:#ece4d2;background:#141822}
+nav.main a[aria-current=page]{color:#c9a85a;background:#141822}
+.search{position:relative;width:min(280px,100%)}
+.search input{width:100%;height:40px;background:#1c2130;border:1px solid #2a3042;border-radius:2px;padding:0 12px;font-size:16px;color:#ece4d2}
+.results{position:absolute;right:0;top:46px;width:min(440px,92vw);max-height:70vh;overflow:auto;background:#141822;border:1px solid #2a3042;border-radius:6px;padding:6px;display:none;box-shadow:0 24px 48px rgba(0,0,0,.55)}
+.results.on{display:block}
+.results a{display:block;padding:8px 10px;border-radius:4px;color:#ece4d2;text-decoration:none}
+.results a:hover,.results a:focus{background:#1c2130}
+.results .k{font-size:12px;color:#a49d8d;margin-left:6px}
+.mtoggle{height:40px;padding:0 12px;border-radius:2px;border:1px solid #2a3042;background:none;color:#a49d8d;font-size:13px;cursor:pointer;white-space:nowrap}
+.mtoggle[aria-pressed=true]{color:#c9a85a;border-color:#c9a85a}
+@media(max-width:860px){.search{order:3;flex:1}nav.main{order:5;flex-basis:100%}.mtoggle{order:4}}
+/* shared */
+.btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:6px;border:1px solid var(--hair);background:var(--s2);cursor:pointer;text-decoration:none;color:var(--ivory);font-size:15px;font-weight:500}
+.btn:hover{border-color:var(--gold)}
+.btn.primary{background:var(--gold);color:var(--ongold);border-color:var(--gold)}
+.btn.done{background:var(--gsoft);border-color:var(--gold)}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px;padding:0;list-style:none}
+.tag{font-size:13px;padding:3px 9px;border:1px solid var(--hair);border-radius:2px;color:var(--muted);text-decoration:none;background:var(--s1)}
+a.tag:hover{color:var(--ivory);border-color:var(--gold)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:16px}
+.card{background:var(--s1);border:1px solid var(--hair);border-radius:6px;padding:18px;text-decoration:none;color:var(--ivory);display:flex;flex-direction:column;gap:6px;position:relative;transition:border-color .2s,transform .25s}
+a.card:hover{border-color:var(--gold)}
+.card .d{font-size:14px;color:var(--muted)}
+.card h3{margin:0;font-size:22px}
+.check{position:absolute;top:12px;right:12px;color:var(--gold);font-size:14px}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:56px}
+@media(max-width:940px){.cols{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--s1);border:1px solid var(--hair);border-radius:6px;padding:22px}
+.rule{border:0;border-top:1px solid var(--hair);margin:28px 0}
+ul.clean{padding-left:1.1em;margin:0 0 1em}ul.clean li{margin-bottom:.4em}
+.lvl{font-size:13px;color:var(--gold)}
+.filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 22px;align-items:center}
+.filters select,.filters input[type=search]{height:44px;background:var(--s2);border:1px solid var(--hair);border-radius:2px;padding:0 10px;font-size:16px}
+details.q{border-top:1px solid var(--hair);padding:12px 0}details.q summary{cursor:pointer;font-weight:500}details.q p{margin:.6em 0 0;color:var(--muted)}
+.arg{border-top:1px solid var(--hair);padding:16px 0}.arg b{font-family:var(--serif);font-size:21px;font-weight:600;display:block;margin-bottom:4px}
+.bar-track{height:6px;background:var(--s2);border-radius:2px;overflow:hidden}.bar-fill{height:100%;background:var(--gold)}
+.legend{display:flex;flex-wrap:wrap;gap:18px;font-size:14px;color:var(--muted);align-items:center}
+.eyebrow{font-size:14px;color:var(--muted);margin-bottom:6px}
+/* museum stage */
+.stage{position:relative;height:calc(100svh - 61px);min-height:560px;max-height:980px;overflow:hidden;background:radial-gradient(90% 70% at 40% 20%,#1a2133 0%,#0e1118 55%,#08090d 100%)}
+.stage canvas{display:block;width:100%;height:100%;touch-action:none;outline:none}
+.stage::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
+.hud{transition:opacity .4s;position:absolute;left:max(4vw,16px);top:28px;max-width:460px;pointer-events:none;z-index:2}
+.hud h1{font-size:clamp(38px,4.6vw,60px);margin-bottom:10px;text-shadow:0 2px 18px #08090d}
+.hud p{color:#c8c0ae;margin:0;text-shadow:0 1px 10px #08090d}
+.ctrl{position:absolute;left:max(4vw,16px);bottom:22px;display:flex;gap:8px;flex-wrap:wrap;z-index:2}
+.ctrl .btn{background:rgba(20,24,34,.85);backdrop-filter:blur(6px)}
+.side{position:absolute;right:max(2vw,12px);top:22px;bottom:22px;width:min(330px,calc(100% - 24px));overflow:auto;background:rgba(14,17,24,.82);backdrop-filter:blur(10px);border:1px solid #2a3042;border-radius:8px;padding:20px;z-index:2}
+.side .nm{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:none;border:0;border-top:1px solid #2a3042;padding:8px 0;cursor:pointer;color:#ece4d2;min-height:52px}
+.side .nm:hover,.side .nm:focus-visible{color:#c9a85a}
+.side .nm small{display:block;font-size:13px;color:#a49d8d}
+.tip{position:absolute;z-index:3;pointer-events:none;width:260px;background:rgba(14,17,24,.94);border:1px solid #c9a85a;border-radius:6px;padding:12px 14px;transform:translate(-50%,calc(-100% - 18px));opacity:0;transition:opacity .18s}
+.tip.on{opacity:1}
+.tip b{font-family:var(--serif);font-size:22px;display:block;line-height:1.1}
+.tip span{display:block;font-size:13px;color:#a49d8d}
+.tip p{font-size:13px;margin:6px 0 0;color:#ddd5c3}
+.hint{position:absolute;left:50%;bottom:30px;transform:translateX(-50%);font-size:13px;color:#a49d8d;pointer-events:none;white-space:nowrap;z-index:2}
+.veil{position:fixed;inset:0;z-index:50;background:#f3eee3;opacity:0;pointer-events:none;transition:opacity .45s ease}
+.veil.on{opacity:1}
+.mobile-hero{display:none}
+@media(max-width:760px){.stage{display:none}.mobile-hero{display:block;background:radial-gradient(90% 80% at 50% 0%,#1a2133,#0b0d12 70%);padding:36px 16px 24px;border-bottom:1px solid #2a3042}
+ .stage.on{display:block;height:480px;min-height:0}.stage.on .side,.stage.on .hud{display:none}.stage.on .ctrl{bottom:12px;left:12px}.stage.on .hint{display:none}}
+.busts{display:flex;gap:4px;justify-content:center;margin:20px 0 6px;overflow:hidden}
+/* lifespans */
+.tl{overflow-x:auto;border:1px solid var(--hair);border-radius:6px;background:var(--s1)}
+.tl svg{display:block}
+.tl .life{cursor:pointer}
+.tl .life rect{transform-box:fill-box;transform-origin:left center}
+.anim .tl .life rect{transform:scaleX(0);transition:transform .9s cubic-bezier(.2,.7,.2,1)}
+.anim .tl.in .life rect{transform:scaleX(1)}
+.tl .life:hover rect,.tl .life:focus rect{fill:#c9a85a}
+.seq{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:10px}
+.seq a{border:1px solid var(--hair);border-radius:6px;padding:16px;background:var(--s1);text-decoration:none;color:var(--ivory);display:flex;flex-direction:column;gap:4px}
+.seq a:hover{border-color:var(--gold)}
+.seq .n{font-family:var(--serif);font-size:30px;color:var(--gold);line-height:1}
+.seq .t{font-family:var(--serif);font-size:20px;font-weight:600;line-height:1.1}
+@media(max-width:1000px){.seq{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}
+/* profile — the reading room */
+.exhibit{display:grid;grid-template-columns:minmax(260px,400px) minmax(0,1fr);gap:56px;align-items:center}
+.plinth{position:relative;aspect-ratio:5/6;background:radial-gradient(70% 60% at 45% 30%,#262c3c,#0f121a 75%);border-radius:8px;display:grid;place-items:center;overflow:hidden;perspective:900px}
+.plinth svg{width:86%;height:auto;transition:transform .6s cubic-bezier(.2,.7,.2,1);filter:drop-shadow(0 30px 30px rgba(0,0,0,.6))}
+.plinth .cap{position:absolute;left:0;right:0;bottom:10px;text-align:center;font-size:12px;color:#a49d8d}
+@media(max-width:760px){.exhibit{grid-template-columns:minmax(0,1fr);gap:24px}.plinth{max-width:320px}}
+dl.facts{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 18px;margin:0;font-size:15px}dl.facts dt{color:var(--muted)}dl.facts dd{margin:0}
+.understand{border-left:0;background:var(--s1);border:1px solid var(--hair);border-top:3px solid var(--gold);border-radius:6px;padding:22px 24px}
+.understand p{font-size:17.5px;line-height:1.7;margin:0}
+.idea{background:var(--s1);border:1px solid var(--hair);border-radius:6px;padding:18px;display:flex;flex-direction:column;gap:8px}
+.idea .n{font-family:var(--serif);font-size:30px;color:var(--gold);line-height:1}
+.shelf{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 18px;scroll-snap-type:x mandatory}
+.book{flex:none;scroll-snap-align:start;width:150px;height:212px;border-radius:3px 6px 6px 3px;padding:16px 14px 14px 22px;color:#efe7d4;display:flex;flex-direction:column;justify-content:space-between;position:relative;box-shadow:0 10px 24px rgba(40,30,10,.25),inset 6px 0 0 rgba(0,0,0,.25),inset 7px 0 0 rgba(255,255,255,.08)}
+.book::after{content:"";position:absolute;left:14px;right:12px;top:10px;bottom:10px;border:1px solid rgba(214,186,118,.45);border-radius:2px;pointer-events:none}
+.book b{font-family:var(--serif);font-size:18px;line-height:1.12;font-weight:600}
+.book span{font-size:12px;color:#d9c48f}
+.vids a{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--hair);color:var(--lapis);text-decoration:none}
+.vids a:hover{text-decoration:underline}
+.vids span{color:var(--muted);font-size:13px;white-space:nowrap}
+/* network + map */
+.net{position:relative;height:min(76vh,760px);min-height:480px;border:1px solid #2a3042;border-radius:8px;overflow:hidden;background:radial-gradient(80% 70% at 50% 30%,#171d2b,#0a0c11 80%)}
+.net canvas{display:block;width:100%;height:100%;outline:none}
+.mapwrap{border:1px solid var(--hair);border-radius:6px;background:var(--s1);overflow:auto;max-height:78vh}
+.mapwrap svg{display:block}
+.mapwrap .node{cursor:pointer}
+.mapwrap .node text{font-size:12px;fill:var(--ivory)}
+.mapwrap .node.ext text{fill:var(--muted);font-style:italic}
+.dim{opacity:.1}
+.seg{display:inline-flex;border:1px solid var(--hair);border-radius:6px;overflow:hidden}
+.seg button{min-height:44px;padding:0 16px;background:var(--s1);border:0;cursor:pointer;color:var(--muted)}
+.seg button[aria-pressed=true]{background:var(--gsoft);color:var(--ivory)}
+/* video library */
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:22px}
+.vcard{background:var(--s1);border:1px solid var(--hair);border-radius:8px;overflow:hidden;display:flex;flex-direction:column;transition:border-color .2s,transform .3s}
+.vcard:hover{border-color:var(--gold)}
+.vcard .thumb{display:block;aspect-ratio:16/9;position:relative}
+.vcard .thumb svg{position:absolute;inset:0;width:100%;height:100%}
+.vcard .body{padding:18px;display:flex;flex-direction:column;gap:8px;flex:1}
+.vcard h3{margin:0;font-size:23px}
+.vcard .src{font-size:13px;color:var(--muted)}
+.vcard .links{display:flex;flex-direction:column;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid var(--hair)}
+.vcard .links a{color:var(--lapis);font-size:14px;text-decoration:none;padding:6px 0}
+.vcard .links a:hover{text-decoration:underline}
+.glossary dt{font-family:var(--serif);font-size:23px;font-weight:600;margin-top:20px}
+.glossary dd{margin:2px 0 0;max-width:70ch}
+.az{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
+footer{border-top:1px solid var(--hair);padding:30px 0;color:var(--muted);font-size:14px}
+.err{padding:80px 20px;text-align:center}
+.view{animation:fade .5s ease}@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+html[data-motion=off] *{transition:none!important;animation:none!important}
+html[data-motion=off] .anim .tl .life rect{transform:none}
+@media(max-width:600px){table{font-size:13px}}
+</style>
+</head>
+<body data-mode="museum">
+<header><div class="wrap bar">
+  <a class="brand" href="#home">The Philosophy Atlas</a>
+  <nav class="main" aria-label="Main">
+    <a href="#home">Museum</a><a href="#modules">Syllabus</a><a href="#philosophers">Philosophers</a><a href="#map">Knowledge network</a><a href="#videos">Video library</a><a href="#movements">Movements</a><a href="#concepts">Concepts</a><a href="#reading">Reading list</a><a href="#glossary">Glossary</a><a href="#progress">My progress</a>
+  </nav>
+  <div class="search" role="search">
+    <label for="q" class="sr">Search</label>
+    <input id="q" type="search" placeholder="Search thinkers, ideas, periods…" autocomplete="off" aria-controls="res">
+    <div class="results" id="res"></div>
+  </div>
+  <button class="mtoggle" id="motion" aria-pressed="false" title="Turn off animation and camera movement">Reduce motion</button>
+</div></header>
+<main id="app"><div class="err muted">Opening the museum…</div></main>
+<div class="veil" id="veil" aria-hidden="true"></div>
+<footer><div class="wrap">
+  <p>An educational syllabus. Dates follow the Stanford Encyclopedia of Philosophy and standard reference works; ancient dates are approximate. Busts are stylised marble figures, not likenesses of the people named. Videos in the library link to pages confirmed to exist in November 2026; other video links open searches and are labelled as such.</p>
+  <p id="srcs"></p>
+</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const app=$('#app');
+let D=null;const PH={},MOD={},MV={},EXT={};
+const W760=()=>innerWidth<=760,TABLET=()=>innerWidth>760&&innerWidth<=1100;
+
+/* motion preference */
+let motionOff=matchMedia('(prefers-reduced-motion: reduce)').matches;
+try{const m=localStorage.getItem('atlas-motion');if(m)motionOff=m==='off'}catch(e){}
+const mbtn=$('#motion');
+const applyMotion=()=>{document.documentElement.dataset.motion=motionOff?'off':'on';mbtn.setAttribute('aria-pressed',motionOff);mbtn.textContent=motionOff?'Motion off':'Reduce motion'};
+mbtn.onclick=()=>{motionOff=!motionOff;try{localStorage.setItem('atlas-motion',motionOff?'off':'on')}catch(e){}applyMotion()};
+applyMotion();
+
+/* progress — this browser only */
+const PKEY='philosophy-atlas-progress-v1';let prog={};
+try{prog=JSON.parse(localStorage.getItem(PKEY)||'{}')||{}}catch(e){}
+const isDone=id=>!!prog[id];
+const toggleDone=id=>{prog[id]=!prog[id];if(!prog[id])delete prog[id];try{localStorage.setItem(PKEY,JSON.stringify(prog))}catch(e){}};
+
+/* links */
+const yt=q=>'https://www.youtube.com/results?search_query='+encodeURIComponent(q);
+const bbc=q=>'https://www.bbc.co.uk/search?q='+encodeURIComponent(q);
+const refUrl=s=>s.startsWith('wiki:')?'https://en.wikipedia.org/wiki/'+encodeURIComponent(s.slice(5)):'https://plato.stanford.edu/entries/'+s+'/';
+const refName=s=>s.startsWith('wiki:')?'Wikipedia':'Stanford Encyclopedia of Philosophy';
+const lvlName=['','Beginner','Intermediate','Advanced'];
+const kindName={influence:'Documented influence',critique:'Critique or response',affinity:'Broad affinity',movement:'Shared movement'};
+const kindCol={influence:'#c9a85a',critique:'#b07a45',affinity:'#aab1bf',movement:'#6f7790'};
+const linksOf=id=>D.links.filter(l=>l.from===id||l.to===id);
+const nameOf=id=>PH[id]?.name||EXT[id]?.name||id;
+const hrefOf=id=>PH[id]?'#p-'+id:refUrl(EXT[id].sep);
+const short=p=>p.bio.split('. ')[0].replace(/\.$/,'')+'.';
+const schoolNames=p=>p.schools.map(s=>MV[s].name).join(', ');
+
+/* ---------- stylised marble bust (SVG) ---------- */
+let uid=0;
+function bust(p,size=200,opt={}){
+  const u='b'+(++uid),per=p?p.period:'ancient';
+  const tone=opt.tone||'marble';
+  const c1=tone==='silhouette'?'#2a3042':'#f3eee5',c2=tone==='silhouette'?'#141822':'#bdb5a6';
+  let extra='';
+  if(per==='ancient'||per==='medieval')extra+=`<path d="M74 116 Q100 152 126 116 Q122 140 100 146 Q78 140 74 116Z" fill="url(#m${u})" opacity=".96"/><path d="M84 128 Q100 140 116 128" stroke="#8f8676" stroke-opacity=".35" fill="none"/>`;
+  if(per==='early-modern')extra+=`<path d="M62 70 Q60 118 74 132 L78 96 Z M138 70 Q140 118 126 132 L122 96Z" fill="url(#m${u})"/>`;
+  let chest='';
+  if(per==='ancient'||per==='medieval'||per==='renaissance')chest=`<path d="M58 190 Q92 160 140 150 M72 196 Q104 170 150 166 M90 200 Q118 182 154 182" stroke="#8f8676" stroke-opacity=".38" fill="none" stroke-width="1.4"/>`;
+  else if(per==='early-modern')chest=`<path d="M92 150 Q100 170 108 150 Q104 176 100 182 Q96 176 92 150Z" fill="#fbf8f1" opacity=".8"/>`;
+  else chest=`<path d="M86 150 L100 186 L114 150" stroke="#8f8676" stroke-opacity=".45" fill="none" stroke-width="1.6"/><path d="M70 160 L92 196 M130 160 L108 196" stroke="#8f8676" stroke-opacity=".3" fill="none"/>`;
+  const veins=tone==='silhouette'?'':`<g stroke="#9b9284" stroke-opacity=".22" fill="none" stroke-width=".9"><path d="M50 182 C80 170 96 186 128 172 C140 168 150 176 156 172"/><path d="M84 70 C96 80 92 100 110 108"/><path d="M66 196 C90 192 110 200 150 190"/></g>`;
+  const face=tone==='silhouette'?'':`<ellipse cx="89" cy="88" rx="7" ry="4" fill="#6f675a" opacity=".22"/><ellipse cx="111" cy="88" rx="7" ry="4" fill="#6f675a" opacity=".22"/><path d="M100 88 L95 106 Q100 108 104 106" stroke="#6f675a" stroke-opacity=".3" fill="none"/><path d="M92 116 Q100 119 108 116" stroke="#6f675a" stroke-opacity=".28" fill="none"/>`;
+  return `<svg width="${size}" height="${size*1.2}" viewBox="0 0 200 240" ${opt.label===false?'aria-hidden="true"':`role="img" aria-label="Stylised marble bust for ${esc(p?p.name:'a philosopher')}, not a likeness"`}>
+  <defs><linearGradient id="m${u}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient>
+  <radialGradient id="h${u}" cx="32%" cy="22%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity="${tone==='silhouette'?0:.55}"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="${tone==='silhouette'?0:.35}"/></radialGradient></defs>
+  <ellipse cx="100" cy="232" rx="62" ry="6" fill="#000" opacity=".35"/>
+  <rect x="64" y="204" width="72" height="26" rx="2" fill="url(#m${u})"/><rect x="56" y="196" width="88" height="10" rx="2" fill="url(#m${u})"/>
+  <path d="M38 198 C40 160 64 146 100 144 C136 146 160 160 162 198 Z" fill="url(#m${u})"/>
+  ${chest}
+  <path d="M86 112 L88 150 L112 150 L114 112 Z" fill="url(#m${u})"/>
+  ${per==='early-modern'?extra:''}
+  <ellipse cx="100" cy="86" rx="30" ry="38" fill="url(#m${u})"/>
+  <path d="M70 76 Q72 46 100 46 Q128 46 130 76 Q122 60 100 58 Q78 60 70 76Z" fill="${tone==='silhouette'?'#232838':'#e2dccf'}"/>
+  ${per!=='early-modern'?extra:''}
+  ${face}${veins}
+  <rect x="0" y="0" width="200" height="240" fill="url(#h${u})" style="mix-blend-mode:soft-light"/>
+  </svg>`;
+}
+
+/* ---------- mode + routing helpers ---------- */
+const PAPER=new Set(['modules','module','profile','movements','concepts','glossary','reading','progress']);
+function setMode(kind){document.body.dataset.mode=PAPER.has(kind)?'paper':'museum'}
+function setNav(key){document.querySelectorAll('nav.main a').forEach(a=>{a.getAttribute('href')==='#'+key?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current')})}
+function modPct(m){const ps=D.philosophers.filter(p=>p.period===m.id);const d=ps.filter(p=>isDone(p.id)).length+(isDone('m-'+m.id)?1:0);return Math.round(100*d/(ps.length+1))}
+function walkInto(id){const v=$('#veil');if(motionOff){location.hash='p-'+id;return}v.classList.add('on');setTimeout(()=>{location.hash='p-'+id;setTimeout(()=>v.classList.remove('on'),80)},460)}
+
+/* piecewise time axis */
+function axis(wide){
+  const segs=wide?[[-650,0,0],[0,300,200],[300,1500,300],[1500,1800,560],[1800,1900,880],[1900,2026,1220]]:[[-650,0,0],[0,300,180],[300,1500,260],[1500,1800,460],[1800,1900,700],[1900,2026,860]];
+  const W=wide?1760:1100;
+  return {W,x(y){for(let i=0;i<segs.length;i++){const [a,b,px]=segs[i];const nx=i<segs.length-1?segs[i+1][2]:W;if(y<=b||i===segs.length-1)return px+(Math.max(y,a)-a)/(b-a)*(nx-px)}},ticks:[-600,-400,-200,0,200,400,600,800,1000,1200,1400,1500,1600,1700,1800,1850,1900,1950,2000]};
+}
+const bS=i=>i===0?-650:D.modules[i].start,bE=i=>i<6?D.modules[i+1].start:2026;
+
+/* ================= HOME: the museum ================= */
+function viewHome(){
+  setMode('home');setNav('home');
+  const m=D.modules;
+  app.innerHTML=`<div class="view">
+  <section class="mobile-hero"><h1 style="font-size:40px">A museum of human thought</h1><p class="muted">Twenty-six centuries of philosophy, laid out as seven rooms.</p>
+    <div class="busts">${['socrates','plato','aristotle','descartes','kant','nietzsche'].map(i=>bust(PH[i],56,{label:false})).join('')}</div>
+    <button class="btn primary" id="m3d">Open the 3D museum (lightweight)</button></section>
+  <section class="stage" id="stage" aria-label="3D museum timeline. Use the list on the right or the left and right arrow keys to move between periods.">
+    <div class="hud"><h1>A museum of human thought</h1><p>Seven halls, twenty-six centuries. Drag to look around, scroll to move closer, and select a bust to enter its study room.</p></div>
+    <div class="side" id="side"></div>
+    <div class="tip" id="tip" role="status"></div>
+    <div class="ctrl">
+      <button class="btn" id="prev">← Earlier hall</button>
+      <button class="btn" id="next">Later hall →</button>
+      <button class="btn" id="tour">Overview</button>
+    </div>
+    <div class="hint" id="hint">Drag to look around · scroll to move · ← → to change hall</div>
+  </section>
+  <section class="wrap band">
+    <div class="eyebrow">The syllabus</div><h2 style="margin-top:0">Study in this order</h2>
+    <p class="muted">Each hall is a module. Work through them in sequence: each assumes the vocabulary of those before it.</p>
+    <div class="seq">${m.map(x=>`<a href="#module-${x.id}"><span class="n">${x.order}</span><span class="t">${esc(x.title.replace(' Philosophy',''))}</span><span class="small muted">${esc(x.range)}</span><span class="lvl">${lvlName[x.difficulty]}${modPct(x)?` · ${modPct(x)}% done`:''}</span></a>`).join('')}</div>
+  </section>
+  <section class="wrap band anim" style="padding-top:0">
+    <div class="eyebrow">2D timeline</div><h2 style="margin-top:0">Lifespans and overlaps</h2>
+    <p class="muted">The same thinkers as lifespans on one chronological scale, so overlapping traditions show. Each bar opens a profile.</p>
+    ${lifespanChart()}
+  </section></div>`;
+  const tl=app.querySelector('.tl');
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(es=>{es.forEach(e=>{if(e.isIntersecting){tl.classList.add('in');io.disconnect()}})},{threshold:.15});io.observe(tl)}else tl.classList.add('in');
+  if(W760()){$('#m3d').onclick=()=>{$('#stage').classList.add('on');$('#m3d').remove();initMuseum(true)};initSide(null)}
+  else initMuseum(false);
+}
+function lifespanChart(){
+  const A=axis(),L=160,RW=20,ps=[...D.philosophers].sort((a,b)=>a.born-b.born);
+  const H=ps.length*RW+70,W=A.W+L+30;
+  const bands=D.modules.map((m,i)=>`<rect x="${L+A.x(bS(i))}" y="30" width="${A.x(bE(i))-A.x(bS(i))}" height="${H-40}" fill="${i%2?'rgba(128,128,128,.06)':'rgba(128,128,128,.12)'}"/><text x="${L+A.x(bS(i))+6}" y="22" font-size="12" fill="currentColor" opacity=".7">${esc(m.title.replace(' Philosophy',''))}</text>`).join('');
+  const ticks=A.ticks.map(t=>`<line x1="${L+A.x(t)}" x2="${L+A.x(t)}" y1="30" y2="${H-10}" stroke="currentColor" stroke-opacity=".12"/><text x="${L+A.x(t)}" y="${H}" font-size="11" fill="currentColor" opacity=".7" text-anchor="middle">${t<0?(-t)+' BCE':t}</text>`).join('');
+  const rows=ps.map((p,i)=>{const y=40+i*RW,x1=L+A.x(p.born),x2=L+A.x(p.died??2026),d=isDone(p.id);
+    return `<a class="life" href="#p-${p.id}" aria-label="${esc(p.name)}, ${esc(p.dates)}"><text x="${L-8}" y="${y+11}" font-size="12" fill="${d?'#c9a85a':'currentColor'}" text-anchor="end">${d?'✓ ':''}${esc(p.name)}</text><rect x="${x1}" y="${y+2}" width="${Math.max(3,x2-x1)}" height="11" rx="2" fill="${p.died==null?'#8ea6d8':'#b07a45'}" style="transition-delay:${Math.min(i*18,700)}ms"><title>${esc(p.name)} — ${esc(p.dates)}</title></rect></a>`}).join('');
+  return `<div class="tl" style="color:var(--ivory)"><svg width="${W}" height="${H+8}" viewBox="0 0 ${W} ${H+8}" role="img" aria-label="Lifespan timeline of ${ps.length} philosophers" style="font-family:var(--sans)">${bands}${ticks}${rows}</svg></div><p class="small muted" style="margin-top:8px">The axis is piecewise, so equal distances do not mean equal years. Bands mark where each module begins; the periods themselves overlap. Blue bars: living philosophers.</p>`;
+}
+
+/* side panel (shared by 3D and mobile) */
+let museum=null,curHall=0;
+function initSide(api){
+  const side=$('#side');if(!side)return;
+  const showHall=i=>{curHall=i;const m=D.modules[i];const ps=D.philosophers.filter(p=>p.period===m.id).sort((a,b)=>a.born-b.born);
+    side.innerHTML=`<div class="small" style="color:#a49d8d">Hall ${m.order} of 7 · ${esc(m.range)}</div><h2 style="margin:.2em 0 .3em;color:#ece4d2">${esc(m.title)}</h2><p class="small" style="color:#cfc7b5">${esc(m.intro.split('. ').slice(0,2).join('. ').replace(/\.$/,''))}.</p><a class="btn primary" href="#module-${m.id}" style="background:#c9a85a;color:#16120a;border-color:#c9a85a">Study this module</a><div style="margin-top:14px">${ps.map(p=>`<button class="nm" data-id="${p.id}">${bust(p,34,{label:false})}<span>${isDone(p.id)?'✓ ':''}${esc(p.name)}<small>${esc(p.dates)}</small></span></button>`).join('')}</div>`;
+    side.scrollTop=0;
+    side.querySelectorAll('.nm').forEach(b=>{b.onclick=()=>api?api.select(b.dataset.id):walkInto(b.dataset.id);b.onfocus=()=>api&&api.hover(b.dataset.id);b.onmouseenter=()=>api&&api.hover(b.dataset.id);b.onmouseleave=()=>api&&api.hover(null)});
+    api&&api.focus(i)};
+  const showThinker=id=>{const p=PH[id];
+    side.innerHTML=`<button class="btn" id="back" style="background:#1c2130;color:#ece4d2;border-color:#2a3042">← ${esc(MOD[p.period].title)}</button><div style="display:flex;gap:12px;align-items:center;margin-top:16px">${bust(p,70,{label:false})}<div><h3 style="margin:0;color:#ece4d2">${esc(p.name)}</h3><div class="small" style="color:#a49d8d">${esc(p.dates)}</div><div class="small" style="color:#c9a85a">${esc(schoolNames(p))}</div></div></div><p class="small" style="margin-top:12px;color:#cfc7b5">${esc(short(p))}</p><button class="btn primary" id="enter" style="background:#c9a85a;color:#16120a;border-color:#c9a85a">Enter the study room →</button><p class="small" style="color:#a49d8d;margin-top:14px">Connections are drawn in the hall: gold for documented influence, bronze dashes for critique, silver dots for affinity.</p>`;
+    side.scrollTop=0;$('#back').onclick=()=>{api&&api.clear();showHall(curHall)};$('#enter').onclick=()=>api?api.enter(id):walkInto(id)};
+  showHall(curHall);
+  $('#prev')&&($('#prev').onclick=()=>showHall(Math.max(0,curHall-1)));
+  $('#next')&&($('#next').onclick=()=>showHall(Math.min(6,curHall+1)));
+  $('#tour')&&($('#tour').onclick=()=>api&&api.overview());
+  return {showHall,showThinker};
+}
+
+function loadScript(u){return new Promise((ok,no)=>{const s=document.createElement('script');s.src=u;s.onload=ok;s.onerror=no;document.head.appendChild(s)})}
+function hasGL(){try{const c=document.createElement('canvas');return !!(c.getContext('webgl')||c.getContext('experimental-webgl'))}catch(e){return false}}
+async function loadThree(){if(!window.THREE)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js');if(!THREE.OrbitControls)await loadScript('https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js')}
+
+async function initMuseum(light){
+  const stage=$('#stage');
+  let side=initSide(null);
+  const fail=msg=>{stage.insertAdjacentHTML('beforeend',`<p style="position:absolute;left:5vw;top:46%;max-width:420px;color:#a49d8d;z-index:2">${msg}</p>`);const h=$('#hint');h&&h.remove()};
+  if(!hasGL())return fail('3D is not available on this device. The halls are listed on the right and the 2D timeline is below.');
+  try{await loadThree()}catch(e){return fail('The 3D library could not load. The halls are listed on the right and the 2D timeline is below.')}
+  if(!document.body.contains(stage))return;
+  museum=buildMuseum(stage,{light:light||TABLET(),onHall:i=>side.showHall(i),onThinker:id=>side.showThinker(id)});
+  side=initSide(museum);
+  const ro=new ResizeObserver(()=>museum&&museum.resize());ro.observe(stage);
+  const stop=()=>{if(!document.body.contains(stage)){museum&&museum.dispose();museum=null;ro.disconnect();removeEventListener('hashchange',stop)}};
+  addEventListener('hashchange',stop);
+}
+
+/* shared 3D bits */
+function makeLabel(T,txt,size,color,serif){const c=document.createElement('canvas'),g=c.getContext('2d');const f=`${serif?600:500} ${size*4}px ${serif?'"Cormorant Garamond",Georgia,serif':'Inter,system-ui,sans-serif'}`;g.font=f;const w=Math.ceil(g.measureText(txt).width)+24,h=size*5.4;c.width=w;c.height=h;g.font=f;g.fillStyle=color;g.textBaseline='middle';g.shadowColor='rgba(0,0,0,.8)';g.shadowBlur=8;g.fillText(txt,12,h/2);const tx=new T.CanvasTexture(c);tx.minFilter=T.LinearFilter;const s=new T.Sprite(new T.SpriteMaterial({map:tx,transparent:true,depthWrite:false}));s.scale.set(w/h*size*.3,size*.3,1);return s}
+let marbleTex=null;
+function marble(T){if(marbleTex)return marbleTex;const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#efeae1';g.fillRect(0,0,256,256);
+  for(let i=0;i<2600;i++){g.fillStyle=`rgba(${150+Math.random()*60|0},${145+Math.random()*55|0},${135+Math.random()*50|0},${Math.random()*.06})`;g.fillRect(Math.random()*256,Math.random()*256,2+Math.random()*4,2+Math.random()*4)}
+  g.lineWidth=1;for(let v=0;v<7;v++){g.strokeStyle=`rgba(120,112,100,${.12+Math.random()*.15})`;g.beginPath();let x=Math.random()*256,y=0;g.moveTo(x,y);while(y<256){x+=(Math.random()-.5)*18;y+=8+Math.random()*10;g.lineTo(x,y)}g.stroke()}
+  marbleTex=new T.CanvasTexture(c);marbleTex.wrapS=marbleTex.wrapT=T.RepeatWrapping;return marbleTex}
+
+function buildMuseum(stage,cb){
+  const T=THREE,light=cb.light,GAP=10;
+  const renderer=new T.WebGLRenderer({antialias:!light,alpha:true});
+  renderer.setPixelRatio(light?1:Math.min(devicePixelRatio,2));
+  renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
+  if(!light){renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap}
+  stage.querySelector('.hud').after(renderer.domElement);
+  renderer.domElement.tabIndex=0;renderer.domElement.setAttribute('aria-label','3D museum. Left and right arrow keys change hall.');
+  const scene=new T.Scene();scene.fog=new T.FogExp2(0x0b0d12,.0105);
+  const cam=new T.PerspectiveCamera(42,1,.1,600);
+  const ctl=new T.OrbitControls(cam,renderer.domElement);
+  ctl.enableDamping=true;ctl.dampingFactor=.07;ctl.minDistance=6;ctl.maxDistance=150;ctl.maxPolarAngle=1.42;ctl.zoomSpeed=.8;
+  scene.add(new T.HemisphereLight(0x6c7590,0x05060a,.22));
+  const key=new T.DirectionalLight(0xffe6c2,.6);key.position.set(40,60,40);scene.add(key);
+  if(!light){key.castShadow=true;key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-150,right:150,top:60,bottom:-60,far:260});key.shadow.bias=-.0004}
+  const rim=new T.DirectionalLight(0x9fb2ff,.5);rim.position.set(-40,25,-50);scene.add(rim);
+  const MAT=new T.MeshStandardMaterial({map:marble(T),color:0xf4efe6,roughness:.42,metalness:.02});
+  const STONE=new T.MeshStandardMaterial({color:0x1b2030,roughness:.7,metalness:.2});const FLOOR=new T.MeshStandardMaterial({color:0x151925,roughness:.28,metalness:.45});
+  const GOLD=new T.MeshStandardMaterial({color:0xc9a85a,emissive:0x5a4310,emissiveIntensity:.8,roughness:.35,metalness:.85});
+  // bust geometry, shared
+  const prof=[[0,0],[.5,0],[.55,.05],[.44,.12],[.6,.28],[.8,.48],[.76,.62],[.52,.72],[.26,.8],[0,.82]].map(([x,y])=>new T.Vector2(x,y));
+  const G={ped:new T.CylinderGeometry(.42,.5,.9,20),cap:new T.CylinderGeometry(.56,.56,.12,20),torso:new T.LatheGeometry(prof,22),neck:new T.CylinderGeometry(.14,.17,.32,14),head:new T.SphereGeometry(.3,24,18),hair:new T.SphereGeometry(.31,20,12,0,Math.PI*2,0,Math.PI*.45),beard:new T.SphereGeometry(.2,14,10)};
+  const SW=D.modules.map(m=>Math.max(30,D.philosophers.filter(p=>p.period===m.id).length*5.2));
+  const SX=[];SW.reduce((a,w,i)=>(SX[i]=a,a+w+GAP),0);
+  const halls=[],busts={},pick=[];
+  D.modules.forEach((m,i)=>{
+    const W=SW[i],grp=new T.Group();grp.position.set(SX[i]+W/2,(i%2)*1.2,0);grp.userData={baseY:grp.position.y,phase:i*.9};scene.add(grp);halls.push(grp);
+    const sp=new T.SpotLight(0xffe2b0,light?1.3:2.1,60,.62,.85,1.2);sp.position.set(0,22,10);sp.target.position.set(0,0,-.5);grp.add(sp);grp.add(sp.target);
+    // stepped floating platform
+    [[W,.5,13,-.25],[W-1.2,.4,11.8,.2],[W-2.4,.3,10.6,.55]].forEach(([w,h,d,y],k)=>{const b=new T.Mesh(new T.BoxGeometry(w,h,d),k===2?FLOOR:STONE);b.position.y=y;b.receiveShadow=true;b.castShadow=!light;b.userData={hall:i};grp.add(b);pick.push(b)});
+    const edge=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(W,.5,13)),new T.LineBasicMaterial({color:0xc9a85a,transparent:true,opacity:.6}));edge.position.y=-.25;grp.add(edge);
+    // colonnade
+    const n=Math.max(4,Math.round(W/4.2));
+    for(let k=0;k<n;k++){const x=-W/2+1.6+k*(W-3.2)/(n-1);const col=new T.Mesh(new T.CylinderGeometry(.26,.32,7.2,18),MAT);col.position.set(x,4.3,-4.6);col.castShadow=!light;grp.add(col);const capi=new T.Mesh(new T.BoxGeometry(.9,.3,.9),MAT);capi.position.set(x,8.05,-4.6);grp.add(capi)}
+    const arch=new T.Mesh(new T.BoxGeometry(W-2,.7,1.3),MAT);arch.position.set(0,8.55,-4.6);arch.castShadow=!light;grp.add(arch);
+    const t1=makeLabel(T,m.title,6,'#ece4d2',true);t1.position.set(0,10.6,-4.6);grp.add(t1);
+    const t2=makeLabel(T,`Hall ${m.order} · ${m.range}`,3,'#c9a85a');t2.position.set(0,9.6,-4.6);grp.add(t2);
+    // busts
+    const ps=D.philosophers.filter(p=>p.period===m.id).sort((a,b)=>a.born-b.born);
+    ps.forEach((p,k)=>{
+      const b=new T.Group();const x=-W/2+(k+.5)*W/ps.length,z=[2.8,-.6,1.2][k%3];b.position.set(x,.7,z);b.scale.setScalar(1.35);
+      const mat=MAT.clone();mat.emissive=new T.Color(0xc9a85a);mat.emissiveIntensity=isDone(p.id)?.12:0;
+      const add=(g,px,py,pz,sx=1,sy=1,sz=1)=>{const me=new T.Mesh(g,mat);me.position.set(px,py,pz);me.scale.set(sx,sy,sz);me.castShadow=!light;me.userData={id:p.id};b.add(me);pick.push(me);return me};
+      add(G.ped,0,.45,0);add(G.cap,0,.96,0);add(G.torso,0,1.02,0,1.2,1,.6);add(G.neck,0,1.95,0);add(G.head,0,2.32,.02,.92,1.12,1);add(G.hair,0,2.36,-.02,.95,1.12,1.02);
+      if(p.period==='ancient'||p.period==='medieval')add(G.beard,0,2.08,.12,1,1.1,.8);
+      b.rotation.y=-x/W*.5;
+      const lb=makeLabel(T,p.name,2.6,'#ece4d2');lb.center.set(.5,0);lb.position.set(0,2.85,0);lb.visible=!light;b.add(lb);
+      b.userData={id:p.id,mat,label:lb};grp.add(b);busts[p.id]=b;
+    })});
+  // gold thread of time between halls
+  for(let i=0;i<6;i++){const a=new T.Vector3(SX[i]+SW[i]-.5,(i%2)*1.2,5.8),b=new T.Vector3(SX[i+1]+.5,((i+1)%2)*1.2,5.8);const mid=a.clone().lerp(b,.5);mid.y-=2.2;
+    scene.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(a,mid,b),30,.11,8,false),GOLD))}
+  const endX=SX[6]+SW[6];
+  scene.add(new T.Mesh(new T.TubeGeometry(new T.LineCurve3(new T.Vector3(-8,-.2,6.4),new T.Vector3(endX+8,-.2,6.4)),2,.025,6,false),new T.MeshBasicMaterial({color:0x6b5a30,transparent:true,opacity:.6})));
+  // dust in the light
+  let dust=null;
+  if(!light){const n=700,ps=new Float32Array(n*3);for(let i=0;i<n;i++){ps[i*3]=Math.random()*(endX+20)-10;ps[i*3+1]=Math.random()*16-1;ps[i*3+2]=Math.random()*24-12}
+    const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(ps,3));dust=new T.Points(g,new T.PointsMaterial({color:0xd9c087,size:.07,transparent:true,opacity:.55,depthWrite:false}));scene.add(dust)}
+  const glow=new T.PointLight(0xffd38a,0,14,2);scene.add(glow);
+  // connection lines for a selected thinker
+  let linkGroup=new T.Group();scene.add(linkGroup);
+  const worldHead=id=>{const v=new T.Vector3();busts[id]?busts[id].getWorldPosition(v):v.set(0,0,0);v.y+=2.4;return v};
+  const drawLinks=id=>{scene.remove(linkGroup);linkGroup.traverse(o=>{o.geometry&&o.geometry.dispose()});linkGroup=new T.Group();
+    linksOf(id).forEach(l=>{if(!busts[l.from]||!busts[l.to])return;const a=worldHead(l.from),b=worldHead(l.to),mid=a.clone().lerp(b,.5);mid.y+=3+a.distanceTo(b)*.12;
+      const pts=new T.QuadraticBezierCurve3(a,mid,b).getPoints(60);const g=new T.BufferGeometry().setFromPoints(pts);
+      const mat=l.kind==='influence'?new T.LineBasicMaterial({color:0xc9a85a}):new T.LineDashedMaterial({color:l.kind==='critique'?0xb07a45:0xaab1bf,dashSize:l.kind==='critique'?.7:.15,gapSize:l.kind==='critique'?.45:.4});
+      const ln=new T.Line(g,mat);ln.computeLineDistances();linkGroup.add(ln)});
+    scene.add(linkGroup)};
+  // camera
+  let anim=null;const hallCenter=i=>new T.Vector3(SX[i]+SW[i]/2,(i%2)*1.2+2.6,0);
+  const shift=()=>innerWidth>900?-6:0;
+  const glide=(t1,c1,ms=1200)=>{const t0=ctl.target.clone(),c0=cam.position.clone();if(motionOff){ctl.target.copy(t1);cam.position.copy(c1);return Promise.resolve()}return new Promise(ok=>{const st=performance.now();anim=now=>{let k=Math.min(1,(now-st)/ms);k=k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2;ctl.target.lerpVectors(t0,t1,k);cam.position.lerpVectors(c0,c1,k);if(k>=1){anim=null;ok()}}})};
+  const viewHall=i=>{const c=hallCenter(i);c.x+=shift()*(SW[i]/40);return glide(c,c.clone().add(new T.Vector3(-6,7,SW[i]*.78+10)))};
+  ctl.target.copy(hallCenter(0));cam.position.copy(hallCenter(0)).add(new T.Vector3(-30,18,52));
+  // picking + hover
+  const ray=new T.Raycaster(),ptr=new T.Vector2(),tip=$('#tip');let down=null,hovered=null,sel=null,par=new T.Vector2();
+  const hitAt=e=>{const r=renderer.domElement.getBoundingClientRect();ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);return ray.intersectObjects(pick,false)[0]};
+  const setHover=id=>{if(hovered===id)return;if(hovered&&busts[hovered]&&hovered!==sel){busts[hovered].userData.mat.emissiveIntensity=isDone(hovered)?.12:0;if(light)busts[hovered].userData.label.visible=false}
+    hovered=id;if(!id){tip.classList.remove('on');return}const b=busts[id];if(id!==sel)b.userData.mat.emissiveIntensity=.35;if(light)b.userData.label.visible=true;const p=PH[id];
+    tip.innerHTML=`<b>${esc(p.name)}</b><span>${esc(p.dates)} · ${esc(schoolNames(p))}</span><p>${esc(short(p))}</p>`;tip.classList.add('on')};
+  const el=renderer.domElement;
+  el.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect();par.set((e.clientX-r.left)/r.width-.5,(e.clientY-r.top)/r.height-.5);if(e.pointerType!=='mouse')return;const h=hitAt(e);setHover(h&&h.object.userData.id||null);el.style.cursor=h?'pointer':'grab'});
+  el.addEventListener('pointerleave',()=>setHover(null));
+  el.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const h=hitAt(e);if(!h)return;const u=h.object.userData;if(u.id){(sel===u.id||W760())?api.enter(u.id):api.select(u.id)}else if(u.hall!=null){api.clear();cb.onHall(u.hall)}});
+  el.addEventListener('keydown',e=>{if(e.key==='ArrowRight'){e.preventDefault();cb.onHall(Math.min(6,curHall+1))}if(e.key==='ArrowLeft'){e.preventDefault();cb.onHall(Math.max(0,curHall-1))}});
+  ctl.addEventListener('start',()=>{const h=$('#hint');h&&h.remove()});
+  let raf,last=performance.now();const tmp=new T.Vector3();
+  const loop=now=>{raf=requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;const t=now/1000;
+    if(!motionOff){halls.forEach(g=>g.position.y=g.userData.baseY+Math.sin(t*.45+g.userData.phase)*.18);if(dust){dust.position.y=(t*.08)%1;dust.rotation.y=Math.sin(t*.05)*.01}
+      if(!anim&&!down){cam.position.x+=(par.x*1.6-(cam.userData.px||0));cam.userData.px=par.x*1.6;cam.position.y+=(-par.y*.8-(cam.userData.py||0));cam.userData.py=-par.y*.8}}
+    anim&&anim(now);ctl.update();
+    if(hovered&&tip.classList.contains('on')){busts[hovered].getWorldPosition(tmp);tmp.y+=3.1;tmp.project(cam);const r=el.getBoundingClientRect();tip.style.left=((tmp.x+1)/2*r.width)+'px';tip.style.top=((1-tmp.y)/2*r.height)+'px'}
+    if(sel){busts[sel].getWorldPosition(glow.position);glow.position.y+=3.4;glow.position.z+=1.5}
+    renderer.render(scene,cam)};
+  el.addEventListener('pointerup',()=>{down=null});
+  const api={
+    resize(){const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},
+    focus(i){viewHall(i)},
+    overview(){const c=new T.Vector3(endX/2,4,0);glide(c,c.clone().add(new T.Vector3(-20,46,endX*.42)),1600)},
+    hover(id){setHover(id)},
+    select(id){if(sel&&busts[sel])busts[sel].userData.mat.emissiveIntensity=isDone(sel)?.12:0;sel=id;const b=busts[id];b.userData.mat.emissiveIntensity=.5;glow.intensity=2.4;drawLinks(id);
+      const v=new T.Vector3();b.getWorldPosition(v);v.y+=2.4;glide(v,v.clone().add(new T.Vector3(-6,4.5,15)));setHover(null);stage.querySelector('.hud').style.opacity=0;const hi=D.modules.findIndex(m=>m.id===PH[id].period);curHall=hi;cb.onThinker(id)},
+    clear(){stage.querySelector('.hud').style.opacity=1;if(sel&&busts[sel])busts[sel].userData.mat.emissiveIntensity=isDone(sel)?.12:0;sel=null;glow.intensity=0;scene.remove(linkGroup)},
+    enter(id){const v=new T.Vector3();busts[id].getWorldPosition(v);v.y+=2.3;if(motionOff){walkInto(id);return}glide(v,v.clone().add(new T.Vector3(0,.1,2.2)),700).then(()=>walkInto(id))},
+    dispose(){cancelAnimationFrame(raf);ctl.dispose();renderer.dispose();scene.traverse(o=>{o.geometry&&o.geometry.dispose();if(o.material&&o.material!==MAT){o.material.map&&o.material.map!==marbleTex&&o.material.map.dispose();o.material.dispose()}})}
+  };
+  api.resize();raf=requestAnimationFrame(loop);
+  setTimeout(()=>viewHall(curHall),motionOff?0:300);
+  return api;
+}
+
+/* ================= SYLLABUS (reading room) ================= */
+function viewModules(){
+  setMode('modules');setNav('modules');
+  app.innerHTML=`<div class="view wrap band"><div class="eyebrow">The syllabus</div><h1>Seven modules, in order</h1><p class="muted">Each module contains an introduction, background, the period's central questions, movements, key thinkers, terminology, arguments, reading, video resources, learning objectives, self-assessment and discussion.</p>
+  ${D.modules.map(m=>{const ps=D.philosophers.filter(p=>p.period===m.id);const pct=modPct(m);return `<a class="card" href="#module-${m.id}" style="margin-top:14px;flex-direction:row;gap:22px;align-items:center;flex-wrap:wrap"><span style="font-family:var(--serif);font-size:48px;color:var(--gold);line-height:1;width:44px">${m.order}</span><span style="flex:1;min-width:220px"><h3>${esc(m.title)}</h3><span class="d">${esc(m.range)} · ${ps.length} thinkers · ${lvlName[m.difficulty]}</span><br><span class="small">${esc(m.intro.split('. ')[0].replace(/\.$/,''))}.</span></span><span style="width:160px"><span class="small muted">${pct}% complete</span><div class="bar-track"><div class="bar-fill" style="width:${pct}%"></div></div></span></a>`}).join('')}</div>`;
+}
+function viewModule(id){
+  const m=MOD[id];if(!m)return viewNotFound();setMode('module');setNav('modules');
+  const ps=D.philosophers.filter(p=>p.period===id).sort((a,b)=>a.born-b.born);
+  const prev=D.modules[m.order-2],next=D.modules[m.order];
+  const vids=D.videos.filter(v=>v.who.some(w=>PH[w]&&PH[w].period===id));
+  const sec=[['intro','Introduction'],['bg','Background'],['qs','Questions'],['mv','Movements'],['who','Philosophers'],['terms','Terms'],['args','Arguments'],['read','Reading'],['vid','Videos'],['obj','Objectives'],['self','Self-check'],['disc','Discussion']];
+  app.innerHTML=`<div class="view wrap band">
+  <p class="small muted"><a href="#modules">Syllabus</a> / Module ${m.order} of 7</p>
+  <h1>${esc(m.title)}</h1><p class="muted">${esc(m.range)} · ${lvlName[m.difficulty]} · ${ps.length} key philosophers</p>
+  <nav class="tags" aria-label="Sections" style="margin:18px 0 0">${sec.map(([k,t])=>`<a class="tag" href="#module-${id}" data-jump="${k}">${t}</a>`).join('')}</nav>
+  <div class="cols" style="margin-top:24px"><div>
+    <h2 id="s-intro" style="margin-top:0">Introduction</h2><p>${esc(m.intro)}</p>
+    <h2 id="s-bg">Historical and intellectual background</h2><p>${esc(m.background)}</p>
+    <h2 id="s-qs">Major philosophical questions</h2><ul class="clean">${m.questions.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>
+    <h2 id="s-mv">Important movements</h2>${m.movements.map(k=>{const v=MV[k];return `<div class="arg"><b>${esc(v.name)}</b><span class="small muted">${esc(v.span)}</span><p class="small" style="margin:.3em 0 0">${esc(v.desc)}</p></div>`}).join('')}
+    <h2 id="s-who">Key philosophers</h2><div class="grid">${ps.map(cardP).join('')}</div>
+    <h2 id="s-terms">Important terminology</h2><ul class="tags">${m.terms.map(t=>`<li class="tag">${esc(t)}</li>`).join('')}</ul><p class="small"><a href="#glossary">Open the glossary</a></p>
+    <h2 id="s-args">Key arguments</h2>${m.arguments.map(a=>`<div class="arg"><b>${esc(a.name)}</b><p style="margin:0">${esc(a.text)}</p></div>`).join('')}
+    <h2 id="s-read">Recommended reading</h2><ul class="clean">${m.reading.map(r=>`<li><i>${esc(r.t)}</i> — ${esc(r.a)}${r.note?`. <span class="muted">${esc(r.note)}</span>`:''}</li>`).join('')}</ul>
+    <h2 id="s-vid">Video lectures and documentaries</h2>${vids.length?`<div class="vids">${vids.map(v=>`<a class="ext" href="${v.links[0].u}" target="_blank" rel="noopener">${esc(v.title)} — ${esc(v.series)} <span>${esc(v.links[0].source)} ↗</span></a>`).join('')}</div>`:''}<p class="small muted" style="margin-top:10px">Searches for further material:</p><div class="vids">${m.videos.map(v=>`<a class="ext" href="${v.q?yt(v.q):bbc(v.bbc)}" target="_blank" rel="noopener">${esc(v.label)} <span>${v.q?'YouTube search':'BBC search'} ↗</span></a>`).join('')}</div>
+    <h2 id="s-obj">Learning objectives</h2><ul class="clean">${m.objectives.map(o=>`<li>${esc(o)}</li>`).join('')}</ul>
+    <h2 id="s-self">Self-assessment</h2>${m.selfcheck.map(q=>`<details class="q"><summary>${esc(q.q)}</summary><p>${esc(q.a)}</p></details>`).join('')}
+    <h2 id="s-disc">Discussion questions</h2><ul class="clean">${m.discussion.map(q=>`<li>${esc(q)}</li>`).join('')}</ul>
+  </div><aside><div class="panel" style="position:sticky;top:84px">
+    <h3>Your progress</h3><p class="small muted">${ps.filter(p=>isDone(p.id)).length} of ${ps.length} philosophers completed.</p>
+    <div class="bar-track" style="margin-bottom:14px"><div class="bar-fill" style="width:${modPct(m)}%"></div></div>
+    <button class="btn ${isDone('m-'+id)?'done':'primary'}" id="mdone">${isDone('m-'+id)?'✓ Module completed':'Mark module as complete'}</button>
+    <hr class="rule"><div style="display:flex;flex-direction:column;gap:8px">${prev?`<a class="btn" href="#module-${prev.id}">← ${esc(prev.title)}</a>`:''}${next?`<a class="btn" href="#module-${next.id}">${esc(next.title)} →</a>`:''}<a class="btn" href="#home" data-hall="${m.order-1}">See this hall in the museum</a></div>
+  </div></aside></div></div>`;
+  app.querySelectorAll('[data-jump]').forEach(a=>a.onclick=e=>{e.preventDefault();document.getElementById('s-'+a.dataset.jump).scrollIntoView({behavior:motionOff?'auto':'smooth'})});
+  app.querySelector('[data-hall]').onclick=()=>{curHall=m.order-1};
+  $('#mdone').onclick=()=>{toggleDone('m-'+id);viewModule(id)};
+  scrollTo(0,0);
+}
+const cardP=p=>`<a class="card" href="#p-${p.id}" style="flex-direction:row;gap:14px;align-items:center">${isDone(p.id)?'<span class="check" aria-label="completed">✓</span>':''}<span style="flex:none;background:#141822;border-radius:6px;padding:4px 6px 0">${bust(p,54,{label:false})}</span><span style="display:flex;flex-direction:column;gap:2px"><h3>${esc(p.name)}</h3><span class="d">${esc(p.dates)}</span><span class="lvl">${lvlName[p.difficulty]}</span></span></a>`;
+
+/* ================= PHILOSOPHERS (gallery) ================= */
+let fState={period:'',lvl:'',mv:'',txt:''};
+function viewPhilosophers(){
+  setMode('philosophers');setNav('philosophers');
+  app.innerHTML=`<div class="view wrap band"><div class="eyebrow">The collection</div><h1>Philosophers</h1><p class="muted">${D.philosophers.length} exhibits, from Thales to the present. Filter by period, movement or difficulty.</p>
+  <div class="filters">
+   <select id="fp" aria-label="Period"><option value="">All periods</option>${D.modules.map(m=>`<option value="${m.id}">${esc(m.title)}</option>`).join('')}</select>
+   <select id="fm" aria-label="Movement"><option value="">All movements</option>${D.movements.map(m=>`<option value="${m.id}">${esc(m.name)}</option>`).join('')}</select>
+   <select id="fl" aria-label="Difficulty"><option value="">Any difficulty</option><option value="1">Beginner</option><option value="2">Intermediate</option><option value="3">Advanced</option></select>
+   <input id="ft" type="search" placeholder="Name or concept" aria-label="Filter by name or concept">
+   <span class="small muted" id="fc"></span></div>
+  <div class="grid" id="pg" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"></div></div>`;
+  const draw=()=>{const t=fState.txt.toLowerCase();const ps=D.philosophers.filter(p=>(!fState.period||p.period===fState.period)&&(!fState.lvl||p.difficulty==fState.lvl)&&(!fState.mv||p.schools.includes(fState.mv))&&(!t||(p.name+' '+p.full+' '+p.concepts.join(' ')).toLowerCase().includes(t))).sort((a,b)=>a.born-b.born);
+    $('#pg').innerHTML=ps.map(p=>`<a class="card" href="#p-${p.id}" style="padding:0;overflow:hidden" data-walk="${p.id}">${isDone(p.id)?'<span class="check" aria-label="completed">✓</span>':''}<span style="display:grid;place-items:center;background:radial-gradient(70% 70% at 40% 30%,#232a3a,#0e1118);padding:18px 0 6px">${bust(p,110)}</span><span style="padding:12px 16px 16px;display:flex;flex-direction:column;gap:2px"><h3>${esc(p.name)}</h3><span class="d">${esc(p.dates)}</span><span class="small" style="color:var(--gold)">${esc(MOD[p.period].title.replace(' Philosophy',''))} · ${lvlName[p.difficulty]}</span></span></a>`).join('')||'<p class="muted">No philosophers match these filters.</p>';$('#fc').textContent=ps.length+' shown';
+    app.querySelectorAll('[data-walk]').forEach(a=>a.onclick=e=>{e.preventDefault();walkInto(a.dataset.walk)})};
+  [['#fp','period'],['#fm','mv'],['#fl','lvl'],['#ft','txt']].forEach(([s,k])=>{const e=$(s);e.value=fState[k];e.oninput=()=>{fState[k]=e.value;draw()}});
+  draw();
+}
+
+/* ================= PROFILE (reading room) ================= */
+const LEATHER=['#4a2326','#1f3349','#2b3d2c','#4a3520','#2f2a44','#3a2b1f','#22393b'];
+function relGraph(id){
+  const ls=linksOf(id);if(!ls.length)return '<p class="muted">No connections recorded yet.</p>';
+  const W=640,H=Math.max(300,120+ls.length*14),cx=W/2,cy=H/2,R=Math.min(W*.38,H*.42);
+  const nodes=ls.map((l,i)=>{const o=l.from===id?l.to:l.from;const a=-Math.PI/2+i*2*Math.PI/ls.length;return {o,l,x:cx+R*Math.cos(a)*1.25,y:cy+R*Math.sin(a)}});
+  return `<div style="overflow-x:auto"><svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:${W}px;min-width:420px;display:block" role="img" aria-label="Connections of ${esc(nameOf(id))}">
+  ${nodes.map(n=>`<line x1="${cx}" y1="${cy}" x2="${n.x}" y2="${n.y}" stroke="${kindCol[n.l.kind]}" stroke-width="1.6" ${n.l.kind==='critique'?'stroke-dasharray="7 4"':n.l.kind==='affinity'?'stroke-dasharray="1.5 5" stroke-linecap="round"':''}/>`).join('')}
+  <circle cx="${cx}" cy="${cy}" r="30" fill="var(--gold)"/><text x="${cx}" y="${cy+5}" text-anchor="middle" font-family="Cormorant Garamond,serif" font-size="16" font-weight="600" fill="var(--ongold)">${esc(nameOf(id).split(' ').slice(-1)[0])}</text>
+  ${nodes.map(n=>`<a href="${hrefOf(n.o)}"${PH[n.o]?'':' target="_blank" rel="noopener"'}><title>${esc(nameOf(n.o))}: ${kindName[n.l.kind]} (${n.l.from===id?'outgoing':'incoming'}). ${esc(n.l.note)}</title><circle cx="${n.x}" cy="${n.y}" r="7" fill="var(--s1)" stroke="${kindCol[n.l.kind]}" stroke-width="2"/><text x="${n.x+(n.x>=cx?12:-12)}" y="${n.y+4}" text-anchor="${n.x>=cx?'start':'end'}" font-size="13" fill="var(--ivory)">${n.l.from===id?'→ ':'← '}${esc(nameOf(n.o))}</text></a>`).join('')}
+  </svg></div>`;
+}
+function viewProfile(id){
+  const p=PH[id];if(!p)return viewNotFound();setMode('profile');setNav('philosophers');
+  const m=MOD[p.period];const ls=linksOf(id);
+  const out=ls.filter(l=>l.from===id),inn=ls.filter(l=>l.to===id);
+  const same=D.philosophers.filter(x=>x.period===p.period).sort((a,b)=>a.born-b.born);const i=same.indexOf(p);
+  const vids=D.videos.filter(v=>v.who.includes(id));
+  const relC=D.concepts.filter(c=>c.who.includes(id));
+  const lk=(l,o)=>`<li><a href="${hrefOf(o)}"${PH[o]?'':' class="ext" target="_blank" rel="noopener"'}>${esc(nameOf(o))}</a> <span class="small" style="color:${l.kind==='influence'?'var(--gold)':l.kind==='critique'?'var(--bronze)':'var(--silver)'}">${kindName[l.kind]}</span><br><span class="small muted">${esc(l.note)}</span></li>`;
+  const li=D.modules.indexOf(m);
+  app.innerHTML=`<div class="view wrap band">
+  <p class="small muted"><a href="#philosophers">Philosophers</a> / <a href="#module-${m.id}">${esc(m.title)}</a></p>
+  <section class="exhibit"><div class="plinth" id="plinth">${bust(p,300)}<span class="cap">Stylised marble bust · not a likeness</span></div>
+  <div><div class="eyebrow">Module ${m.order} · ${esc(m.title)}</div><h1 style="font-size:clamp(42px,6vw,72px);margin-bottom:.12em">${esc(p.name)}</h1><p class="muted" style="font-size:18px;margin-bottom:18px">${esc(p.full)} · ${esc(p.dates)}</p>
+  <dl class="facts"><dt>Born – died</dt><dd>${esc(p.dates)}</dd><dt>Place</dt><dd>${esc(p.place)}</dd><dt>School</dt><dd>${p.schools.map(s=>`<a href="#movements" data-mv="${s}">${esc(MV[s].name)}</a>`).join(', ')}</dd><dt>Level</dt><dd>${lvlName[p.difficulty]}</dd></dl>
+  <p style="margin-top:18px">${esc(short(p))}</p>
+  <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"><button class="btn ${isDone(id)?'done':'primary'}" id="pdone">${isDone(id)?'✓ Completed':'Mark as complete'}</button><a class="btn" href="#home" id="see3d">See in the museum</a></div></div></section>
+  <div class="cols" style="margin-top:56px"><div>
+   <h2 style="margin-top:0">Historical background</h2><p>${esc(p.bio)}</p>
+   <h2>Understand their philosophy</h2><div class="understand"><p>${esc(p.understand)}</p></div>
+   <h2>Key ideas</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(220px,1fr))">${p.contributions.map((c,k)=>`<div class="idea"><span class="n">${['i','ii','iii','iv','v'][k]}</span><span>${esc(c)}</span></div>`).join('')}</div>
+   <h3 style="margin-top:28px">Key concepts</h3><ul class="tags">${p.concepts.map(c=>`<li class="tag">${esc(c)}</li>`).join('')}</ul>${relC.length?`<p class="small">Explained in Concepts: ${relC.map(c=>`<a href="#concepts" data-c="${c.id}">${esc(c.name)}</a>`).join(', ')}</p>`:''}
+   <h2>Important works</h2><div class="shelf" role="list" aria-label="Works">${p.works.map((w,k)=>`<div class="book" role="listitem" style="background:linear-gradient(135deg,${LEATHER[(li+k)%7]},#120f0c)"><b>${esc(w.t)}</b><span>${esc(w.y||'—')}</span></div>`).join('')}</div>
+   <h2>Connected thinkers</h2><p class="small muted">Gold: documented influence · bronze dashes: critique or response · silver dots: broad affinity. Arrows show direction.</p>${relGraph(id)}
+   <h3 style="margin-top:28px">Influence on later thinkers</h3>${out.length?`<ul class="clean">${out.map(l=>lk(l,l.to)).join('')}</ul>`:'<p class="muted">No outgoing connections recorded in this atlas yet.</p>'}
+   <h3>Influences and responses received</h3>${inn.length?`<ul class="clean">${inn.map(l=>lk(l,l.from)).join('')}</ul>`:'<p class="muted">None recorded.</p>'}
+   <h2>Criticisms and opposing positions</h2><p>${esc(p.criticisms)}</p>
+  </div><aside><div class="panel" style="position:sticky;top:84px">
+   <h3>Watch and learn</h3>
+   ${vids.length?vids.map(v=>`<div style="border-top:1px solid var(--hair);padding:12px 0"><b style="font-family:var(--serif);font-size:19px">${esc(v.title)}</b><div class="small muted">${esc(v.series)}</div>${v.links.map(x=>`<a class="ext small" style="display:block;padding:4px 0" href="${x.u}" target="_blank" rel="noopener">${esc(x.label)} ↗</a>`).join('')}</div>`).join(''):'<p class="small muted">No verified video in the library yet for this thinker.</p>'}
+   <div class="small muted" style="margin-top:10px">Searches</div>
+   <div class="vids"><a class="ext" href="${yt(p.name+' philosophy lecture')}" target="_blank" rel="noopener">Lectures <span>YouTube search ↗</span></a><a class="ext" href="${bbc('In Our Time '+p.name)}" target="_blank" rel="noopener">BBC In Our Time <span>BBC search ↗</span></a></div>
+   <h3 style="margin-top:22px">Introductory reading</h3><ul class="clean small">${p.reading.map(r=>`<li><i>${esc(r.t)}</i> — ${esc(r.a)}</li>`).join('')}<li><a class="ext" href="${refUrl(p.sep)}" target="_blank" rel="noopener">${refName(p.sep)} entry ↗</a></li></ul>
+   <hr class="rule"><div style="display:flex;flex-direction:column;gap:8px">${same[i-1]?`<a class="btn" href="#p-${same[i-1].id}">← ${esc(same[i-1].name)}</a>`:''}${same[i+1]?`<a class="btn" href="#p-${same[i+1].id}">${esc(same[i+1].name)} →</a>`:(m.order<7?`<a class="btn" href="#module-${D.modules[m.order].id}">Next module →</a>`:'')}</div>
+  </div></aside></div></div>`;
+  $('#pdone').onclick=()=>{toggleDone(id);viewProfile(id)};
+  $('#see3d').onclick=()=>{pendingSelect=id};
+  app.querySelectorAll('[data-c]').forEach(a=>a.onclick=()=>{pendingConcept=a.dataset.c});
+  app.querySelectorAll('[data-mv]').forEach(a=>a.onclick=()=>{pendingMv=a.dataset.mv});
+  const pl=$('#plinth'),sv=pl.querySelector('svg');
+  pl.onpointermove=e=>{if(motionOff)return;const r=pl.getBoundingClientRect();const x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;sv.style.transform=`rotateY(${x*14}deg) rotateX(${-y*8}deg) translateZ(10px)`};
+  pl.onpointerleave=()=>{sv.style.transform=''};
+  scrollTo(0,0);
+}
+let pendingSelect=null,pendingConcept=null,pendingMv=null;
+
+/* ================= MOVEMENTS / CONCEPTS ================= */
+function viewMovements(){
+  setMode('movements');setNav('movements');
+  app.innerHTML=`<div class="view wrap band"><h1>Philosophical movements</h1><p class="muted">Schools and traditions in historical order. Many labels were applied later by historians; the notes say where a label is contested.</p>
+  ${D.modules.map(m=>{const mv=D.movements.filter(v=>v.period===m.id);return mv.length?`<h2>${esc(m.title)}</h2>${mv.map(v=>{const who=D.philosophers.filter(p=>p.schools.includes(v.id));return `<div class="arg" id="mv-${v.id}"><b>${esc(v.name)}</b><span class="small muted">${esc(v.span)}</span><p style="margin:.3em 0 .5em">${esc(v.desc)}</p>${who.length?`<ul class="tags">${who.map(p=>`<li><a class="tag" href="#p-${p.id}">${esc(p.name)}</a></li>`).join('')}</ul>`:''}</div>`}).join('')}`:''}).join('')}</div>`;
+  if(pendingMv){const el=document.getElementById('mv-'+pendingMv);el&&el.scrollIntoView();pendingMv=null}
+}
+function viewConcepts(){
+  setMode('concepts');setNav('concepts');
+  app.innerHTML=`<div class="view wrap band"><h1>Philosophical concepts</h1><p class="muted">Core ideas, each linked to the thinkers who developed or contested it.</p>
+  <div class="filters"><input id="cf" type="search" placeholder="Filter concepts" aria-label="Filter concepts" style="width:min(360px,100%)"></div><div class="grid" id="cg"></div></div>`;
+  const draw=t=>{t=(t||'').toLowerCase();$('#cg').innerHTML=D.concepts.filter(c=>!t||(c.name+' '+c.def).toLowerCase().includes(t)).map(c=>`<div class="card" id="c-${c.id}"><h3>${esc(c.name)}</h3><span class="small">${esc(c.def)}</span><ul class="tags" style="margin-top:6px">${c.who.map(w=>`<li><a class="tag" href="#p-${w}">${esc(PH[w].name)}</a></li>`).join('')}</ul></div>`).join('')};
+  $('#cf').oninput=e=>draw(e.target.value);draw();
+  if(pendingConcept){const el=document.getElementById('c-'+pendingConcept);if(el){el.scrollIntoView();el.style.borderColor='var(--gold)'}pendingConcept=null}
+}
+
+/* ================= KNOWLEDGE NETWORK ================= */
+let netMode=null;
+function movementPairs(){const out=[];D.movements.forEach(m=>{const ps=D.philosophers.filter(p=>p.schools.includes(m.id)).map(p=>p.id);for(let a=0;a<ps.length;a++)for(let b=a+1;b<ps.length;b++){if(!D.links.some(l=>(l.from===ps[a]&&l.to===ps[b])||(l.from===ps[b]&&l.to===ps[a])))out.push({from:ps[a],to:ps[b],kind:'movement',note:'Both counted in '+m.name+'.'})}});return out}
+function viewMap(){
+  setMode('map');setNav('map');
+  if(!netMode)netMode=W760()?'2d':'3d';
+  const sw=k=>`<svg width="34" height="10" aria-hidden="true"><line x1="0" y1="5" x2="34" y2="5" stroke="${kindCol[k]}" stroke-width="2" ${k==='critique'?'stroke-dasharray="7 4"':k==='affinity'?'stroke-dasharray="1.5 4" stroke-linecap="round"':k==='movement'?'stroke-opacity=".7"':''}/></svg>`;
+  app.innerHTML=`<div class="view wrap band"><div class="eyebrow">Knowledge network</div><h1>Who read, taught, answered or resembled whom</h1>
+  <p class="muted">Documented influence is kept separate from critique, from broad similarity and from simply belonging to the same movement. Select a thinker to isolate their connections and read the evidence.</p>
+  <div class="filters legend"><div class="seg" role="group" aria-label="View"><button data-v="3d" aria-pressed="${netMode==='3d'}">3D network</button><button data-v="2d" aria-pressed="${netMode==='2d'}">2D diagram</button></div>
+  ${['influence','critique','affinity','movement'].map(k=>`<label style="display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer"><input type="checkbox" data-k="${k}" ${k==='movement'?'':'checked'} style="width:18px;height:18px">${sw(k)}${kindName[k]}</label>`).join('')}<button class="btn" id="mclear">Show all</button></div>
+  <div id="netbox"></div><div class="panel" id="mi" style="margin-top:16px"><p class="muted small" style="margin:0">Select a node to read the evidence for each connection.</p></div>
+  <h2>Movement lineages</h2><p class="muted">The brief's suggested lineages, with how this atlas classifies each.</p>
+  <ul class="clean">${[['Socrates → Plato → Aristotle','Documented: teacher and pupil in each case.'],['Plato → Neoplatonism','Documented: Plotinus presents himself as Plato\'s interpreter; "Neoplatonism" is a modern label.'],['Descartes → Rationalism; Locke → Empiricism','Classificatory: the two "-isms" are partly a later textbook construction.'],['Kant → German Idealism','Documented: Fichte, Schelling and Hegel all start from Kant.'],['Hegel → Marx','Documented, and critical.'],['Kierkegaard, Nietzsche → Existentialism','Precursors claimed by later existentialists; neither used the term.'],['Husserl → Phenomenology → Heidegger → Derrida','Documented at each step, with critique at each step.'],['Saussure → Structuralism → Post-structuralism','Documented via Lévi-Strauss and Lacan; Derrida criticises Saussure directly.'],['Freud → Lacan','Documented: the "return to Freud".'],['Marx → Critical Theory → Habermas','Documented: the Frankfurt School tradition.']].map(([a,b])=>`<li><b>${esc(a)}</b> — <span class="muted">${esc(b)}</span></li>`).join('')}</ul></div>`;
+  const kinds={influence:1,critique:1,affinity:1,movement:0};let sel=null;const MP=movementPairs();
+  const allLinks=()=>[...D.links,...MP].filter(l=>kinds[l.kind]);
+  const info=()=>{const box=$('#mi');if(!sel){box.innerHTML='<p class="muted small" style="margin:0">Select a node to read the evidence for each connection.</p>';return}
+    const ls=allLinks().filter(l=>l.from===sel||l.to===sel);
+    box.innerHTML=`<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap">${PH[sel]?bust(PH[sel],56,{label:false}):''}<div><h3 style="margin:0">${esc(nameOf(sel))}</h3>${PH[sel]?`<div class="small muted">${esc(PH[sel].dates)} · ${esc(schoolNames(PH[sel]))}</div><a class="small" href="#p-${sel}">Enter the study room →</a>`:`<p class="small muted" style="margin:0">${esc(EXT[sel].note)}</p>`}</div></div><ul class="clean" style="margin-top:12px">${ls.map(l=>`<li><b>${esc(nameOf(l.from))} → ${esc(nameOf(l.to))}</b> <span class="small" style="color:${kindCol[l.kind]}">${kindName[l.kind]}</span><br><span class="small muted">${esc(l.note)}</span></li>`).join('')}</ul>`};
+  let net3=null;
+  const draw2d=()=>{
+    const A=axis(true),PADL=20,W=A.W+200,ids=[...D.philosophers.map(p=>p.id),...D.external.map(e=>e.id)];
+    const born=id=>(PH[id]||EXT[id]).born;const sorted=ids.sort((a,b)=>born(a)-born(b));const lanes=[],pos={};
+    sorted.forEach(id=>{const x=PADL+A.x(born(id));let ln=0;while(lanes[ln]!=null&&x-lanes[ln]<150)ln++;lanes[ln]=x;pos[id]={x,y:60+ln*46}});
+    const H=60+lanes.length*46+40;
+    const edges=allLinks().map(l=>{const a=pos[l.from],b=pos[l.to];const mx=(a.x+b.x)/2,my=Math.min(a.y,b.y)-24-Math.abs(b.x-a.x)*.08;const hit=!sel||l.from===sel||l.to===sel;
+      return `<path d="M${a.x} ${a.y} Q${mx} ${my} ${b.x} ${b.y}" fill="none" stroke="${kindCol[l.kind]}" stroke-width="${sel&&hit?2.2:1.3}" ${l.kind==='critique'?'stroke-dasharray="7 4"':l.kind==='affinity'?'stroke-dasharray="1.5 4" stroke-linecap="round"':l.kind==='movement'?'stroke-opacity=".5"':''} ${l.kind!=='movement'?`marker-end="url(#ar-${l.kind})"`:''} class="${hit?'':'dim'}"><title>${esc(nameOf(l.from))} → ${esc(nameOf(l.to))}: ${kindName[l.kind]}. ${esc(l.note)}</title></path>`}).join('');
+    const near=sel?new Set([sel,...allLinks().filter(l=>l.from===sel||l.to===sel).flatMap(l=>[l.from,l.to])]):null;
+    const nodes=sorted.map(id=>{const p=pos[id],ext=!PH[id];const lab=nameOf(id).replace('Georg Wilhelm Friedrich ','G. W. F. ').replace('Jean-Jacques ','J.-J. ');return `<g class="node${ext?' ext':''}${near&&!near.has(id)?' dim':''}" data-id="${id}" tabindex="0" role="button" aria-label="${esc(nameOf(id))}"><circle cx="${p.x}" cy="${p.y}" r="${id===sel?8:6}" fill="${ext?'#6f7790':isDone(id)?'#c9a85a':'#ece4d2'}" stroke="#0b0d12" stroke-width="2"/><text x="${p.x+10}" y="${p.y+4}">${esc(lab)}</text></g>`}).join('');
+    const bands=D.modules.map((m,i)=>`<rect x="${PADL+A.x(bS(i))}" y="0" width="${A.x(bE(i))-A.x(bS(i))}" height="${H}" fill="${i%2?'#121620':'#151a25'}"/><text x="${PADL+A.x(bS(i))+6}" y="20" font-size="12" fill="#a49d8d">${esc(m.title.replace(' Philosophy',''))}</text>`).join('');
+    const mk=k=>`<marker id="ar-${k}" viewBox="0 0 10 10" refX="16" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${kindCol[k]}"/></marker>`;
+    $('#netbox').innerHTML=`<div class="mapwrap" style="--s1:#0f121a;--ivory:#ece4d2;--muted:#a49d8d"><svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Diagram of connections between philosophers" style="font-family:var(--sans)"><defs>${mk('influence')}${mk('critique')}${mk('affinity')}</defs>${bands}${edges}${nodes}</svg></div>`;
+    $('#netbox').querySelectorAll('.node').forEach(g=>{const f=()=>{sel=sel===g.dataset.id?null:g.dataset.id;draw2d();info()};g.onclick=f;g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}}})};
+  const draw3d=async()=>{
+    $('#netbox').innerHTML=`<div class="net" id="net" aria-label="3D network of philosophers. Use the 2D diagram for keyboard access."><p style="position:absolute;left:20px;top:16px;color:#a49d8d;font-size:13px;z-index:2;pointer-events:none">Drag to rotate · scroll to zoom · select a node</p></div>`;
+    if(!hasGL())return setView('2d');
+    try{await loadThree()}catch(e){return setView('2d')}
+    const box=$('#net');if(!box)return;
+    net3=buildNet(box,{links:allLinks,onSelect:id=>{sel=id;info()}});
+    const ro=new ResizeObserver(()=>net3&&net3.resize());ro.observe(box);
+    const stop=()=>{if(!document.body.contains(box)){net3&&net3.dispose();net3=null;ro.disconnect();removeEventListener('hashchange',stop)}};addEventListener('hashchange',stop);
+  };
+  const setView=v=>{netMode=v;app.querySelectorAll('[data-v]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v));if(net3){net3.dispose();net3=null}v==='3d'?draw3d():draw2d()};
+  app.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>setView(b.dataset.v));
+  app.querySelectorAll('[data-k]').forEach(c=>c.onchange=()=>{kinds[c.dataset.k]=c.checked;netMode==='3d'?net3&&net3.refresh(sel):draw2d()});
+  $('#mclear').onclick=()=>{sel=null;netMode==='3d'?net3&&net3.refresh(null):draw2d();info()};
+  setView(netMode);
+}
+function buildNet(box,cb){
+  const T=THREE;const renderer=new T.WebGLRenderer({antialias:true,alpha:true});renderer.setPixelRatio(Math.min(devicePixelRatio,2));box.appendChild(renderer.domElement);
+  const scene=new T.Scene();scene.fog=new T.FogExp2(0x0a0c11,.006);const cam=new T.PerspectiveCamera(45,1,.1,800);
+  const ctl=new T.OrbitControls(cam,renderer.domElement);ctl.enableDamping=true;ctl.autoRotate=!motionOff;ctl.autoRotateSpeed=.35;
+  scene.add(new T.AmbientLight(0xffffff,.5));const pl=new T.PointLight(0xffd38a,1.2,400);pl.position.set(0,60,60);scene.add(pl);
+  const A=axis(true),ids=[...D.philosophers.map(p=>p.id),...D.external.map(e=>e.id)];
+  const mvIdx={};D.movements.forEach((m,i)=>mvIdx[m.id]=i);
+  const pos={},nodes={},pick=[];
+  const perIdx={};
+  ids.forEach(id=>{const p=PH[id]||EXT[id];const per=PH[id]?PH[id].period:'nineteenth';perIdx[per]=(perIdx[per]||0)+1;const k=perIdx[per];
+    const x=(A.x(p.born)/A.W)*190-95;const ang=k*2.4+(PH[id]?mvIdx[PH[id].schools[0]]*.7:3);const r=10+(k%3)*6;
+    const v=new T.Vector3(x,Math.sin(ang)*r,Math.cos(ang)*r);pos[id]=v;
+    const m=new T.Mesh(new T.SphereGeometry(PH[id]?.9:.6,20,14),new T.MeshStandardMaterial({color:PH[id]?0xe9dcb8:0x6f7790,emissive:0xc9a85a,emissiveIntensity:PH[id]?.25:0,roughness:.4,metalness:.4}));
+    m.position.copy(v);m.userData={id};scene.add(m);pick.push(m);nodes[id]=m;
+    const lb=makeLabel(T,nameOf(id),4.4,PH[id]?'#ece4d2':'#a49d8d');lb.center.set(0,.5);lb.position.set(v.x+1.3,v.y,v.z);scene.add(lb)});
+  // time axis
+  const axG=new T.BufferGeometry().setFromPoints([new T.Vector3(-100,-24,0),new T.Vector3(100,-24,0)]);scene.add(new T.Line(axG,new T.LineBasicMaterial({color:0xc9a85a,transparent:true,opacity:.5})));
+  D.modules.forEach((m,i)=>{const lb=makeLabel(T,m.title.replace(' Philosophy',''),3.4,'#c9a85a',true);lb.center.set(0,.5);lb.position.set((A.x(bS(i))/A.W)*190-95,-27,0);scene.add(lb)});
+  let lines=new T.Group();scene.add(lines);let sel=null;
+  const refresh=s=>{sel=s;scene.remove(lines);lines.traverse(o=>{o.geometry&&o.geometry.dispose();o.material&&o.material.dispose()});lines=new T.Group();
+    cb.links().forEach(l=>{const a=pos[l.from],b=pos[l.to];if(!a||!b)return;const hit=!sel||l.from===sel||l.to===sel;if(sel&&!hit)return;const mid=a.clone().lerp(b,.5).multiplyScalar(1.15);
+      const g=new T.BufferGeometry().setFromPoints(new T.QuadraticBezierCurve3(a,mid,b).getPoints(40));
+      const col=new T.Color(kindCol[l.kind]);const op=l.kind==='movement'?.28:(sel?1:.55);
+      const mat=l.kind==='influence'||l.kind==='movement'?new T.LineBasicMaterial({color:col,transparent:true,opacity:op}):new T.LineDashedMaterial({color:col,dashSize:l.kind==='critique'?1.2:.25,gapSize:l.kind==='critique'?.7:.7,transparent:true,opacity:op});
+      const ln=new T.Line(g,mat);ln.computeLineDistances();lines.add(ln)});
+    scene.add(lines);Object.entries(nodes).forEach(([id,m])=>{m.material.emissiveIntensity=id===sel?1:(PH[id]?.25:0);m.scale.setScalar(id===sel?1.5:1)})};
+  refresh(null);
+  cam.position.set(0,14,96);ctl.target.set(0,0,0);
+  const ray=new T.Raycaster(),ptr=new T.Vector2();let down=null;const el=renderer.domElement;
+  const hitAt=e=>{const r=el.getBoundingClientRect();ptr.x=((e.clientX-r.left)/r.width)*2-1;ptr.y=-((e.clientY-r.top)/r.height)*2+1;ray.setFromCamera(ptr,cam);return ray.intersectObjects(pick)[0]};
+  el.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];ctl.autoRotate=false});
+  el.addEventListener('pointermove',e=>{if(e.pointerType==='mouse')el.style.cursor=hitAt(e)?'pointer':'grab'});
+  el.addEventListener('pointerup',e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;down=null;const h=hitAt(e);const id=h?h.object.userData.id:null;refresh(id===sel?null:id);cb.onSelect(sel)});
+  let raf;const loop=()=>{raf=requestAnimationFrame(loop);ctl.update();renderer.render(scene,cam)};
+  const api={resize(){const w=box.clientWidth,h=box.clientHeight;renderer.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()},refresh(s){refresh(s);cb.onSelect(sel)},dispose(){cancelAnimationFrame(raf);ctl.dispose();renderer.dispose();el.remove()}};
+  api.resize();loop();return api;
+}
+
+/* ================= VIDEO LIBRARY ================= */
+function thumb(v){
+  const ps=v.who.slice(0,2).map(id=>PH[id]);
+  return `<svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><radialGradient id="tg${v.id}" cx="30%" cy="25%" r="90%"><stop offset="0" stop-color="#2a3246"/><stop offset=".6" stop-color="#11141c"/><stop offset="1" stop-color="#07080b"/></radialGradient></defs>
+  <rect width="320" height="180" fill="url(#tg${v.id})"/><g stroke="#c9a85a" stroke-opacity=".22">${[0,1,2,3,4].map(k=>`<line x1="${200+k*22}" y1="20" x2="${200+k*22}" y2="160"/>`).join('')}</g>
+  ${ps.map((p,k)=>`<g transform="translate(${206+k*52},${34+k*10}) scale(${.48-k*.06})">${bust(p,200,{label:false}).replace(/^<svg[^>]*>/,'').replace(/<\/svg>$/,'')}</g>`).join('')}
+  <circle cx="52" cy="128" r="24" fill="none" stroke="#c9a85a" stroke-width="1.6"/><path d="M46 116 L64 128 L46 140Z" fill="#c9a85a"/>
+  <text x="22" y="40" font-family="Inter,sans-serif" font-size="11" fill="#c8c0ae">${esc(v.series.split('(')[0].trim())}</text>
+  <text x="22" y="66" font-family="Cormorant Garamond,serif" font-weight="600" font-size="24" fill="#ece4d2">${esc((()=>{const n=v.who.map(nameOf).slice(0,2).map(n=>n.split(' ').slice(-1)[0]);return n.join(' & ').length>13?n[0]:n.join(' & ')})())}</text></svg>`;
+}
+function viewVideos(){
+  setMode('videos');setNav('videos');
+  const chips=v=>v.who.map(w=>`<a class="tag" href="#p-${w}">${esc(PH[w].name)}</a>`).join('');
+  app.innerHTML=`<div class="view wrap band"><div class="eyebrow">Video library</div><h1>Lectures and conversations</h1>
+  <p class="muted">${D.videos.length} programmes from university courses and broadcast series. Every page linked here was confirmed to exist in November 2026. They open on the host's site, because this page cannot embed other sites' players.</p>
+  <div class="filters"><select id="vf" aria-label="Filter by period"><option value="">All periods</option>${D.modules.map(m=>`<option value="${m.id}">${esc(m.title)}</option>`).join('')}</select></div>
+  <div class="vgrid" id="vg"></div>
+  <h2>Search further</h2><p class="muted">These are searches, not specific videos. Prefer university lectures and established series such as Bryan Magee's BBC interviews (1978, 1987), <i>In Our Time</i>, Open Yale Courses and Peter Adamson's <a class="ext" href="https://historyofphilosophy.net/" target="_blank" rel="noopener">History of Philosophy without Any Gaps</a>.</p>
+  ${D.modules.map(m=>`<details class="q"><summary>${esc(m.title)}</summary><div class="vids" style="margin-top:8px">${m.videos.map(v=>`<a class="ext" href="${v.q?yt(v.q):bbc(v.bbc)}" target="_blank" rel="noopener">${esc(v.label)} <span>${v.q?'YouTube':'BBC'} search ↗</span></a>`).join('')}${D.philosophers.filter(p=>p.period===m.id).map(p=>`<a class="ext" href="${yt(p.name+' philosophy lecture')}" target="_blank" rel="noopener">${esc(p.name)} — lectures <span>YouTube search ↗</span></a>`).join('')}</div></details>`).join('')}</div>`;
+  const draw=f=>{$('#vg').innerHTML=D.videos.filter(v=>!f||v.who.some(w=>PH[w].period===f)).map(v=>`<article class="vcard"><a class="thumb" href="${v.links[0].u}" target="_blank" rel="noopener" aria-label="Open ${esc(v.title)} on ${esc(v.links[0].source)}">${thumb(v)}</a><div class="body">
+    <ul class="tags" style="margin:0">${chips(v)}<li class="tag" style="color:var(--gold)">${esc(v.topic)}</li></ul>
+    <h3>${esc(v.title)}</h3><div class="src">${esc(v.series)}${v.length?` · ${esc(v.length)}`:''}</div><p class="small" style="margin:0">${esc(v.desc)}</p>
+    <div class="small muted">Related reading: <i>${esc(v.reading)}</i></div>
+    <div class="links">${v.links.map(x=>`<a href="${x.u}" target="_blank" rel="noopener">${esc(x.label)} — <span class="muted">${esc(x.source)}</span> ↗</a>`).join('')}</div></div></article>`).join('')||'<p class="muted">No verified videos for this period yet; see the searches below.</p>'};
+  $('#vf').onchange=e=>draw(e.target.value);draw('');
+}
+
+/* ================= READING / GLOSSARY / PROGRESS ================= */
+function viewReading(){
+  setMode('reading');setNav('reading');
+  app.innerHTML=`<div class="view wrap band"><h1>Reading list</h1><p class="muted">Module readings first, then introductions to each philosopher.</p>
+  ${D.modules.map(m=>`<h2>${m.order}. ${esc(m.title)}</h2><ul class="clean">${m.reading.map(r=>`<li><i>${esc(r.t)}</i> — ${esc(r.a)}${r.note?` <span class="muted small">${esc(r.note)}</span>`:''}</li>`).join('')}</ul><details class="q"><summary>Introductions to individual philosophers</summary><ul class="clean" style="margin-top:10px">${D.philosophers.filter(p=>p.period===m.id).map(p=>`<li><a href="#p-${p.id}">${esc(p.name)}</a>: ${p.reading.map(r=>`<i>${esc(r.t)}</i> (${esc(r.a)})`).join('; ')}</li>`).join('')}</ul></details>`).join('')}
+  <h2>Reference works</h2><ul class="clean">${D.sources.map(s=>`<li><a class="ext" href="${s.u}" target="_blank" rel="noopener">${esc(s.t)} ↗</a></li>`).join('')}</ul></div>`;
+}
+function viewGlossary(){
+  setMode('glossary');setNav('glossary');
+  const g=[...D.glossary].sort((a,b)=>a.term.localeCompare(b.term));const letters=[...new Set(g.map(x=>x.term[0].toUpperCase()))];
+  app.innerHTML=`<div class="view wrap band"><h1>Glossary</h1><p class="muted">${g.length} terms in plain language. Period-specific terms are also listed in each module.</p>
+  <div class="filters"><input id="gf" type="search" placeholder="Filter terms" aria-label="Filter glossary" style="width:min(360px,100%)"></div>
+  <div class="az">${letters.map(l=>`<a class="tag" href="#glossary" data-l="${l}">${l}</a>`).join('')}</div><dl class="glossary" id="gl"></dl></div>`;
+  const draw=t=>{t=(t||'').toLowerCase();const seen=new Set();$('#gl').innerHTML=g.filter(x=>!t||(x.term+' '+x.def).toLowerCase().includes(t)).map(x=>{const L=x.term[0].toUpperCase();const idA=seen.has(L)?'':` id="g-${L}"`;seen.add(L);return `<dt${idA}>${esc(x.term)}</dt><dd>${esc(x.def)}</dd>`}).join('')};
+  $('#gf').oninput=e=>draw(e.target.value);draw();
+  app.querySelectorAll('[data-l]').forEach(a=>a.onclick=e=>{e.preventDefault();const el=document.getElementById('g-'+a.dataset.l);el&&el.scrollIntoView({behavior:motionOff?'auto':'smooth'})});
+}
+function viewProgress(){
+  setMode('progress');setNav('progress');
+  const tot=D.philosophers.length,done=D.philosophers.filter(p=>isDone(p.id)).length,mods=D.modules.filter(m=>isDone('m-'+m.id)).length;
+  const nextP=D.modules.flatMap(m=>D.philosophers.filter(p=>p.period===m.id).sort((a,b)=>a.born-b.born)).find(p=>!isDone(p.id));
+  app.innerHTML=`<div class="view wrap band"><h1>My learning progress</h1><p class="muted">Saved in this browser only; it does not follow you to another device.</p>
+  <div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))"><div class="card"><span class="d">Philosophers completed</span><span style="font-family:var(--serif);font-size:48px;line-height:1">${done} <span class="muted" style="font-size:22px">/ ${tot}</span></span></div><div class="card"><span class="d">Modules completed</span><span style="font-family:var(--serif);font-size:48px;line-height:1">${mods} <span class="muted" style="font-size:22px">/ 7</span></span></div>${nextP?`<a class="card" href="#p-${nextP.id}"><span class="d">Next in sequence</span><h3>${esc(nextP.name)}</h3><span class="small muted">${esc(MOD[nextP.period].title)}</span></a>`:''}</div>
+  <h2>By module</h2>${D.modules.map(m=>{const ps=D.philosophers.filter(p=>p.period===m.id).sort((a,b)=>a.born-b.born);const pct=modPct(m);return `<div class="arg"><b><a href="#module-${m.id}" style="color:inherit">${m.order}. ${esc(m.title)}</a> ${isDone('m-'+m.id)?'<span class="lvl">✓ module completed</span>':''}</b><div class="bar-track" style="margin:6px 0 10px;max-width:420px"><div class="bar-fill" style="width:${pct}%"></div></div><ul class="tags">${ps.map(p=>`<li><a class="tag" href="#p-${p.id}" style="${isDone(p.id)?'color:var(--gold);border-color:var(--gold)':''}">${isDone(p.id)?'✓ ':''}${esc(p.name)}</a></li>`).join('')}</ul></div>`}).join('')}
+  <hr class="rule"><button class="btn" id="reset">Reset all progress</button> <span id="rc" class="small muted"></span></div>`;
+  let armed=false;$('#reset').onclick=()=>{if(!armed){armed=true;$('#rc').textContent='Select again to confirm — this clears every mark.';return}prog={};try{localStorage.removeItem(PKEY)}catch(e){}viewProgress()};
+}
+function viewNotFound(){setMode('reading');app.innerHTML=`<div class="view wrap band"><h1>Not found</h1><p><a href="#home">Back to the museum</a></p></div>`}
+
+/* ================= SEARCH ================= */
+let IDX=[];
+function buildIndex(){
+  IDX=[...D.philosophers.map(p=>({k:'Philosopher',t:p.name,h:'#p-'+p.id,s:(p.name+' '+p.full+' '+p.concepts.join(' ')+' '+schoolNames(p)+' '+p.works.map(w=>w.t).join(' ')).toLowerCase(),lvl:p.difficulty})),
+   ...D.concepts.map(c=>({k:'Concept',t:c.name,h:'#concepts',c:c.id,s:(c.name+' '+c.def).toLowerCase()})),
+   ...D.movements.map(m=>({k:'Movement',t:m.name,h:'#movements',mv:m.id,s:(m.name+' '+m.desc).toLowerCase()})),
+   ...D.modules.map(m=>({k:'Period',t:m.title+' ('+m.range+')',h:'#module-'+m.id,s:(m.title+' '+m.range+' '+m.terms.join(' ')).toLowerCase(),lvl:m.difficulty})),
+   ...D.videos.map(v=>({k:'Video',t:v.title,h:'#videos',s:(v.title+' '+v.series+' '+v.topic+' '+v.who.map(nameOf).join(' ')).toLowerCase()})),
+   ...D.glossary.map(g=>({k:'Glossary',t:g.term,h:'#glossary',s:(g.term+' '+g.def).toLowerCase()}))];
+}
+const q=$('#q'),res=$('#res');
+q.addEventListener('input',()=>{const v=q.value.trim().toLowerCase();if(v.length<2){res.classList.remove('on');return}
+  const terms=v.split(/\s+/);const hits=IDX.map(x=>[terms.every(t=>x.s.includes(t))?(x.t.toLowerCase().startsWith(v)?3:x.t.toLowerCase().includes(v)?2:1):0,x]).filter(a=>a[0]).sort((a,b)=>b[0]-a[0]).slice(0,14);
+  res.innerHTML=hits.length?hits.map(([s,x])=>`<a href="${x.h}" ${x.c?`data-c="${x.c}"`:''} ${x.mv?`data-mv="${x.mv}"`:''}>${esc(x.t)}<span class="k">${x.k}${x.lvl?' · '+lvlName[x.lvl]:''}</span></a>`).join(''):'<div class="small" style="padding:8px;color:#a49d8d">No matches.</div>';res.classList.add('on');
+  res.querySelectorAll('[data-c]').forEach(a=>a.onclick=()=>{pendingConcept=a.dataset.c});res.querySelectorAll('[data-mv]').forEach(a=>a.onclick=()=>{pendingMv=a.dataset.mv})});
+q.addEventListener('keydown',e=>{if(e.key==='Escape'){res.classList.remove('on');q.blur()}if(e.key==='ArrowDown'){const f=res.querySelector('a');f&&(e.preventDefault(),f.focus())}});
+res.addEventListener('keydown',e=>{const a=[...res.querySelectorAll('a')],i=a.indexOf(document.activeElement);if(e.key==='ArrowDown'&&a[i+1]){e.preventDefault();a[i+1].focus()}if(e.key==='ArrowUp'){e.preventDefault();(a[i-1]||q).focus()}if(e.key==='Escape'){res.classList.remove('on');q.focus()}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))res.classList.remove('on');else if(e.target.closest('#res a')){res.classList.remove('on');q.value=''}});
+
+/* ================= ROUTER ================= */
+function route(){
+  const h=location.hash.slice(1)||'home';
+  if(h==='home'){viewHome();if(pendingSelect){const id=pendingSelect;pendingSelect=null;curHall=D.modules.findIndex(m=>m.id===PH[id].period);const t=setInterval(()=>{if(museum){clearInterval(t);setTimeout(()=>museum&&museum.select(id),motionOff?0:1300)}},150);setTimeout(()=>clearInterval(t),9000)}}
+  else if(h==='modules')viewModules();
+  else if(h.startsWith('module-'))viewModule(h.slice(7));
+  else if(h==='philosophers')viewPhilosophers();
+  else if(h.startsWith('p-'))viewProfile(h.slice(2));
+  else if(h==='movements')viewMovements();
+  else if(h==='concepts')viewConcepts();
+  else if(h==='map')viewMap();
+  else if(h==='videos')viewVideos();
+  else if(h==='reading')viewReading();
+  else if(h==='glossary')viewGlossary();
+  else if(h==='progress')viewProgress();
+  else viewNotFound();
+  if(!h.startsWith('module-')&&!h.startsWith('p-')&&!pendingMv&&!pendingConcept)scrollTo(0,0);
+}
+addEventListener('hashchange',route);
+
+fetch('data/content.json').then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(d=>{
+  D=d;d.philosophers.forEach(p=>PH[p.id]=p);d.modules.forEach(m=>MOD[m.id]=m);d.movements.forEach(m=>MV[m.id]=m);d.external.forEach(e=>EXT[e.id]=e);
+  buildIndex();
+  $('#srcs').innerHTML='Reference works: '+d.sources.map(s=>`<a class="ext" href="${s.u}" target="_blank" rel="noopener">${esc(s.t)}</a>`).join(' · ');
+  route();
+}).catch(e=>{app.innerHTML='<div class="err"><h2>The collection could not be loaded</h2><p class="muted">data/content.json did not load. Try reloading the page.</p></div>'});
+}
+</script>
+</body>
+</html>

@@ -129,6 +129,18 @@ Seven key screens define the experience; the concept image for each follows its 
 
 ## 3D art direction
 
+The working three.js source of every concept scene is in `design/museum-concept/` (see `design/README.md`); its values are the reference for this section.
+
+![3D design: marble portico at night](images/3d/entrance.png)
+
+![3D design: Hall 1 gallery](images/3d/hall.png)
+
+![3D design: a portrait on the hall wall](images/3d/portrait-wall.png)
+
+![3D design: primary text exhibition](images/3d/display-cases.png)
+
+![3D design: overhead museum plan](images/3d/museum-plan.png)
+
 The museum is a classical building rendered at night: marble is the brightest thing on screen, navy holds the space, gold appears only as trim and light.
 
 | Element | Direction |

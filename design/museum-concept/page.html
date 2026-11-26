@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Work Sans";src:url(assets/worksans.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Noto Sans Sinhala";src:url(assets/notosinhala.woff2) format("woff2");font-weight:100 900}
+:root{--ink:#14263a;--ink-soft:#22384f;--text:#2b3138;--muted:#5d6570;--paper:#f6f5f1;--surface:#fff;--line:#e3e1db;--accent:#a8834a;--accent-deep:#7d5f2c;--tint:#efe8da;--sans:"Work Sans","Noto Sans Sinhala",system-ui,sans-serif;--si:"Noto Sans Sinhala","Work Sans",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;width:1600px;background:var(--paper);color:var(--text);font:16px/24px var(--sans)}
+.c{max-width:1240px;margin:0 auto;padding:0 20px}
+header{background:#fff;border-bottom:1px solid var(--line)}
+.hb{display:flex;align-items:center;gap:14px;height:84px}
+.hb img{width:44px;height:44px}
+.nm b{display:block;font-weight:600;font-size:16px;color:var(--ink)}.nm span{display:block;font-family:var(--si);font-size:13px;color:var(--muted)}
+nav{display:flex;gap:26px;margin-left:46px;font-size:15px;font-weight:500;color:var(--ink)}
+nav span{position:relative}nav span.on::after{content:"";position:absolute;left:50%;bottom:-10px;width:6px;height:6px;border-radius:50%;background:var(--accent);transform:translateX(-50%)}
+.lang{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:100px;border:1px solid var(--line)}
+.lang span{padding:7px 14px;border-radius:100px;font-size:14px;font-weight:500;color:var(--ink)}.lang span.on{background:var(--ink);color:var(--paper)}
+.tag{display:inline-block;font-size:11px;line-height:16px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:5px 13px;border:1px solid var(--ink);border-radius:100px;color:var(--ink)}
+h1{font-size:58px;line-height:64px;font-weight:500;letter-spacing:-.02em;color:var(--ink);margin:14px 0 12px}
+h2{font-size:40px;line-height:48px;font-weight:400;letter-spacing:-.02em;color:var(--ink);margin:12px 0 22px}
+h3{font-size:24px;line-height:30px;font-weight:500;letter-spacing:-.01em;color:var(--ink);margin:0 0 8px}
+.hl{color:var(--accent);font-style:normal}
+.lead{font-size:20px;line-height:30px;max-width:42rem}
+.muted{color:var(--muted)}.small{font-size:14px;line-height:20px}
+.card{background:#fff;border:1px solid var(--line);border-radius:24px;padding:8px}
+.inner{background:var(--paper);border-radius:16px;padding:24px}
+.pill{display:inline-flex;align-items:center;gap:10px;white-space:nowrap;padding:14px 22px;border-radius:100px;font-size:15px;font-weight:500}
+.pill.ink{background:var(--ink);color:var(--paper)}.pill.light{background:#fff;border:1px solid var(--ink);color:var(--ink)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.band{background:var(--ink);color:var(--paper);border-radius:30px;padding:48px}
+.link{color:var(--accent-deep);font-weight:500}
+.grid{display:grid;gap:24px}
+ul{margin:0;padding-left:20px}li{margin-bottom:6px}
+</style></head><body>
+<header><div class="c hb"><img src="assets/logo-owl.jpg" alt="Colombo School of Philosophy logo"><div class="nm"><b>Colombo School of Philosophy</b><span lang="si">කොළඹ දර්ශන ගුරුකුලය</span></div>
+<nav><span>Museum</span><span id="n-syl">Syllabus</span><span>Primary texts</span><span id="n-sl">Philosophy in Sri Lanka</span><span>Courses</span></nav>
+<div class="lang"><span class="on">English</span><span lang="si" style="font-family:var(--si)">සිංහල</span></div></div></header>
+<main id="m"></main>
+<script>
+const S=new URLSearchParams(location.search).get('s');const m=document.getElementById('m');
+if(S==='syllabus'){document.getElementById('n-syl').className='on';
+m.innerHTML=`<div class="c" style="padding:56px 20px 72px">
+ <div class="small muted" style="margin-bottom:18px">Museum · Hall 1 · Socrates  →  Syllabus</div>
+ <div style="display:grid;grid-template-columns:1fr 400px;gap:48px;align-items:end">
+  <div><span class="tag">Study Socrates · Module 1, unit 4</span><h1>Socrates and the <em class="hl">examined</em> life</h1><p class="lead">Four weeks of close reading. You will read the early dialogues in full, reconstruct their arguments, and test them in discussion — not memorise conclusions.</p></div>
+  <div class="card"><div class="inner" style="padding:20px"><div class="small muted">Commitment</div><div style="font-size:24px;line-height:30px;color:var(--ink);font-weight:500">4 weeks · 3 hours a week</div><div class="small muted" style="margin-top:10px">Prerequisite</div><div style="color:var(--ink)">Unit 1–3: the Presocratics</div><div style="margin-top:16px;display:flex;gap:8px"><span class="pill ink">Begin unit <span class="dot"></span></span><span class="pill light">Back to museum</span></div></div></div>
+ </div>
+ <div class="grid" style="grid-template-columns:1fr 1fr 1fr;margin-top:44px">
+  <div class="card"><div class="inner"><div class="small muted">1 · Learning objectives</div><h3 style="margin-top:6px">By the end you can</h3><ul class="small"><li>Reconstruct an elenchus step by step from the <i>Euthyphro</i>.</li><li>Explain Socratic ignorance and why it is not simple modesty.</li><li>Assess the claim that virtue is knowledge.</li><li>Say what the ‘Socratic problem’ is and why it matters for reading Plato.</li></ul></div></div>
+  <div class="card"><div class="inner"><div class="small muted">2 · Historical background</div><h3 style="margin-top:6px">Athens, 470–399 BCE</h3><p class="small" style="margin:0">Democratic Athens made argument a civic skill; the Sophists taught it for a fee. After defeat in the Peloponnesian War (404 BCE) and the rule of the Thirty, Socrates was tried for impiety and corrupting the young. He wrote nothing: we read him through Plato, Xenophon and Aristophanes.</p></div></div>
+  <div class="card"><div class="inner"><div class="small muted">3 · The Socratic method</div><h3 style="margin-top:6px">Elenchus, in four moves</h3><ol class="small" style="margin:0;padding-left:20px"><li>Ask for a definition: “What is piety?”</li><li>Secure agreement to further premises.</li><li>Show the premises contradict the definition.</li><li>Return to the beginning — now aware of not knowing.</li></ol></div></div>
+ </div>
+ <div class="band" style="margin-top:40px;display:grid;grid-template-columns:1.1fr 1fr;gap:48px">
+  <div><span class="tag" style="color:var(--paper);border-color:var(--paper)">Read the originals first</span><h2 style="color:var(--paper)">Important <em class="hl">dialogues</em></h2>
+   ${[['Euthyphro','What is piety? The model elenchus.'],['Apology','Socrates’ defence at his trial, 399 BCE.'],['Crito','Should he escape prison? Law, agreement and justice.'],['Meno','Can virtue be taught? Recollection and the slave-boy.'],['Phaedo','His last day: arguments for the soul’s immortality.']].map(([t,d])=>`<div style="display:flex;justify-content:space-between;gap:20px;border-top:1px solid var(--ink-soft);padding:12px 0"><span style="font-size:20px">${t}</span><span class="small" style="color:var(--tint);text-align:right">${d}</span></div>`).join('')}</div>
+  <div><div class="small" style="color:var(--tint)">Primary reading</div><p style="margin:6px 0 18px">Plato, <i>Five Dialogues: Euthyphro, Apology, Crito, Meno, Phaedo</i>, trans. G. M. A. Grube (Hackett) · Xenophon, <i>Memorabilia</i> · Aristophanes, <i>Clouds</i></p>
+   <div class="small" style="color:var(--tint)">Philosophical arguments to reconstruct</div><ul style="margin:6px 0 18px"><li>Euthyphro’s dilemma: is the pious loved by the gods because it is pious, or pious because loved?</li><li>No one does wrong willingly.</li><li>The unexamined life is not worth living (<i>Apology</i> 38a).</li></ul>
+   <div class="small" style="color:var(--tint)">Watch</div><p style="margin:6px 0 0">Myles Burnyeat on Plato and Socrates — <i>The Great Philosophers</i>, BBC 1987</p></div>
+ </div>
+ <div class="grid" style="grid-template-columns:1.2fr 1fr 1fr;margin-top:40px">
+  <div class="card"><div class="inner"><div class="small muted">Discussion questions</div><ul style="margin-top:8px"><li>Does knowing what is good guarantee that you will do it?</li><li>Is the elenchus constructive, or only destructive?</li><li>Was Socrates right not to escape from prison?</li></ul></div></div>
+  <div class="card"><div class="inner"><div class="small muted">Related philosophers</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:10px">${['Plato','Aristotle','Xenophon','the Sophists','Kierkegaard','Nietzsche'].map(n=>`<span class="tag" style="text-transform:none;letter-spacing:0;font-size:14px">${n}</span>`).join('')}</div></div></div>
+  <div class="card"><div class="inner"><div class="small muted">Further reading</div><p class="small" style="margin:8px 0 0">C. C. W. Taylor, <i>Socrates: A Very Short Introduction</i> · Gregory Vlastos, <i>Socrates: Ironist and Moral Philosopher</i></p><p style="margin:12px 0 0"><span class="link">Open the reading list</span> <span class="dot"></span></p></div></div>
+ </div></div>`}
+else{document.getElementById('n-sl').className='on';
+const books=[['b-realness.jpg','The Realness of the Artistic Object','Vangeesa Sumanasekara','Launched 25 August 2026'],['b-papers.jpg','Philosophical Papers','ed. Ranga Manupriya','Rs. 1,650'],['b-being.jpg','Being and Thought','Vangeesa Sumanasekara','Rs. 950'],['b-universality.jpg','Politics of Universality','Ranga Manupriya, Waranga de Silva, Vangeesa Sumanasekara','Rs. 950'],['b-nalinism.jpg','An Introduction to an Alternative Nalinism','Vangeesa Sumanasekara','Rs. 500'],['after-finitude-si.jpg','After Finitude (Sinhala)','Quentin Meillassoux','CSP publication']];
+m.innerHTML=`<div class="c" style="padding:56px 20px 72px">
+ <div style="display:grid;grid-template-columns:1.1fr 1fr;gap:48px;align-items:end">
+  <div><span class="tag">Philosophy in Sri Lanka</span><h1>What does it mean to live <em class="hl">philosophically</em>?</h1><p class="lead">The Colombo School of Philosophy makes philosophical thinking accessible to anyone in Sri Lanka — through courses, talks, publications and discussion, in English and Sinhala. This gallery shows our own work.</p></div>
+  <div class="card"><div class="inner" style="display:grid;grid-template-columns:1fr 1fr;gap:16px"><div><div class="small muted">Courses running</div><div style="font-size:24px;color:var(--ink);font-weight:500">Deconstruction</div><div class="small muted">6 months</div></div><div><div class="small muted">&nbsp;</div><div style="font-size:24px;color:var(--ink);font-weight:500">Postmodernism</div><div class="small muted">6 months</div></div><div style="grid-column:1/-1;display:flex;gap:8px"><span class="pill ink">See courses <span class="dot"></span></span><span class="pill light">Watch on Eidos by CSP</span></div></div></div>
+ </div>
+ <h2 style="margin-top:56px">Our <em class="hl">publications</em></h2>
+ <div class="grid" style="grid-template-columns:repeat(6,1fr);gap:18px">${books.map(([f,t,a,p])=>`<div class="card"><img src="assets/${f}" style="width:100%;aspect-ratio:5/7;object-fit:cover;border-radius:16px;display:block" alt=""><div style="padding:12px 8px 8px"><div style="font-size:16px;line-height:21px;font-weight:500;color:var(--ink)">${t}</div><div class="small muted" style="margin-top:4px">${a}</div><div class="small" style="color:var(--accent-deep);margin-top:6px">${p}</div></div></div>`).join('')}</div>
+ <div class="band" style="margin-top:48px;display:grid;grid-template-columns:1fr 1fr 1fr;gap:32px">
+  <div style="grid-column:1/-1"><span class="tag" style="color:var(--paper);border-color:var(--paper)">Recent activities</span></div>
+  ${[['25 August 2026','Book launch',`<span lang="si" style="font-family:var(--si)">කලාත්මක වස්තුවේ සැබෑ බව</span>`],['10 October 2025','Opening ceremony','Remarks from the ceremony'],['21 September 2025','Press','Interview in the Sunday Observer']].map(([d,t,x])=>`<div style="border-top:1px solid var(--ink-soft);padding-top:16px"><div class="small" style="color:var(--tint)">${d}</div><div style="font-size:24px;line-height:30px;margin:4px 0">${t}</div><div style="color:var(--tint)">${x}</div></div>`).join('')}
+ </div>
+ <div class="grid" style="grid-template-columns:1fr 1fr;margin-top:40px">
+  <div class="card"><div class="inner"><div class="small muted">Sri Lankan intellectual history</div><h3 style="margin-top:6px">A gallery to be curated with CSP</h3><p class="small" style="margin:0">Sri Lankan philosophical debates, earlier thinkers and contemporary voices will be added from CSP's own research and teaching. Nothing here lists a person as CSP-affiliated unless the school confirms it.</p></div></div>
+  <div class="card"><div class="inner"><div class="small muted">Visit the school</div><h3 style="margin-top:6px">csp.lk</h3><p class="small" style="margin:0 0 12px">Courses, books, features, the blog and the Eidos by CSP channel live on the school's official website.</p><span class="link">Go to csp.lk</span> <span class="dot"></span></div></div>
+ </div></div>`}
+document.fonts.ready.then(()=>Promise.all([...document.images].map(i=>i.complete?1:new Promise(r=>i.onload=i.onerror=r)))).then(()=>document.body.dataset.ready='1');
+</script></body></html>

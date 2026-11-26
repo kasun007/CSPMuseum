@@ -8,6 +8,9 @@ a first-person 3D museum, a 3D timeline and a structured syllabus, all linked.
 - docs/design.md — how it looks and behaves (screens, tokens, 3D direction)
 - docs/build-guide.md — phases and acceptance lists
 - docs/progress.md — what is done; update it at the end of every session
+- design/museum-concept/scene.html — the approved 3D museum design as working three.js
+  code (portico, halls, frames, busts, display cases, tour plan); port it, don't redesign it
+- design/atlas-prototype/ — earlier prototype of the timeline, network and syllabus
 
 ## Commands
 - pnpm dev — run locally (http://localhost:3000)

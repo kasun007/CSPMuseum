@@ -133,6 +133,9 @@ a first-person 3D museum, a 3D timeline and a structured syllabus, all linked.
 - docs/design.md — how it looks and behaves (screens, tokens, 3D direction)
 - docs/build-guide.md — phases and acceptance lists
 - docs/progress.md — what is done; update it at the end of every session
+- design/museum-concept/scene.html — the approved 3D museum design as working three.js
+  code (portico, halls, frames, busts, display cases, tour plan); port it, don't redesign it
+- design/atlas-prototype/ — earlier prototype of the timeline, network and syllabus
 
 ## Commands
 - pnpm dev — run locally (http://localhost:3000)
@@ -378,6 +381,8 @@ Result: the entrance and Halls 1–7 can be walked in first person, with portrai
 ```text
 Read CLAUDE.md, docs/design.md (Screens 1–2, 3D art direction, Interaction and motion),
 docs/requirements.md (Virtual museum) and build-guide Phase 5.
+Port the entrance and hall from design/museum-concept/scene.html (s=entrance, s=hall):
+keep its geometry, materials, colours, light values and camera positions.
 
 1. Home /[locale] = museum entrance scene: marble portico (fluted columns, stepped
    base, entablature with gold inscription "COLOMBO SCHOOL OF PHILOSOPHY", owl logo
@@ -429,6 +434,8 @@ Result: selecting a portrait opens its exhibit; books can be explored and read; 
 ```text
 Read CLAUDE.md, docs/design.md (Screens 3, 5, 6), docs/requirements.md (Exhibit panel,
 Primary text exhibition, Guided tours) and build-guide Phase 6.
+Port the exhibit panel, display cases and museum plan from design/museum-concept/scene.html
+(s=exhibit, s=books, s=tours).
 
 1. ExhibitPanel (src/components/museum): opens over the blurred hall when a portrait is
    selected; card-in-card, left portrait on navy with credit/licence line, right paper

@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:"Work Sans";src:url(assets/worksans.woff2) format("woff2");font-weight:100 900}
+@font-face{font-family:"Noto Sans Sinhala";src:url(assets/notosinhala.woff2) format("woff2");font-weight:100 900}
+:root{--ink:#14263a;--ink-soft:#22384f;--text:#2b3138;--muted:#5d6570;--paper:#f6f5f1;--surface:#fff;--line:#e3e1db;--accent:#a8834a;--accent-deep:#7d5f2c;--tint:#efe8da;
+--sans:"Work Sans","Noto Sans Sinhala",system-ui,sans-serif;--si:"Noto Sans Sinhala","Work Sans",sans-serif}
+*{box-sizing:border-box}
+html,body{margin:0;width:1600px;height:1000px;overflow:hidden;background:#070a10;font-family:var(--sans);color:var(--paper)}
+#bg{position:absolute;inset:0}
+canvas{position:absolute;inset:0;display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.top{position:absolute;left:48px;right:48px;top:32px;display:flex;align-items:center;gap:16px}
+.logo{width:52px;height:52px;border-radius:4px;display:block}
+.names b{display:block;font-weight:600;font-size:17px;letter-spacing:-.01em}
+.names span{display:block;font-family:var(--si);font-size:14px;color:var(--tint);opacity:.9}
+.lang{margin-left:auto;display:flex;gap:4px;padding:4px;border-radius:100px;border:1px solid rgba(239,232,218,.25);background:rgba(20,38,58,.5)}
+.lang span{padding:8px 16px;border-radius:100px;font-size:14px;font-weight:500;color:var(--tint)}
+.lang span.on{background:var(--paper);color:var(--ink)}
+.lang .si{font-family:var(--si)}
+.tag{display:inline-block;font-size:11px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;padding:6px 14px;border:1px solid currentColor;border-radius:100px}
+.pill{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:100px;font-size:15px;font-weight:500}
+.pill.ink{background:var(--ink);color:var(--paper)}
+.pill.paper{background:var(--paper);color:var(--ink)}
+.pill.ghost{border:1px solid rgba(239,232,218,.45);color:var(--paper)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--accent);display:inline-block}
+.hl{color:var(--accent);font-style:normal}
+.card{background:var(--surface);color:var(--text);border-radius:24px;padding:8px;border:1px solid var(--line)}
+.inner{background:var(--paper);border-radius:16px;padding:24px}
+.small{font-size:14px;line-height:20px}
+.muted{color:var(--muted)}
+h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
+</style></head><body>
+<div id="bg"></div>
+<div class="ov" id="ov"></div>
+<script src="assets/three.min.js"></script>
+<script src="assets/Reflector.js"></script>
+<script>
+const S=new URLSearchParams(location.search).get('s')||'entrance';
+const T=THREE;
+const W=1600,H=1000;
+const renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});
+renderer.setPixelRatio(1);renderer.setSize(W,H);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+document.body.insertBefore(renderer.domElement,document.getElementById('ov'));
+const scene=new T.Scene();
+const cam=new T.PerspectiveCamera(50,W/H,.1,500);
+
+/* ---------- textures ---------- */
+function noiseCanvas(w,h,base,veins,tile){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,w,h);
+  for(let i=0;i<w*h/30;i++){const v=Math.random();g.fillStyle=`rgba(${v>.5?255:90},${v>.5?250:85},${v>.5?240:80},${Math.random()*.05})`;g.fillRect(Math.random()*w,Math.random()*h,2+Math.random()*5,2+Math.random()*5)}
+  for(let k=0;k<veins;k++){g.strokeStyle=`rgba(110,104,96,${.08+Math.random()*.18})`;g.lineWidth=.6+Math.random()*1.6;g.beginPath();let x=Math.random()*w,y=-10;g.moveTo(x,y);while(y<h+10){x+=(Math.random()-.5)*26;y+=6+Math.random()*14;g.lineTo(x,y)}g.stroke()}
+  if(tile){g.strokeStyle='rgba(40,38,34,.35)';g.lineWidth=2;for(let i=0;i<=w;i+=w/tile){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}}
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+const marbleTex=noiseCanvas(512,512,'#ece8df',9);
+const MARBLE=new T.MeshStandardMaterial({map:marbleTex,roughness:.35,metalness:0});
+const GOLD=new T.MeshStandardMaterial({color:0xa8834a,roughness:.3,metalness:.95,emissive:0x2a1d08,emissiveIntensity:.6});
+const NAVY=new T.MeshStandardMaterial({color:0x14263a,roughness:.85,metalness:.05});
+function floor(size,rep,tint){const tex=noiseCanvas(1024,1024,tint||'#d9d4ca',14,4);tex.repeat.set(rep,rep);
+  const g=new T.PlaneGeometry(size,size);
+  const refl=new T.Reflector(g,{clipBias:.003,textureWidth:W,textureHeight:H,color:0x8a8a8a});refl.rotation.x=-Math.PI/2;scene.add(refl);
+  const top=new T.Mesh(g,new T.MeshStandardMaterial({map:tex,roughness:.3,metalness:0,transparent:true,opacity:.82}));top.rotation.x=-Math.PI/2;top.position.y=.01;top.receiveShadow=true;scene.add(top);return top}
+function textTex(lines,w,h,opt={}){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');g.fillStyle=opt.bg||'rgba(0,0,0,0)';g.fillRect(0,0,w,h);
+  lines.forEach(l=>{g.font=`${l.w||500} ${l.s}px "Work Sans"`;g.fillStyle=l.c||'#fff';g.textAlign=l.a||'center';if(l.ls)g.letterSpacing=l.ls;g.fillText(l.t,l.x??w/2,l.y)});
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+
+/* ---------- stylised bust as a painting (grayscale, per CSP imagery rule) ---------- */
+function bustSVG(period){
+  const beard=(period==='a'||period==='m')?`<path d="M74 116 Q100 152 126 116 Q122 140 100 146 Q78 140 74 116Z" fill="url(#m)"/>`:'';
+  const wig=period==='e'?`<path d="M62 70 Q60 118 74 132 L78 96 Z M138 70 Q140 118 126 132 L122 96Z" fill="url(#m)"/>`:'';
+  const chest=(period==='a'||period==='m')?`<path d="M58 190 Q92 160 140 150 M72 196 Q104 170 150 166 M90 200 Q118 182 154 182" stroke="#6f6a62" stroke-opacity=".45" fill="none" stroke-width="1.4"/>`:`<path d="M86 150 L100 186 L114 150" stroke="#6f6a62" stroke-opacity=".5" fill="none" stroke-width="1.6"/>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 240" width="400" height="480"><defs><linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f2ee"/><stop offset="1" stop-color="#8f8c86"/></linearGradient><radialGradient id="h" cx="30%" cy="20%" r="80%"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient></defs>
+  <rect x="64" y="204" width="72" height="30" fill="url(#m)"/><rect x="56" y="196" width="88" height="10" fill="url(#m)"/>
+  <path d="M38 198 C40 160 64 146 100 144 C136 146 160 160 162 198 Z" fill="url(#m)"/>${chest}
+  <path d="M86 112 L88 150 L112 150 L114 112 Z" fill="url(#m)"/>${wig}
+  <ellipse cx="100" cy="86" rx="30" ry="38" fill="url(#m)"/><path d="M70 76 Q72 46 100 46 Q128 46 130 76 Q122 60 100 58 Q78 60 70 76Z" fill="#cfccc6"/>${beard}
+  <ellipse cx="89" cy="88" rx="7" ry="4" fill="#3a3732" opacity=".3"/><ellipse cx="111" cy="88" rx="7" ry="4" fill="#3a3732" opacity=".3"/><path d="M100 88 L95 106 Q100 108 104 106" stroke="#3a3732" stroke-opacity=".35" fill="none"/>
+  <rect width="200" height="240" fill="url(#h)"/></svg>`}
+const imgCache={};
+function loadImg(src){return imgCache[src]||(imgCache[src]=new Promise(ok=>{const i=new Image();i.onload=()=>ok(i);i.src=src}))}
+async function paintingTex(period,w=600,h=760){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');
+  const gr=g.createRadialGradient(w*.4,h*.3,20,w*.5,h*.5,w*.9);gr.addColorStop(0,'#3b3a38');gr.addColorStop(1,'#0c0c0d');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  const img=await loadImg('data:image/svg+xml;charset=utf-8,'+encodeURIComponent(bustSVG(period)));g.drawImage(img,w*.12,h*.12,w*.76,w*.76*1.2);
+  for(let i=0;i<9000;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.025})`;g.fillRect(Math.random()*w,Math.random()*h,1,1)}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+
+/* ---------- framed portrait with label and spotlight ---------- */
+async function portrait(name,dates,period,pos,rotY,scale=1,lit=true){
+  const g=new T.Group();g.position.copy(pos);g.rotation.y=rotY;g.scale.setScalar(scale);
+  const fw=2.4,fh=3.0;
+  const frame=new T.Mesh(new T.BoxGeometry(fw+.36,fh+.36,.16),GOLD);frame.castShadow=true;g.add(frame);
+  const inner=new T.Mesh(new T.BoxGeometry(fw+.12,fh+.12,.18),new T.MeshStandardMaterial({color:0x1a1814,roughness:.6}));g.add(inner);
+  const pic=new T.Mesh(new T.PlaneGeometry(fw,fh),new T.MeshStandardMaterial({map:await paintingTex(period),roughness:.55}));pic.position.z=.1;g.add(pic);
+  const plate=new T.Mesh(new T.PlaneGeometry(1.5,.42),new T.MeshStandardMaterial({map:textTex([{t:name,s:46,y:58,c:'#14263a',w:600},{t:dates,s:28,y:104,c:'#5d6570'}],600,168,{bg:'#f6f5f1'}),roughness:.5}));
+  plate.position.set(0,-fh/2-.62,.02);g.add(plate);
+  if(lit){const sp=new T.SpotLight(0xffe3b8,26,10,.42,.55,1.6);sp.position.set(0,fh/2+2.6,2.4);sp.target=pic;sp.castShadow=false;g.add(sp)}
+  scene.add(g);return g}
+/* marble bust on pedestal (3D) */
+function bust3D(pos,s=1){const g=new T.Group();g.position.copy(pos);g.scale.setScalar(s);
+  const prof=[[0,0],[.5,0],[.55,.05],[.44,.12],[.6,.28],[.8,.48],[.76,.62],[.52,.72],[.26,.8],[0,.82]].map(([x,y])=>new T.Vector2(x,y));
+  const add=(geo,y,sx=1,sy=1,sz=1,z=0)=>{const m=new T.Mesh(geo,MARBLE);m.position.set(0,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m)};
+  add(new T.BoxGeometry(1.1,2.6,1.1),1.3);add(new T.BoxGeometry(1.3,.16,1.3),2.68);
+  add(new T.LatheGeometry(prof,32),2.76,1.2,1,.62);add(new T.CylinderGeometry(.14,.17,.34,16),3.68);add(new T.SphereGeometry(.31,32,24),4.06,.92,1.12,1,.02);add(new T.SphereGeometry(.2,20,14),3.8,1,1.1,.8,.12);
+  scene.add(g);return g}
+
+/* ---------- overlay helpers ---------- */
+const ov=document.getElementById('ov');
+const topbar=(dark=true)=>`<div class="top"><img class="logo" src="assets/logo-owl.jpg" alt="Colombo School of Philosophy logo"><div class="names" style="color:${dark?'#f6f5f1':'#14263a'}"><b>Colombo School of Philosophy</b><span lang="si" style="color:${dark?'#efe8da':'#5d6570'}">කොළඹ දර්ශන ගුරුකුලය</span></div><div class="lang"><span class="on">English</span><span class="si" lang="si">සිංහල</span></div></div>`;
+
+/* ================= SCENES ================= */
+async function entrance(){
+  document.getElementById('bg').style.background='radial-gradient(70% 60% at 50% 22%,#22384f 0%,#14263a 35%,#070a10 80%)';
+  scene.fog=new T.Fog(0x0b1320,40,120);
+  floor(260,26,'#6f6b66');
+  const z=-26,CW=42;
+  // steps
+  for(let i=0;i<5;i++){const s=new T.Mesh(new T.BoxGeometry(CW+8-i*1.2,.5,10-i*1.4),MARBLE);s.position.set(0,.25+i*.5,z+5-i*.7);s.receiveShadow=true;s.castShadow=true;scene.add(s)}
+  const baseY=2.5;
+  // back wall + doorway
+  const wall=new T.Mesh(new T.BoxGeometry(CW-2,15,1),NAVY);wall.position.set(0,baseY+7.5,z-3.4);scene.add(wall);
+  const door=new T.Mesh(new T.PlaneGeometry(6,10.5),new T.MeshBasicMaterial({color:0xffd9a0}));door.position.set(0,baseY+5.25,z-2.85);scene.add(door);
+  const doorGlow=new T.PointLight(0xffc886,14,26,1.8);doorGlow.position.set(0,baseY+5,z-.5);scene.add(doorGlow);
+  const dframe=new T.Mesh(new T.BoxGeometry(7.2,11.6,.6),GOLD);dframe.position.set(0,baseY+5.4,z-3.0);scene.add(dframe);
+  // columns (fluted look via many segments + vertex wobble)
+  const n=10;
+  for(let i=0;i<n;i++){const x=-CW/2+2.4+i*(CW-4.8)/(n-1);if(Math.abs(x)<2)continue;
+    const geo=new T.CylinderGeometry(.82,.95,13,40,1);const p=geo.attributes.position;for(let k=0;k<p.count;k++){const a=Math.atan2(p.getZ(k),p.getX(k));const r=1-.035*Math.max(0,Math.cos(a*20));p.setX(k,p.getX(k)*r);p.setZ(k,p.getZ(k)*r)}geo.computeVertexNormals();
+    const c=new T.Mesh(geo,MARBLE);c.position.set(x,baseY+6.5,z);c.castShadow=true;c.receiveShadow=true;scene.add(c);
+    const cap=new T.Mesh(new T.BoxGeometry(2.3,.6,2.3),MARBLE);cap.position.set(x,baseY+13.3,z);scene.add(cap);
+    const bse=new T.Mesh(new T.BoxGeometry(2.2,.5,2.2),MARBLE);bse.position.set(x,baseY+.25,z);scene.add(bse);
+    const up=new T.SpotLight(0xffe1b5,7,22,.3,.7,1.6);up.position.set(x,.4,z+3.2);up.target.position.set(x,baseY+12,z);scene.add(up);scene.add(up.target)}
+  // entablature with inscription
+  const ent=new T.Mesh(new T.BoxGeometry(CW+.6,2.8,3.4),MARBLE);ent.position.set(0,baseY+15,z);ent.castShadow=true;scene.add(ent);
+  const ins=new T.Mesh(new T.PlaneGeometry(30,1.5),new T.MeshStandardMaterial({map:textTex([{t:'COLOMBO SCHOOL OF PHILOSOPHY',s:118,y:150,c:'#a8834a',w:500,ls:'22px'}],3000,220),transparent:true,metalness:.9,roughness:.3,emissive:0x5a4318,emissiveMap:textTex([{t:'COLOMBO SCHOOL OF PHILOSOPHY',s:118,y:150,c:'#ffffff',w:500,ls:'22px'}],3000,220),emissiveIntensity:.9}));
+  ins.position.set(0,baseY+15,z+1.72);scene.add(ins);
+  const band=new T.Mesh(new T.BoxGeometry(CW+.8,.16,3.5),GOLD);band.position.set(0,baseY+16.45,z);scene.add(band);
+  // pediment
+  const sh=new T.Shape();sh.moveTo(-CW/2-.6,0);sh.lineTo(CW/2+.6,0);sh.lineTo(0,5.2);sh.lineTo(-CW/2-.6,0);
+  const ped=new T.Mesh(new T.ExtrudeGeometry(sh,{depth:3.2,bevelEnabled:false}),MARBLE);ped.position.set(0,baseY+16.55,z-1.6);ped.castShadow=true;scene.add(ped);
+  const sh2=new T.Shape();sh2.moveTo(-CW/2+1.4,0);sh2.lineTo(CW/2-1.4,0);sh2.lineTo(0,4.1);sh2.lineTo(-CW/2+1.4,0);
+  const tym=new T.Mesh(new T.ShapeGeometry(sh2),NAVY);tym.position.set(0,baseY+16.85,z+1.62);scene.add(tym);
+  // owl medallion in pediment
+  const oc=document.createElement('canvas');oc.width=oc.height=512;oc.getContext('2d').drawImage(await loadImg('assets/logo-owl.jpg'),0,0,512,512);const owlTex=new T.CanvasTexture(oc);owlTex.encoding=T.sRGBEncoding;
+  const owl=new T.Mesh(new T.CircleGeometry(1.35,48),new T.MeshStandardMaterial({map:owlTex,roughness:.5}));owl.position.set(0,baseY+18.45,z+1.66);scene.add(owl);
+  const ring=new T.Mesh(new T.TorusGeometry(1.42,.1,12,64),GOLD);ring.position.copy(owl.position);scene.add(ring);
+  // lighting
+  scene.add(new T.HemisphereLight(0x5d7aa0,0x0a0d12,.18));
+  const moon=new T.DirectionalLight(0xb9c9ff,.45);moon.position.set(-30,40,30);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);Object.assign(moon.shadow.camera,{left:-40,right:40,top:40,bottom:-10,far:120});scene.add(moon);
+  const key=new T.SpotLight(0xfff0d8,9,90,.42,.6,1.4);key.position.set(0,3,30);key.target.position.set(0,baseY+12,z);scene.add(key);scene.add(key.target);
+  // lamp posts
+  [-28,28].forEach(x=>{const p=new T.Mesh(new T.CylinderGeometry(.12,.18,6,12),GOLD);p.position.set(x,3,z+18);scene.add(p);const l=new T.Mesh(new T.SphereGeometry(.45,16,12),new T.MeshBasicMaterial({color:0xffe0a8}));l.position.set(x,6.2,z+18);scene.add(l);const pl=new T.PointLight(0xffd090,10,18,1.8);pl.position.copy(l.position);scene.add(pl)});
+  cam.position.set(0,3.6,36);cam.lookAt(0,9,z);cam.fov=48;cam.updateProjectionMatrix();
+  ov.innerHTML=`<div style="position:absolute;left:0;right:0;bottom:0;height:430px;background:linear-gradient(transparent,rgba(7,10,16,.82) 55%,#070a10)"></div>`+topbar()+`<div style="position:absolute;left:0;right:0;bottom:60px;text-align:center">
+   <span class="tag" style="color:#efe8da">Colombo School of Philosophy</span>
+   <h1 style="font-size:68px;line-height:74px;font-weight:500;margin:18px 0 10px;text-shadow:0 2px 30px #070a10">The virtual museum of <em class="hl">philosophy</em></h1>
+   <p style="font-size:20px;line-height:30px;margin:0 auto 26px;color:#efe8da;max-width:720px;text-shadow:0 2px 16px #070a10">“An exploration of human thought, existence, knowledge and reality.”</p>
+   <span class="pill paper" style="font-size:16px;padding:18px 34px">Enter the museum <span class="dot"></span></span>
+   <span class="pill ghost" style="margin-left:10px">Take a guided tour</span>
+   <span class="pill ghost" style="margin-left:10px">Lightweight mode</span></div>`;
+}
+
+async function gallery(opts={}){
+  document.getElementById('bg').style.background='#05070b';
+  scene.fog=new T.FogExp2(0x070a10,.022);
+  floor(80,10,'#d6d1c6');
+  const L=44,HW=7.5,HH=8;
+  const wallM=new T.MeshStandardMaterial({color:0x182c42,roughness:.9});
+  [-1,1].forEach(sx=>{const w=new T.Mesh(new T.BoxGeometry(.5,HH,L),wallM);w.position.set(sx*HW,HH/2,-L/2+6);w.receiveShadow=true;scene.add(w);
+    const dado=new T.Mesh(new T.BoxGeometry(.6,1.1,L),MARBLE);dado.position.set(sx*(HW-.05),.55,-L/2+6);scene.add(dado);
+    const rail=new T.Mesh(new T.BoxGeometry(.62,.08,L),GOLD);rail.position.set(sx*(HW-.06),1.14,-L/2+6);scene.add(rail);
+    const cor=new T.Mesh(new T.BoxGeometry(.9,.5,L),MARBLE);cor.position.set(sx*(HW-.2),HH-.25,-L/2+6);scene.add(cor)});
+  // ceiling with skylight strip
+  const ceil=new T.Mesh(new T.BoxGeometry(HW*2,.4,L),new T.MeshStandardMaterial({color:0x0e1724,roughness:.9}));ceil.position.set(0,HH+.2,-L/2+6);scene.add(ceil);
+  const sky=new T.Mesh(new T.PlaneGeometry(3,L-4),new T.MeshBasicMaterial({color:0x4b5a70}));sky.rotation.x=Math.PI/2;sky.position.set(0,HH-.01,-L/2+6);scene.add(sky);
+  for(let i=0;i<9;i++){const b=new T.Mesh(new T.BoxGeometry(HW*2,.5,.4),MARBLE);b.position.set(0,HH-.1,6-i*5);scene.add(b)}
+  // end wall with doorway to hall 2
+  const endZ=-L+6;
+  const ew=new T.Mesh(new T.BoxGeometry(HW*2,HH,.5),wallM);ew.position.set(0,HH/2,endZ);scene.add(ew);
+  const dw=new T.Mesh(new T.PlaneGeometry(3.6,5.6),new T.MeshBasicMaterial({color:0xe9d2a6}));dw.position.set(0,2.8,endZ+.27);scene.add(dw);
+  const dfr=new T.Mesh(new T.BoxGeometry(4.2,6,.3),GOLD);dfr.position.set(0,3,endZ+.15);scene.add(dfr);
+  const sign=new T.Mesh(new T.PlaneGeometry(4.6,.9),new T.MeshBasicMaterial({map:textTex([{t:'Hall 2 · Medieval philosophy',s:64,y:100,c:'#efe8da',w:400}],1200,160),transparent:true}));sign.position.set(0,6.6,endZ+.3);scene.add(sign);
+  // hall title on near walls
+  scene.add(new T.HemisphereLight(0x8090b0,0x0b0d12,.28));
+  const amb=new T.DirectionalLight(0xdfe7ff,.35);amb.position.set(0,20,10);amb.castShadow=true;amb.shadow.mapSize.set(2048,2048);Object.assign(amb.shadow.camera,{left:-12,right:12,top:30,bottom:-30});scene.add(amb);
+  const P=[['Thales','c. 624 – c. 546 BCE'],['Heraclitus','c. 535 – c. 475 BCE'],['Parmenides','c. 515 – after 450 BCE'],['Socrates','c. 470 – 399 BCE'],['Plato','428/427 – 348/347 BCE'],['Aristotle','384 – 322 BCE'],['Epicurus','341 – 270 BCE']];
+  const left=[P[0],P[2],P[4],P[6]],right=[P[1],P[3],P[5]];
+  for(let i=0;i<left.length;i++)await portrait(left[i][0],left[i][1],'a',new T.Vector3(-HW+.3,4.4,2-i*9.5),Math.PI/2);
+  for(let i=0;i<right.length;i++)await portrait(right[i][0],right[i][1],'a',new T.Vector3(HW-.3,4.4,-2.75-i*9.5),-Math.PI/2);
+  bust3D(new T.Vector3(0,0,-14),1.15);
+  const bs=new T.SpotLight(0xfff0d8,40,16,.35,.6,1.4);bs.position.set(0,HH-.5,-10);bs.target.position.set(0,4,-14);bs.castShadow=true;scene.add(bs);scene.add(bs.target);
+  // velvet rope stanchions
+  for(let i=0;i<5;i++){const z=1.5-i*7.5;[-4.6,4.6].forEach(x=>{const p=new T.Mesh(new T.CylinderGeometry(.06,.1,1.2,10),GOLD);p.position.set(x,.6,z);scene.add(p)})}
+  if(opts.exhibit){cam.position.set(1.2,3.4,9);cam.lookAt(-1.5,3.6,-6)}
+  else{cam.position.set(0,3.4,11);cam.lookAt(0,3.5,-10)}
+  cam.fov=58;cam.updateProjectionMatrix();
+  if(opts.exhibit)return exhibitOverlay();
+  ov.innerHTML=topbar()+`
+  <div style="position:absolute;left:48px;top:116px"><span class="tag" style="color:#efe8da">Hall 1 of 7</span><h2 style="font-size:46px;line-height:54px;margin-top:12px;text-shadow:0 2px 20px #000">Ancient <em class="hl">philosophy</em></h2><p class="small" style="color:#efe8da;margin:6px 0 0">c. 600 BCE – 300 CE · 7 portraits</p></div>
+  <div style="position:absolute;left:770px;top:470px;width:60px;height:60px;border-radius:50%;border:1.5px solid rgba(246,245,241,.7)"></div><div style="position:absolute;left:796px;top:496px;width:8px;height:8px;border-radius:50%;background:#f6f5f1"></div>
+  <div style="position:absolute;left:1158px;top:338px;background:rgba(20,38,58,.92);border:1px solid #a8834a;border-radius:16px;padding:14px 18px;width:250px"><div class="small" style="color:#efe8da">Look at a portrait</div><div style="font-size:24px;font-weight:500;margin:2px 0 4px">Socrates</div><div class="small" style="color:#efe8da">Click or press E to open the exhibit</div></div>
+  <div style="position:absolute;left:48px;bottom:40px;display:flex;gap:10px;align-items:center"><span class="pill paper">Guided tour</span><span class="pill ghost">Halls</span><span class="pill ghost">Lightweight mode</span><span class="small" style="color:#efe8da;margin-left:16px">W A S D to walk · drag to look · E to open · M for the map</span></div>
+  <div style="position:absolute;right:48px;bottom:40px;width:230px;background:rgba(20,38,58,.9);border-radius:24px;padding:16px;border:1px solid #22384f">
+    <div class="small" style="color:#efe8da;margin-bottom:8px">Museum map</div>
+    <svg width="198" height="120" viewBox="0 0 198 120">${[0,1,2,3,4,5,6].map(i=>`<rect x="${4+i*27}" y="20" width="23" height="44" rx="4" fill="${i===0?'#a8834a':'#22384f'}" stroke="#efe8da" stroke-opacity=".3"/><text x="${15.5+i*27}" y="47" font-size="11" text-anchor="middle" fill="${i===0?'#14263a':'#efe8da'}" font-family="Work Sans">${i+1}</text>`).join('')}${['Indian','Buddhist','Chinese','Islamic'].map((t,i)=>`<rect x="${4+i*48}" y="76" width="44" height="34" rx="4" fill="#22384f" stroke="#efe8da" stroke-opacity=".3"/><text x="${26+i*48}" y="97" font-size="9" text-anchor="middle" fill="#efe8da" font-family="Work Sans">${t}</text>`).join('')}<circle cx="15" cy="56" r="4" fill="#f6f5f1"/></svg></div>`;
+}
+function exhibitOverlay(){
+  ov.innerHTML=topbar()+`<div style="position:absolute;inset:0;background:rgba(7,10,16,.55);backdrop-filter:blur(6px)"></div>
+  <div class="card" style="position:absolute;left:150px;right:150px;top:118px;bottom:42px;display:grid;grid-template-columns:400px 1fr;gap:8px">
+   <div class="inner" style="background:#0e1622;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px">
+     <img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(bustSVG('a'))}" style="width:300px;height:360px;filter:grayscale(1) contrast(1.1)" alt="">
+     <div class="small" style="color:#efe8da;text-align:center;max-width:300px">Portrait frame · stand-in shown. Production: a licensed photograph of a Roman marble copy of a Greek bust of Socrates.</div></div>
+   <div class="inner" style="overflow:hidden;padding:30px 34px">
+     <div style="display:flex;align-items:center;gap:12px"><span class="tag" style="color:#5d6570">Hall 1 · Ancient philosophy</span><span class="small muted">Athens · Classical Greek philosophy</span><span class="small" style="margin-left:auto;color:#5d6570">Close ×</span></div>
+     <h2 style="font-size:52px;line-height:56px;color:#14263a;margin:14px 0 4px">Socrates</h2>
+     <div style="font-size:18px;color:#5d6570">c. 470 – 399 BCE · Socratic method · ethics and the examined life</div>
+     <div style="display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:22px;font-size:15px;line-height:23px">
+      <div><div style="font-weight:500;color:#14263a;margin-bottom:4px">Biography</div><div>Socrates wrote nothing. We know him through Plato's dialogues, Xenophon and Aristophanes' <i>Clouds</i>. In 399 BCE Athens tried him for impiety and corrupting the young, and he was executed.</div>
+       <div style="font-weight:500;color:#14263a;margin:16px 0 4px">Major ideas</div><div>The elenchus: questioning that exposes contradictions in what we think we know. Virtue as knowledge. The care of the soul.</div>
+       <div style="font-weight:500;color:#14263a;margin:16px 0 4px">Famous arguments and concepts</div><div>Socratic ignorance · no one does wrong willingly · “the unexamined life is not worth living” (Plato, <i>Apology</i> 38a)</div></div>
+      <div><div style="font-weight:500;color:#14263a;margin-bottom:4px">Primary texts to read</div><div>Plato: <i>Euthyphro</i>, <i>Apology</i>, <i>Crito</i>, <i>Phaedo</i> · Xenophon: <i>Memorabilia</i></div>
+       <div style="font-weight:500;color:#14263a;margin:16px 0 4px">Historical influence</div><div>Plato → Aristotle; the Cynics and Stoics; the dialogue form; Kierkegaard's indirect communication.</div>
+       <div style="font-weight:500;color:#14263a;margin:16px 0 4px">Criticisms</div><div>The ‘Socratic problem’: which views are his, which Plato's? Aristotle objected that he ignored weakness of will. Nietzsche saw him as the start of an over-valuation of reason.</div>
+       <div style="font-weight:500;color:#14263a;margin:16px 0 6px">Watch</div><div style="display:flex;gap:10px;align-items:center"><span style="width:64px;height:40px;border-radius:8px;background:#14263a;display:grid;place-items:center"><span style="width:20px;height:20px;border-radius:50%;background:#a8834a"></span></span><span>Myles Burnyeat on Plato and Socrates<br><span class="small muted">The Great Philosophers, BBC 1987</span></span></div></div>
+     </div>
+     <div style="position:absolute;right:182px;bottom:76px;display:flex;gap:10px"><span class="pill paper" style="border:1px solid #14263a;color:#14263a">Follow connections</span><span class="pill paper" style="border:1px solid #14263a;color:#14263a">Read the texts</span><span class="pill ink">Explore this philosopher <span class="dot"></span></span></div>
+   </div></div>`;
+}
+
+async function books(){
+  document.getElementById('bg').style.background='#05070b';
+  scene.fog=new T.FogExp2(0x070a10,.03);
+  floor(80,12,'#cfcac0');
+  const wall=new T.Mesh(new T.BoxGeometry(60,12,.5),new T.MeshStandardMaterial({color:0x182c42,roughness:.9}));wall.position.set(0,6,-16);scene.add(wall);
+  scene.add(new T.HemisphereLight(0x8090b0,0x0b0d12,.22));
+  const B=[['The Republic','Plato','c. 375 BCE','#6b2b2b'],['Critique of Pure Reason','Immanuel Kant','1781','#14263a'],['Meditations on First Philosophy','René Descartes','1641','#2d3c55'],['Metaphysics','Aristotle','4th c. BCE','#3e4b2e'],['Phenomenology of Spirit','G. W. F. Hegel','1807','#4a3524'],['Capital, Volume I','Karl Marx','1867','#6e2121'],['Thus Spoke Zarathustra','Friedrich Nietzsche','1883–85','#2b4a4a'],['Being and Time','Martin Heidegger','1927','#3a3a3a'],['After Finitude (Sinhala ed.)','Quentin Meillassoux','2006','img']];
+  const coverTex=async(b)=>{const c=document.createElement('canvas');c.width=500;c.height=700;const g=c.getContext('2d');
+    if(b[3]==='img'){g.drawImage(await loadImg('assets/after-finitude-si.jpg'),0,0,500,700)}
+    else{g.fillStyle=b[3];g.fillRect(0,0,500,700);for(let i=0;i<6000;i++){g.fillStyle=`rgba(255,255,255,${Math.random()*.04})`;g.fillRect(Math.random()*500,Math.random()*700,2,2)}
+     g.strokeStyle='#a8834a';g.lineWidth=3;g.strokeRect(30,30,440,640);g.fillStyle='#d8bd86';g.textAlign='center';g.font='500 28px "Work Sans"';g.fillText(b[1].toUpperCase(),250,110);
+     g.font='500 46px "Work Sans"';const words=b[0].split(' ');let line='',y=300;const lines=[];words.forEach(w=>{if((line+' '+w).trim().length>14){lines.push(line.trim());line=w}else line+=' '+w});lines.push(line.trim());lines.forEach((l,i)=>g.fillText(l,250,300+i*56));
+     g.font='400 26px "Work Sans"';g.fillText(b[2],250,600)}
+    const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t};
+  const glass=new T.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.12,roughness:.05,metalness:0,transmission:.0,clearcoat:1});
+  const pos=[[-9,-2],[-4.5,-4],[0,-6],[4.5,-4],[9,-2],[-11,-9],[-5.5,-10.5],[5.5,-10.5],[11,-9]];
+  for(let i=0;i<B.length;i++){const [x,z]=pos[i];const sel=i===1;
+    const ped=new T.Mesh(new T.BoxGeometry(2.4,3.2,2.4),MARBLE);ped.position.set(x,1.6,z);ped.castShadow=true;ped.receiveShadow=true;scene.add(ped);
+    const trim=new T.Mesh(new T.BoxGeometry(2.5,.08,2.5),GOLD);trim.position.set(x,3.22,z);scene.add(trim);
+    const cv=await coverTex(B[i]);
+    const book=new T.Group();const mats=[new T.MeshStandardMaterial({color:0xe9e2d0}),new T.MeshStandardMaterial({color:0xe9e2d0}),new T.MeshStandardMaterial({color:0xe9e2d0}),new T.MeshStandardMaterial({color:0xe9e2d0}),new T.MeshStandardMaterial({map:cv,roughness:.6}),new T.MeshStandardMaterial({color:0x222})];
+    const bm=new T.Mesh(new T.BoxGeometry(1.25,1.75,.22),mats);bm.castShadow=true;book.add(bm);const stand=new T.Mesh(new T.BoxGeometry(.9,.08,.8),GOLD);stand.position.set(0,-.9,.1);book.add(stand);
+    book.position.set(x,4.25,z);book.rotation.set(-.18,-x*.03,0);scene.add(book);
+    const vit=new T.Mesh(new T.BoxGeometry(2.2,2.4,2.2),glass);vit.position.set(x,4.45,z);scene.add(vit);
+    const ve=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2.2,2.4,2.2)),new T.LineBasicMaterial({color:0xa8834a,transparent:true,opacity:.7}));ve.position.copy(vit.position);scene.add(ve);
+    const sp=new T.SpotLight(sel?0xffe2b0:0xffe8c8,sel?16:7,14,.3,.6,1.6);sp.position.set(x,11,z+2);sp.target=book;sp.castShadow=true;scene.add(sp)}
+  cam.position.set(-1,6.4,9);cam.lookAt(2.5,3.4,-6);cam.fov=55;cam.updateProjectionMatrix();
+  ov.innerHTML=topbar()+`<div style="position:absolute;left:48px;top:118px"><span class="tag" style="color:#efe8da">The primary text exhibition</span><h2 style="font-size:46px;line-height:54px;margin-top:12px;text-shadow:0 2px 20px #000">Read the <em class="hl">originals</em></h2></div>
+  <div class="card" style="position:absolute;right:48px;top:118px;width:520px;bottom:40px"><div class="inner" style="height:100%;padding:28px 30px;font-size:15px;line-height:22px">
+   <div class="small muted">Immanuel Kant · first edition 1781, second edition 1787</div>
+   <h3 style="font-size:34px;line-height:40px;color:#14263a;margin:6px 0 14px">Critique of Pure Reason</h3>
+   <div style="font-weight:500;color:#14263a">Historical background</div><p style="margin:2px 0 12px">Written after Kant's ‘silent decade’ in Königsberg, in answer to the stalemate between rationalists and Hume's empiricism.</p>
+   <div style="font-weight:500;color:#14263a">Main arguments</div><p style="margin:2px 0 12px">Space and time are forms of our intuition; the categories structure all experience. We can know appearances a priori, but not things in themselves. Reason that goes beyond experience falls into antinomies.</p>
+   <div style="font-weight:500;color:#14263a">Why it matters</div><p style="margin:2px 0 12px">It redrew the limits of metaphysics and set the agenda for German Idealism, phenomenology and much analytic philosophy.</p>
+   <div style="font-weight:500;color:#14263a">Related philosophers</div><p style="margin:2px 0 12px">Hume · Leibniz · Fichte · Hegel · Schopenhauer · Husserl</p>
+   <div style="font-weight:500;color:#14263a">Introductory materials</div><p style="margin:2px 0 14px">Roger Scruton, <i>Kant: A Very Short Introduction</i> · Sebastian Gardner, <i>Kant and the Critique of Pure Reason</i></p>
+   <div style="display:flex;gap:10px"><span class="pill ink">Read the original text <span class="dot"></span></span><span class="pill paper" style="border:1px solid #14263a;color:#14263a">Explore Kant</span></div>
+   <p class="small muted" style="margin:12px 0 0">Original text: Project Gutenberg, trans. J. M. D. Meiklejohn (public domain).</p></div></div>`;
+}
+
+async function tours(){
+  document.getElementById('bg').style.background='radial-gradient(80% 70% at 60% 30%,#1b2c42,#070a10 80%)';
+  scene.fog=new T.Fog(0x0b1320,80,160);
+  const gr=new T.Mesh(new T.PlaneGeometry(140,100),new T.MeshStandardMaterial({color:0x101a28,roughness:.9}));gr.rotation.x=-Math.PI/2;scene.add(gr);
+  scene.add(new T.HemisphereLight(0xa0b0d0,0x0b0d12,.6));const d=new T.DirectionalLight(0xfff0d8,.9);d.position.set(-20,40,30);d.castShadow=true;d.shadow.mapSize.set(2048,2048);Object.assign(d.shadow.camera,{left:-60,right:60,top:50,bottom:-50});scene.add(d);
+  const rooms=[];
+  const room=(x,z,w,dpt,label,gold,sub)=>{const fl=new T.Mesh(new T.BoxGeometry(w,.3,dpt),gold?new T.MeshStandardMaterial({color:0x3b3222,roughness:.6}):MARBLE);fl.position.set(x,.15,z);fl.receiveShadow=true;scene.add(fl);
+    const wm=new T.MeshStandardMaterial({color:0x22384f,roughness:.8});
+    [[0,-dpt/2,w,.4],[0,dpt/2,w,.4],[-w/2,0,.4,dpt],[w/2,0,.4,dpt]].forEach(([ox,oz,ww,dd],k)=>{const gap=k===1||k===0;const m=new T.Mesh(new T.BoxGeometry(ww,2.2,dd),wm);m.position.set(x+ox,1.2,z+oz);if(gap&&ww>4){m.scale.x=.38;m.position.x=x+ox-w*.31;const m2=m.clone();m2.position.x=x+ox+w*.31;scene.add(m2)}m.castShadow=true;scene.add(m)});
+    const lt=new T.Mesh(new T.PlaneGeometry(w*.9,w*.9*.3),new T.MeshBasicMaterial({map:textTex([{t:label,s:58,y:72,c:gold?'#f6f5f1':'#14263a',w:600},{t:sub||'',s:38,y:128,c:gold?'#efe8da':'#5d6570',w:500}],800,160),transparent:true,depthWrite:false}));
+    lt.rotation.x=-Math.PI/2;lt.position.set(x,.4,z);scene.add(lt);rooms.push({x,z})};
+  room(0,26,16,10,'Entrance',false,'Colombo School of Philosophy');
+  const hall=['Ancient','Medieval','Renaissance & early modern','German & 19th century','Phenomenology & existentialism','Structuralism & post-structuralism','Contemporary'];
+  const hx=[-36,-24,-12,0,12,24,36];
+  hall.forEach((h,i)=>room(hx[i],8,11,13,`Hall ${i+1}`,i===2||i===3,h));
+  ['Indian philosophy','Buddhist philosophy','Chinese philosophy','Islamic philosophy'].forEach((h,i)=>room(-27+i*18,-10,16,11,h,false,'Hall '+(8+i)));
+  room(-22,-26,20,10,'Primary text exhibition',false,'The originals');room(10,-26,28,10,'Philosophy in Sri Lanka',false,'CSP and Sri Lankan thought');
+  // tour path: entrance -> hall 3 (Kant) -> hall 4 (Fichte, Schelling, Hegel) -> primary texts
+  const pts=[new T.Vector3(0,.8,26),new T.Vector3(-6,.8,18),new T.Vector3(-12,.8,10),new T.Vector3(-8,.8,6),new T.Vector3(0,.8,10),new T.Vector3(2,.8,4),new T.Vector3(-8,.8,-4),new T.Vector3(-22,.8,-20)];
+  const curve=new T.CatmullRomCurve3(pts);scene.add(new T.Mesh(new T.TubeGeometry(curve,200,.28,10),new T.MeshStandardMaterial({color:0xa8834a,emissive:0xa8834a,emissiveIntensity:.8,metalness:.6,roughness:.3})));
+  [2,4,7].forEach(k=>{const s=new T.Mesh(new T.SphereGeometry(.8,24,16),new T.MeshBasicMaterial({color:0xf6e3b8}));s.position.copy(pts[k]);scene.add(s);const pl=new T.PointLight(0xffd59a,6,12,1.8);pl.position.copy(pts[k]).add(new T.Vector3(0,2,0));scene.add(pl)});
+  const camMarker=new T.Mesh(new T.ConeGeometry(.9,2,4),new T.MeshBasicMaterial({color:0xf6f5f1}));camMarker.position.set(-12,1.5,10);camMarker.rotation.z=Math.PI/2;scene.add(camMarker);
+  cam.position.set(8,68,60);cam.lookAt(-7,0,-1);cam.fov=46;cam.updateProjectionMatrix();
+  const TL=['A journey through ancient Greek philosophy','The development of rationalism','From Kant to Hegel','Understanding Nietzsche','The origins of existentialism','Heidegger and the question of being','From structuralism to post-structuralism','Derrida and deconstruction','Contemporary realism and new materialism'];
+  ov.innerHTML=topbar()+`<div class="card" style="position:absolute;left:48px;top:118px;width:410px;bottom:150px"><div class="inner" style="height:100%;padding:24px">
+   <span class="tag" style="color:#5d6570">Guided tours</span><h3 style="font-size:30px;line-height:36px;color:#14263a;margin:12px 0 14px">Choose a <em class="hl">route</em></h3>
+   ${TL.map((t,i)=>`<div style="display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:100px;margin-bottom:4px;${i===2?'background:#14263a;color:#f6f5f1':'color:#2b3138'}"><span style="font-size:13px;width:18px;color:${i===2?'#efe8da':'#5d6570'}">${i+1}</span><span style="font-size:15px">${t}</span>${i===2?'<span class="dot" style="margin-left:auto"></span>':''}</div>`).join('')}
+   <div class="small muted" style="margin-top:10px">Stop 1 of 3 · about 18 minutes · narration in English or Sinhala</div></div></div>
+  <div style="position:absolute;left:48px;right:48px;bottom:36px;background:rgba(20,38,58,.94);border-radius:30px;padding:22px 30px;display:flex;gap:26px;align-items:center;border:1px solid #22384f">
+   <span style="width:52px;height:52px;border-radius:50%;background:#a8834a;display:grid;place-items:center;flex:none"><span style="display:flex;gap:5px"><i style="width:5px;height:18px;background:#14263a;display:block"></i><i style="width:5px;height:18px;background:#14263a;display:block"></i></span></span>
+   <div><div class="small" style="color:#efe8da">Narration · Hall 3, Kant</div><div style="font-size:19px;line-height:28px">Kant asked how we can know anything about experience before we have it. In the next hall, see how Fichte, Schelling and Hegel tried to finish what he began — and why Hegel thought Kant's limits could not hold.</div></div>
+   <div style="margin-left:auto;display:flex;gap:8px;flex:none"><span class="pill ghost">Pause tour</span><span class="pill paper">Next stop</span></div></div>`;
+}
+
+(async()=>{
+  await document.fonts.load('500 40px "Work Sans"');await document.fonts.load('400 20px "Noto Sans Sinhala"');
+  if(S==='entrance')await entrance();
+  else if(S==='hall')await gallery();
+  else if(S==='exhibit')await gallery({exhibit:true});
+  else if(S==='books')await books();
+  else if(S==='tours')await tours();
+  const Q=new URLSearchParams(location.search);
+  if(Q.get('clean'))document.getElementById('ov').style.display='none';
+  if(Q.get('cam')){const v=Q.get('cam').split(',').map(Number);cam.position.set(v[0],v[1],v[2]);cam.lookAt(v[3],v[4],v[5]);if(v[6]){cam.fov=v[6];cam.updateProjectionMatrix()}}
+  renderer.render(scene,cam);renderer.render(scene,cam);
+  document.body.dataset.ready='1';
+})();
+</script></body></html>

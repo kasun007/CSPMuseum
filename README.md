@@ -11,6 +11,8 @@ Everything needed to build the Colombo School of Philosophy's Virtual Museum of 
 | `docs/design.md` | How it looks and behaves: brand tokens, 7 key screens, 3D art direction, motion, accessibility |
 | `docs/build-guide.md` | Ten phases (0–9), each with a prompt to paste into Claude Code and an acceptance list |
 | `docs/images/` | Visitor route, site map, build order diagrams, and the 7 concept images in `concepts/` |
+| `design/museum-concept/` | The museum design as working three.js scenes (entrance, hall, exhibit, display cases, tour plan) plus the two page designs — open `index.html` via a local server |
+| `design/atlas-prototype/` | The Philosophy Atlas prototype (3D timeline, network, syllabus) |
 | `data/seed/content.json` | Seed content: 46 philosophers, 7 modules, 82 typed links, 10 verified videos |
 | `public/brand/` | CSP owl logo, `tokens.css`, stand-in bust, Work Sans and Noto Sans Sinhala fonts (OFL licences included), CSP book covers |
 
