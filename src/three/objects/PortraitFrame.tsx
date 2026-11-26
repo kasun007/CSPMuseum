@@ -151,9 +151,10 @@ export function PortraitFrame({ info, position, rotationY, scale = 0.78, lit, st
       </mesh>
       <mesh position={[0, 0, 0.09]} userData={pick}>
         <planeGeometry args={[fw, fh]} />
-        {/* keyed so the material (and shader) is rebuilt when the texture arrives */}
+        {/* keyed so the material (and shader) is rebuilt when the texture arrives;
+            photographs get little self-glow so the spotlight does not wash them out */}
         {tex ? (
-          <meshStandardMaterial key="tex" map={tex} roughness={0.55} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={0.35} />
+          <meshStandardMaterial key="tex" map={tex} roughness={0.55} emissive="#ffffff" emissiveMap={tex} emissiveIntensity={licensed ? 0.08 : 0.35} />
         ) : (
           <meshStandardMaterial key="blank" color="#1a1a1b" roughness={0.55} />
         )}
