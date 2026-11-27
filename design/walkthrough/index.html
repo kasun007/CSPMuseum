@@ -50,19 +50,46 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
 #exhibit .exb{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
 #bar{position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(16px,3vh,32px);display:flex;gap:8px;flex-wrap:wrap;max-width:min(860px,70vw);align-items:center}
 #keys{color:var(--tint);font-size:13px;margin-left:6px}
-#map{position:absolute;right:clamp(16px,3vw,48px);bottom:clamp(16px,3vh,32px);background:rgba(20,38,58,.9);border:1px solid var(--ink-soft);border-radius:24px;padding:14px 16px}
-#map .t{font-size:13px;color:var(--tint);margin-bottom:10px}
+/* the museum map: a CSP card-in-card (white card, paper inner, navy text, gold accent) */
+#map{position:absolute;right:clamp(16px,3vw,48px);bottom:clamp(16px,3vh,32px);pointer-events:auto}
+#map .inner{padding:12px 14px}
+#map .t{font-size:13px;color:var(--muted);margin-bottom:8px}
 #map .cells{display:flex;gap:5px}
-#map .c{width:28px;height:40px;border-radius:8px;border:1px solid var(--ink-soft);display:flex;align-items:flex-end;justify-content:center;font-size:12px;color:var(--tint);padding-bottom:4px;position:relative;overflow:hidden}
-#map .c.on{border-color:var(--accent);color:var(--paper)}
-#map .c .f{position:absolute;left:0;right:0;bottom:0;background:rgba(168,131,74,.55)}
+#map .c{width:28px;height:40px;border-radius:8px;border:1px solid var(--line);background:var(--surface);display:flex;align-items:flex-end;justify-content:center;font-size:12px;color:var(--ink);padding-bottom:4px;position:relative;overflow:hidden}
+#map .c.on{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+#map .c .f{position:absolute;left:0;right:0;bottom:0;background:rgba(168,131,74,.8)}
 #map .c span{position:relative}
+#map .r{font-size:11px;color:var(--muted);margin-top:6px;text-align:center;border:1px solid var(--line);border-radius:6px;padding:3px 0}
+#map .r.on{border-color:var(--ink);color:var(--ink)}
 #map .w{display:flex;gap:5px;margin-top:6px}
-#map .w div{flex:1;font-size:10px;color:var(--tint);opacity:.55;border:1px dashed var(--ink-soft);border-radius:6px;text-align:center;padding:3px 0}
+#map .w div{flex:1;font-size:10px;color:var(--muted);border:1px dashed var(--line);border-radius:6px;text-align:center;padding:3px 0}
+/* the bottom control bar is the one navy glass panel */
+#bar{background:rgba(20,38,58,.72);border:1px solid rgba(239,232,218,.18);border-radius:30px;padding:8px;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
+#keys{padding-right:10px}
+/* quiet interface: while the visitor walks, the bar, map and hall title fade to 15% after 2 s */
+#bar,#map,#hall{transition:opacity .8s}
+#hud.quiet #bar,#hud.quiet #map,#hud.quiet #hall{opacity:.15}
+/* hall title: large and centred on entering a hall, then it docks into the top-left corner */
+#bigTitle{position:absolute;left:50%;top:42%;transform:translate(-50%,-50%);text-align:center;opacity:0;pointer-events:none;transform-origin:0 0;transition:opacity 2s}
+#bigTitle.show{opacity:1}
+#bigTitle.dock{transition:transform .9s cubic-bezier(.6,0,.2,1),opacity .9s}
+#bigTitle .bt{font-size:clamp(34px,5vw,64px);line-height:1.1;font-weight:500;letter-spacing:-.02em;text-shadow:0 2px 30px rgba(7,10,16,.8)}
+#bigTitle .bd{font-size:clamp(15px,1.6vw,20px);color:var(--tint);margin-top:10px;text-shadow:0 2px 16px rgba(7,10,16,.8)}
+#hall{transition:opacity .5s}
+#hall.away{opacity:0}
+/* pointer: a small gold ring at the centre that grows and names what it is over */
+#ring{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border:2px solid var(--accent);border-radius:50%;transition:width .2s,height .2s,margin .2s;pointer-events:none}
+#ring.on{width:34px;height:34px;margin:-17px 0 0 -17px}
+#ringName{position:absolute;left:50%;top:calc(50% + 28px);transform:translateX(-50%);white-space:nowrap;font-size:13px;font-weight:500;color:var(--ink);background:var(--paper);border:1px solid var(--line);border-radius:100px;padding:5px 12px;opacity:0;transition:opacity .2s;pointer-events:none}
+#ringName.on{opacity:1}
+/* transitions fade to navy, naming where the visitor is going */
+#fadeName{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:clamp(24px,3vw,40px);font-weight:500;letter-spacing:-.02em;color:var(--paper);text-align:center;width:90vw}
+#fadeName small{display:block;font-size:15px;font-weight:400;color:var(--tint);margin-top:8px;letter-spacing:0}
 #pad{position:absolute;right:clamp(16px,3vw,48px);bottom:150px;display:none;grid-template-columns:repeat(3,52px);gap:6px}
 #pad.on{display:grid}
 #pad button{width:52px;height:52px;border-radius:50%;background:rgba(20,38,58,.75);border:1px solid rgba(239,232,218,.45);color:var(--paper);font-size:20px;cursor:pointer}
-#fade{position:fixed;inset:0;background:#070a10;opacity:0;pointer-events:none;transition:opacity .7s}
+#fade{position:fixed;inset:0;background:#14263a;opacity:0;pointer-events:none;transition:opacity .7s}
+#fade.quick{transition:opacity .25s}
 #end{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,90vw);display:none}
 .card{background:var(--surface);color:var(--text);border-radius:24px;padding:8px;border:1px solid var(--line)}
 .inner{background:var(--paper);border-radius:16px;padding:24px}
@@ -83,7 +110,7 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
 #fx::after{content:'';position:absolute;inset:-50%;background-image:var(--grain);opacity:.055;animation:grain 1s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--tint);font-size:15px;background:#070a10;z-index:5;transition:opacity .5s}
-@media (max-width:760px){#map,#keys{display:none}#bar{max-width:none;right:16px}#now{bottom:170px}#hall{top:84px}}
+@media (max-width:760px){#map,#keys{display:none}#bar{max-width:none;right:16px}#now{bottom:170px}#hall{top:84px}#bigTitle{top:38%;width:90vw}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}#fx::after{animation:none}}
 </style></head><body>
 <div id="bg"></div>
@@ -121,11 +148,13 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
       <span id="keys">W A S D or arrows to walk · drag to look · click a portrait</span>
     </div>
     <div id="pad" aria-label="Walking controls"><span></span><button data-k="f" aria-label="Walk forward">↑</button><span></span><button data-k="l" aria-label="Turn left">←</button><button data-k="b" aria-label="Walk back">↓</button><button data-k="r" aria-label="Turn right">→</button></div>
-    <div id="map"><div class="t">Museum map</div><div class="cells" id="cells"></div><div class="w"><div>Indian</div><div>Buddhist</div><div>Chinese</div><div>Islamic</div></div></div>
+    <div id="map" class="card" aria-label="Museum map"><div class="inner"><div class="t">Museum map</div><div class="cells" id="cells"></div><div class="r" id="mapRot">Rotunda</div><div class="w"><div>Indian</div><div>Buddhist</div><div>Chinese</div><div>Islamic</div></div></div></div>
+    <div id="ring" aria-hidden="true"></div><div id="ringName" aria-hidden="true"></div>
+    <div id="bigTitle" aria-hidden="true"><div class="bt" id="btName"></div><div class="bd" id="btDates"></div></div>
     <div id="end"><div class="card"><div class="inner"><span class="tag" style="color:var(--accent-deep)">End of the main halls</span><h3 style="margin:12px 0 8px">You have walked from Thales to the present</h3><p class="small" style="margin:0 0 18px;color:var(--muted)">Halls 8–11 — Indian, Buddhist, Chinese and Islamic philosophy — will open as a wing of their own once CSP has curated them.</p><button class="pill ink" id="againBtn">Walk again from Hall 1 <span class="dot"></span></button> <button class="pill ghost" style="color:var(--ink);border-color:var(--line);background:transparent" id="end2Btn">Back to entrance</button></div></div></div>
   </div>
 </div>
-<div id="fade"></div>
+<div id="fade"><div id="fadeName"></div></div>
 <script src="assets/three.min.js"></script>
 <script src="assets/Reflector.js"></script>
 <script>
@@ -592,6 +621,7 @@ function crossWall(z,n,crossM){
   // carved lintel blocks with gold lettering, one on each face
   const label=i=>`Hall ${i+1} · ${HALLS[i].t1} ${HALLS[i].t2} · ${HALLS[i].range}`;
   const t=next>=0?label(next):'Halls 8–11 · To be curated';const arched=prev===1||next===1;
+  doorHit(g,ow,oh,0,oh/2,0,0,next>=0?`Hall ${next+1} · ${STYLE[next].short}`:'Halls 8–11 · To be curated');
   [1,-1].forEach(f=>{const bh=arched?.6:.95,by=arched?7.75:oh+.95;const blk=wbox(g,MARBLE,ow+1.6,bh,.22,0,by,f*.36,1.2);
     const tx=lintelText(t,ow+1.4,bh*.66);tx.position.z=f*.112;if(f<0)tx.rotation.y=Math.PI;blk.add(tx)});
 }
@@ -697,7 +727,7 @@ async function buildHall(h,M){
   for(const bk of BOOKS.filter(b=>b.hall===h)){const pp=portraits.find(q=>q.hall===h&&q.p.key===bk.after);if(!pp)continue;await displayCase(bk,pp.z,pp)}
   // two museum benches on the centre line, beside portraits (the guided route is then 2.3 m to the side)
   [1,Math.max(1,n-2)].filter((k,i,a)=>a.indexOf(k)===i).forEach(k=>{const z=portraitZ(h,k);const b=makeBench(S.bench);b.position.set(0,0,z);hg.add(b);
-    benches.push({x:0,z,hall:h});blockers.push({x0:-.42,x1:.42,z0:z-1.02,z1:z+1.02})});
+    benches.push({x:0,z,hall:h});b.traverse(o=>{if(o.isMesh)benchHits.push(o)});blockers.push({x0:-.42,x1:.42,z0:z-1.02,z1:z+1.02})});
   // two busts flanking the far doorway
   [-1,1].forEach(s=>{const b=bust3D(new T.Vector3(s*4.3,0,z0-L+3.2),.62);scene.remove(b);hg.add(b);busts.push({x:s*4.3,z:z0-L+3.2,r:.9});const sh=contactShadow(.75,LIGHT?.55:.25);sh.position.set(s*4.3,.014,z0-L+3.2);hg.add(sh)});
   // stanchions: gold ball tops, round bases, navy velvet ropes that sag between posts
@@ -709,7 +739,9 @@ async function buildHall(h,M){
     if(i<postZ.length-1){const z2=postZ[i+1];const curve=new T.QuadraticBezierCurve3(new T.Vector3(x,.92,z-.08),new T.Vector3(x,.6,(z+z2)/2),new T.Vector3(x,.92,z2+.08));
       hg.add(new T.Mesh(new T.TubeGeometry(curve,24,.024,8,false),VELVET))}})});
 }
-const alcoves=[],skyPanes=[];let hemi=null,sun=null;const _c1=new T.Color(),_c2=new T.Color();
+const alcoves=[],skyPanes=[],benchHits=[];
+const HIT_M=new T.MeshBasicMaterial({transparent:true,opacity:0,depthWrite:false,colorWrite:false});
+function doorHit(parent,w,h,x,y,z,ry,name){const m=new T.Mesh(new T.PlaneGeometry(w,h),HIT_M);m.position.set(x,y,z);m.rotation.y=ry;m.userData.door=name;parent.add(m);doorHits.push(m);return m}let hemi=null,sun=null;const _c1=new T.Color(),_c2=new T.Color();
 /* ease the lights toward the visitor's hall: hemisphere colour and intensity, picture spots, shadow light */
 function eraLight(dt){const LS=st.hall<0?ROT.light:STYLE[st.hall].light,k=Math.min(1,dt*1.6);if(!hemi)return;
   hemi.color.lerp(_c1.set(LS.hemiSky),k);hemi.groundColor.lerp(_c2.set(LS.hemiGround),k);hemi.intensity+=((LIGHT?LS.hemi*1.35:LS.hemi)-hemi.intensity)*k;
@@ -794,7 +826,7 @@ async function buildRotunda(){const g=new T.Group();g.position.z=ROT.cz;scene.ad
   [[Math.PI,'Hall 1 · '+HALLS[0].t1+' '+HALLS[0].t2+' · '+HALLS[0].range],[1.5*Math.PI,'Halls 8–11 · To be curated'],[0,'Entrance']].forEach(([t,label])=>{
     const fg=new T.Group();fg.position.set(Math.sin(t)*R,0,Math.cos(t)*R);fg.rotation.y=t+Math.PI;g.add(fg);
     [-1,1].forEach(s=>{const j=new T.Mesh(new T.BoxGeometry(.3,6,.7),GOLD);j.position.set(s*(dw+.15),3,0);fg.add(j)});
-    const blk=new T.Mesh(new T.BoxGeometry(ROT.door+1.6,.95,.3),MARBLE);blk.position.set(0,6.5,-.15);fg.add(blk);const tx=lintelText(label,ROT.door+1.4,.62);tx.position.z=.16;blk.add(tx)});
+    const blk=new T.Mesh(new T.BoxGeometry(ROT.door+1.6,.95,.3),MARBLE);blk.position.set(0,6.5,-.15);fg.add(blk);doorHit(fg,ROT.door,6,0,3,.2,0,label.split(' · ').slice(0,2).join(' · '));const tx=lintelText(label,ROT.door+1.4,.62);tx.position.z=.16;blk.add(tx)});
   // the wing doorway: greyed, closed with a rope, "To be curated"
   {const wg=new T.Group();wg.position.set(-R-.4,0,0);wg.rotation.y=Math.PI/2;g.add(wg);
     const back=new T.Mesh(new T.PlaneGeometry(ROT.door,6),new T.MeshStandardMaterial({color:0x5d6570,roughness:1}));back.position.set(0,3,-.6);wg.add(back);
@@ -987,8 +1019,9 @@ function buildTour(){
 
 /* ================= UI ================= */
 const cells=$('cells');HALLS.forEach((h,i)=>{const c=document.createElement('div');c.className='c';c.innerHTML=`<div class="f" style="height:0"></div><span>${i+1}</span>`;cells.appendChild(c)});
-function setHall(h){st.hall=h;
+function setHall(h,o={}){const prev=st.hall;st.hall=h;$('mapRot').classList.toggle('on',h<0);
   if(h<0){$('hTag').textContent='Rotunda';$('hTitle').innerHTML='The <em class="hl">rotunda</em>';$('hMeta').textContent='Guided tours start here';[...cells.children].forEach(c=>c.classList.remove('on'));return}
+  if(!o.instant&&st.where==='inside'&&prev!==h&&prev!==undefined){if(prev>=0||h===0)hallFade(h);bigTitle(h)}
   const d=HALLS[h];$('hTag').textContent=`Hall ${h+1} of ${NH}`;$('hTitle').innerHTML=`${d.t1} <em class="hl">${d.t2}</em>`;$('hMeta').textContent=`${d.range} · ${d.ps.length} portraits`;
   [...cells.children].forEach((c,i)=>c.classList.toggle('on',i===h))}
 /* stopping at a portrait: the camera moves to read its wall label, with the edge of the exhibit in view */
@@ -1009,7 +1042,32 @@ function syncButtons(){$('pauseBtn').textContent=st.paused?'Resume walk':'Pause 
   $('modeBtn').setAttribute('aria-pressed',!st.auto);$('modeBtn').textContent=st.auto?'Walk myself':'Auto walk';
   $('speedBtn').textContent=`Speed ${st.speed}×`;$('speedBtn').style.display=st.auto?'':'none';
   $('viewBtn').setAttribute('aria-pressed',st.eye);$('pad').classList.toggle('on',!st.auto&&matchMedia('(pointer:coarse)').matches)}
-function fadeTo(fn){$('fade').style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>$('fade').style.opacity=0,80)},REDUCED?60:750)}
+/* scene changes fade to navy with the destination's name */
+function fadeTo(fn,name='',sub=''){$('fadeName').innerHTML=name?`${name}${sub?`<small>${sub}</small>`:''}`:'';$('fade').classList.remove('quick');$('fade').style.opacity=1;setTimeout(()=>{fn();setTimeout(()=>$('fade').style.opacity=0,REDUCED?80:420)},REDUCED?60:750)}
+/* crossing a doorway: a short navy fade with the hall's name (none with reduced motion) */
+let hallFadeT=0;
+function hallFade(h){if(REDUCED)return;const f=$('fade');$('fadeName').innerHTML=`Hall ${h+1} · ${STYLE[h].short}`;f.classList.add('quick');f.style.opacity=.9;clearTimeout(hallFadeT);hallFadeT=setTimeout(()=>{f.style.opacity=0},320)}
+/* the hall title: large and centred, fading in for 2 s, then shrinking into the corner (corner straight away with reduced motion) */
+let btT1=0,btT2=0;
+function bigTitle(h){const b=$('bigTitle');clearTimeout(btT1);clearTimeout(btT2);b.classList.remove('show','dock');b.style.transform='';
+  if(REDUCED){$('hall').classList.remove('away');return}
+  $('btName').textContent=`Hall ${h+1} · ${STYLE[h].short}`;$('btDates').textContent=HALLS[h].range;$('hall').classList.add('away');
+  void b.offsetWidth;b.classList.add('show');
+  btT1=setTimeout(()=>{const r=b.getBoundingClientRect(),t=$('hall').getBoundingClientRect(),sc=Math.min(1,(t.width*.9)/r.width);
+    b.classList.add('dock');b.style.transform=`translate(${t.left-r.left-r.width/2}px,${t.top-r.top-r.height/2}px) scale(${sc})`;b.style.opacity=0;
+    btT2=setTimeout(()=>{$('hall').classList.remove('away');b.classList.remove('show','dock');b.style.transform='';b.style.opacity=''},900)},2000)}
+/* quiet interface: walking for 2 s fades the bar, map and title; any mouse move, touch, other key or a stop brings them back */
+let quietT=0;
+function wake(){quietT=0;$('hud').classList.remove('quiet')}
+['mousemove','pointerdown','touchstart','wheel'].forEach(ev=>addEventListener(ev,wake,{passive:true}));
+addEventListener('keydown',e=>{if(!['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(e.key.toLowerCase()))wake()});
+function quiet(dt,moving){if(!moving){if(quietT)wake();return}quietT+=dt;if(quietT>2)$('hud').classList.add('quiet')}
+/* the pointer ring: what is at the centre of the view (portrait, case, bench or doorway) */
+const doorHits=[];let ringT=0,ringOn='';const centre=new T.Vector2(0,0),ringRay=new T.Raycaster();
+function pointer(dt){ringT-=dt;if(ringT>0)return;ringT=.15;ringRay.setFromCamera(centre,cam);ringRay.far=14;
+  const objs=portraits.flatMap(p=>p.hits).concat(caseList.flatMap(c=>c.hits),benchHits,doorHits);const hit=ringRay.intersectObjects(objs,false)[0];let name='';
+  if(hit){const u=hit.object.userData;if(u.pi!==undefined)name=portraits[u.pi].p.name;else if(u.ci!==undefined)name=caseList[u.ci].b.title;else if(u.bench)name='Bench';else if(u.door)name=u.door}
+  if(name!==ringOn){ringOn=name;$('ring').classList.toggle('on',!!name);$('ringName').classList.toggle('on',!!name);if(name)$('ringName').textContent=name}}
 
 /* ---------- outside-in entry: forecourt → steps → doors → vestibule → Hall 1 ---------- */
 let intro=null;   // {mode:'tour'|'enter', phase, paused, v, wait}
@@ -1035,7 +1093,7 @@ function toggleIntroPause(){if(!intro||intro.phase==='fading'||intro.phase==='re
 function goInside(auto=true){fadeTo(()=>{st.where='inside';scene=museumScene;museumScene.add(avatar);entranceScene.remove(avatar);
   avatar.visible=!st.eye;avatar.position.set(0,0,ROT.cz+ROT.R-1.6);avatar.userData.baseY=0;st.yaw=0;st.dragYaw=0;st.pitch=0;st.queue=buildTour();st.auto=auto;st.paused=false;setHall(-1);showPortrait(-1);
   intro=null;$('narr').classList.remove('on');$('nSub').textContent='';renderer.toneMappingExposure=1.1;
-  $('hud').classList.add('show');$('end').style.display='none';st.busy=false;syncButtons();camSnap=true})}
+  $('hud').classList.add('show');$('end').style.display='none';st.busy=false;syncButtons();camSnap=true},'The rotunda','Guided tours start here')}
 let exitPhase=null,exitT=0;
 function toEntrance(){if(st.busy)return;st.busy=true;
   fadeTo(()=>{museumScene.remove(avatar);scene=entranceScene;entranceScene.add(avatar);$('hud').classList.remove('show');$('end').style.display='none';showPortrait(-1);
@@ -1043,7 +1101,7 @@ function toEntrance(){if(st.busy)return;st.busy=true;
     // the visitor steps back out through the open doors, which then close behind them
     DOORS.target=1;setDoorOpen(1);avatar.visible=true;avatar.position.set(0,DOORS.baseY,DOORS.doorZ-2.2);avatar.userData.baseY=DOORS.baseY;st.yaw=Math.PI;avatar.rotation.y=Math.PI;
     cam.position.set(0,DOORS.baseY+3.2,DOORS.doorZ+9);camLook.set(0,DOORS.baseY+3,DOORS.doorZ-2);cam.lookAt(camLook);
-    st.where='exit';exitPhase='out';exitT=0})}
+    st.where='exit';exitPhase='out';exitT=0},'Entrance','Colombo School of Philosophy')}
 function heroBack(snap){st.where='entrance';exitPhase=null;if(snap){cam.position.set(0,3.6,36);camLook.set(0,9,-26);cam.lookAt(camLook)}
   $('hero').style.opacity=1;$('hero').style.pointerEvents='';st.busy=false}
 
@@ -1138,7 +1196,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
       const h=a.z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-a.z/L)));if(h!==st.hall)setHall(h)}
     // feet on the floor: each hall's level and the sills between them
     avatar.userData.baseY=(avatar.userData.baseY||0)+(floorAt(a.z)-(avatar.userData.baseY||0))*Math.min(1,dt*14);
-    avatar.rotation.y=st.yaw;animateBody(dt,moving,rate);
+    avatar.rotation.y=st.yaw;animateBody(dt,moving,rate);quiet(dt,moving);pointer(dt);
     const lookYaw=st.yaw+st.dragYaw;const fw=fwd(lookYaw);
     let cp,lt;
     const by=avatar.userData.baseY||0;
@@ -1192,10 +1250,10 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    shafts:lightShafts.length,dust:!!dust,others:others.length,exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    shafts:lightShafts.length,dust:!!dust,others:others.length,exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
     goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
-      const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h);syncButtons();camSnap=true;return true},
+      const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h,{instant:true});syncButtons();camSnap=true;wake();return true},
     pitch:v=>{st.pitch=v},
     find:key=>portraits.findIndex(p=>p.p.key===key),
     view:i=>{st.auto=false;st.queue=[];syncButtons();showPortrait(i);st.read=readPose(i)},
