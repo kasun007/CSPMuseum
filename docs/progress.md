@@ -210,3 +210,13 @@ All in `design/walkthrough/` (the design prototype), in five commits.
   - **Result: 30 of 30 pass** (25 min, one browser at a time; `workers: 1` because two SwiftShader pages compete for the CPU and skew the timing checks). `pnpm check` passes.
   - Screenshots are in `design/walkthrough/screens/`: each hall, the rotunda, wall labels, an open exhibit, a display case, the pointer, people, and Lightweight mode.
 - **Not yet ported** to the Next.js app (`src/three/…`). The app still has the previous hall design.
+
+### Site uses the walkthrough for the tour (2026-11-27)
+- **What changed:**
+  - The home page's **Take a guided tour** opens the museum walkthrough with `?auto=1`, so the tour starts outside the doors.
+  - **Enter the museum** opens it with `?enter=1`: the same walk, faster, then Walk myself.
+  - The walkthrough is served from `public/walkthrough`, copied from `design/walkthrough` by `scripts/sync-walkthrough.mjs` on dev and build.
+  - It is also embedded at `/museum/walkthrough`.
+- **Shared settings:** the walkthrough honours the site's reduced-motion and Lightweight settings (`csp:reduced-motion`, `csp:lightweight`).
+- **Way back:** its logo links back to the site.
+- **Tests:** `tests/e2e/entrance-doors.spec.ts` now checks this handover. The app's own in-page door sequence is no longer used from the home page; its code is left in place.

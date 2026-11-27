@@ -92,15 +92,9 @@ export function EntranceView({ header }: { header: React.ReactNode }) {
     [router, reducedMotion],
   )
 
+  // both pills open the museum walkthrough (design/walkthrough, a static page): the guided tour, or the same walk faster then Walk myself
   const start = (m: 'tour' | 'enter') => {
-    router.prefetch('/museum/hall-1')
-    if (!show3d) {
-      router.push(hallHref(m))
-      return
-    }
-    setPaused(false)
-    if (ready) setMode(m)
-    else setPending(m)
+    window.location.assign(new URL(`/walkthrough/index.html?${m === 'tour' ? 'auto' : 'enter'}=1`, window.location.origin).href)
   }
   const onDone = useCallback(() => {
     if (mode === 'exit') {

@@ -14,13 +14,10 @@ test.describe('entrance', () => {
     await expectNoAxeViolations(page, ['canvas'])
   })
 
-  test('Enter goes to Hall 1 (cut with reduced motion)', async ({ page }) => {
-    await page.emulateMedia({ reducedMotion: 'reduce' })
+  test('Enter opens the museum walkthrough', async ({ page }) => {
     await page.goto('/en?quality=simplified')
     await page.getByRole('button', { name: /Enter the museum/ }).click()
-    // the doors show open for 1 s, then a cut (plus page load)
-    await expect(page).toHaveURL(/\/en\/museum\/hall-1/, { timeout: 30_000 })
-    await expect(page.getByRole('heading', { level: 1, name: 'Ancient philosophy' })).toBeVisible()
+    await expect(page).toHaveURL(/\/walkthrough\/index\.html\?enter=1$/, { timeout: 30_000 })
   })
 })
 

@@ -118,7 +118,7 @@ body.ex-open #pad{display:none}
 <div id="loading">Opening the museum…</div>
 <div id="fx" aria-hidden="true"></div>
 <div class="ui">
-  <div class="top"><img class="logo" src="assets/logo-owl.jpg" alt="Colombo School of Philosophy logo"><div class="names"><b>Colombo School of Philosophy</b><span lang="si">කොළඹ දර්ශන ගුරුකුලය</span></div></div>
+  <a class="top" href="/" aria-label="Colombo School of Philosophy, home" style="color:inherit;text-decoration:none;pointer-events:auto"><img class="logo" src="assets/logo-owl.jpg" alt=""><div class="names"><b>Colombo School of Philosophy</b><span lang="si">කොළඹ දර්ශන ගුරුකුලය</span></div></a>
   <div id="hero">
     <span class="tag" style="color:var(--tint)">Colombo School of Philosophy</span>
     <h1>The virtual museum of <em class="hl">philosophy</em></h1>
@@ -187,9 +187,9 @@ const BOOKS=[
 let MEDIA={portraits:{},books:{}};
 const T=THREE;
 let LIGHT=matchMedia('(max-width:760px)').matches;
-try{const v=localStorage.getItem('csp-light');if(v!==null)LIGHT=v==='1'}catch(e){}
+try{const v=localStorage.getItem('csp-light');if(v!==null)LIGHT=v==='1';if(localStorage.getItem('csp:lightweight')==='on')LIGHT=true}catch(e){}   // the site's Lightweight mode applies here too
 // reduced motion: the device setting, the site's own toggle (localStorage, shared with the app) or ?reduced=1
-const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches||(()=>{try{return localStorage.getItem('csp:reduced-motion')==='"on"'||localStorage.getItem('csp-reduced')==='1'}catch(e){return false}})()||new URLSearchParams(location.search).get('reduced')==='1';
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches||(()=>{try{return (localStorage.getItem('csp:reduced-motion')||'').replace(/"/g,'')==='on'||localStorage.getItem('csp-reduced')==='1'}catch(e){return false}})()||new URLSearchParams(location.search).get('reduced')==='1';
 let SOUND=false;try{SOUND=localStorage.getItem('csp-sound')==='1'}catch(e){}
 const renderer=new T.WebGLRenderer({antialias:true});
 renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -1269,7 +1269,7 @@ const cfgY=2.75;
   scene=entranceScene;
   syncButtons();$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),600);
   requestAnimationFrame(tick);
-  if(new URLSearchParams(location.search).get('auto'))startIntro('tour');
+  {const q=new URLSearchParams(location.search);if(q.get('auto'))startIntro('tour');else if(q.get('enter'))startIntro('enter')}   // the site's Take a guided tour / Enter the museum
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
