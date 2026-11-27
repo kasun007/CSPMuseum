@@ -45,3 +45,16 @@ test('the rotunda, then each era hall', async ({ page }) => {
     await shot(page, `hall-${h + 1}`)
   }
 })
+
+test('light and materials: era light per hall, CC0 texture sets, shadows only in full quality', async ({ page }) => {
+  await inside(page)
+  const s0 = (await walk(page)) as Record<string, unknown> & { light: boolean; shadows: boolean; textures: Record<string, boolean>; hemi: string }
+  expect(s0.shadows).toBe(!s0.light)
+  await expect.poll(async () => Object.values(((await walk(page)) as unknown as { textures: Record<string, boolean> }).textures).every(Boolean), { timeout: 60_000 }).toBe(true)
+  const hemi: string[] = []
+  for (const h of [0, 1, 3, 6]) {
+    await place(page, 0, -h * L - 8, 0, false, 2500)
+    hemi.push(((await walk(page)) as unknown as { hemi: string }).hemi)
+  }
+  expect(new Set(hemi).size).toBe(4) // each era has its own light colour
+})
