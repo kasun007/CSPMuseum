@@ -38,13 +38,16 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
 #hall{position:absolute;left:clamp(16px,3vw,48px);top:110px}
 #hall h2{font-size:clamp(28px,3.2vw,44px);line-height:1.15;margin-top:12px;text-shadow:0 2px 20px #000;max-width:60vw}
 #hall p{color:var(--tint);margin:6px 0 0}
-#now{position:absolute;right:clamp(16px,3vw,48px);top:110px;width:min(340px,80vw);background:rgba(20,38,58,.94);border:1px solid var(--accent);border-radius:24px;padding:20px 22px;opacity:0;transform:translateY(8px);transition:opacity .35s,transform .35s}
-#now.on{opacity:1;transform:none}
-#now .lbl{color:var(--tint);font-size:13px}
-#now h3{font-size:26px;font-weight:500;margin:2px 0 2px}
-#now .d{color:var(--tint);font-size:14px}
-#now .line{font-size:14px;line-height:21px;margin:12px 0 0;color:var(--paper)}
-#now .si{font-size:12px;color:var(--tint);opacity:.8;margin-top:12px}
+/* stopping at an exhibit: its wall label is read in the 3D view; a short pill opens the exhibit panel */
+#now{position:absolute;left:50%;bottom:clamp(96px,14vh,124px);transform:translate(-50%,8px);opacity:0;visibility:hidden;transition:opacity .3s,transform .3s,visibility .3s}
+#now.on{opacity:1;visibility:visible;transform:translate(-50%,0)}
+#exhibit{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,92vw);pointer-events:auto}
+#exhibit .inner{padding:28px 30px}
+#exhibit h3{margin:12px 0 4px;font-size:clamp(28px,3vw,40px);line-height:1.15}
+#exhibit .exd{margin:0;color:var(--muted);font-size:16px}
+#exhibit .exl{margin:18px 0 0;font-size:16px;line-height:24px;color:var(--text)}
+#exhibit .exs{margin:16px 0 0;color:var(--muted)}
+#exhibit .exb{display:flex;gap:8px;justify-content:flex-end;margin-top:22px}
 #bar{position:absolute;left:clamp(16px,3vw,48px);bottom:clamp(16px,3vh,32px);display:flex;gap:8px;flex-wrap:wrap;max-width:min(860px,70vw);align-items:center}
 #keys{color:var(--tint);font-size:13px;margin-left:6px}
 #map{position:absolute;right:clamp(16px,3vw,48px);bottom:clamp(16px,3vh,32px);background:rgba(20,38,58,.9);border:1px solid var(--ink-soft);border-radius:24px;padding:14px 16px}
@@ -80,7 +83,7 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
 #fx::after{content:'';position:absolute;inset:-50%;background-image:var(--grain);opacity:.055;animation:grain 1s steps(6) infinite}
 @keyframes grain{0%{transform:translate(0,0)}20%{transform:translate(-3%,2%)}40%{transform:translate(2%,-3%)}60%{transform:translate(-2%,-1%)}80%{transform:translate(3%,1%)}100%{transform:translate(0,0)}}
 #loading{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:var(--tint);font-size:15px;background:#070a10;z-index:5;transition:opacity .5s}
-@media (max-width:760px){#map,#keys{display:none}#bar{max-width:none;right:16px}#now{top:auto;bottom:150px}#hall{top:84px}}
+@media (max-width:760px){#map,#keys{display:none}#bar{max-width:none;right:16px}#now{bottom:170px}#hall{top:84px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}#fx::after{animation:none}}
 </style></head><body>
 <div id="bg"></div>
@@ -104,7 +107,10 @@ h1,h2,h3{margin:0;font-weight:400;letter-spacing:-.02em}
   </div>
   <div id="hud">
     <div id="hall"><span class="tag" id="hTag" style="color:var(--tint)">Hall 1 of 7</span><h2 id="hTitle"></h2><p class="small" id="hMeta"></p></div>
-    <div id="now" aria-live="polite"><div class="lbl" id="nLbl">Now viewing</div><h3 id="nName"></h3><div class="d" id="nDates"></div><p class="line" id="nLine"></p><div class="si" id="nSi">Stand-in portrait — licensed image to come</div></div>
+    <div id="now" aria-live="polite"><button class="pill paper" id="openEx"><span class="sr-only" id="nLbl"></span>Open exhibit · <span id="nName"></span> <span class="dot"></span></button></div>
+    <div id="exhibit" role="dialog" aria-modal="true" aria-labelledby="exName" hidden><div class="card"><div class="inner">
+      <span class="tag" id="exTag"></span><h3 id="exName"></h3><p class="exd" id="nDates"></p><p class="exl" id="nLine"></p><p class="small exs" id="nSi">Stand-in portrait — licensed image to come</p>
+      <div class="exb"><button class="pill ink" id="exClose">Close <span class="dot"></span></button></div></div></div></div>
     <div id="bar">
       <button class="pill paper" id="pauseBtn">Pause walk</button>
       <button class="pill ghost" id="modeBtn" aria-pressed="false">Walk myself</button>
@@ -266,18 +272,52 @@ function fabricTex(){const c=document.createElement('canvas');c.width=c.height=2
 function shaftTex(){const c=document.createElement('canvas');c.width=128;c.height=256;const g=c.getContext('2d');const h=g.createLinearGradient(0,0,128,0);h.addColorStop(0,'rgba(255,236,205,0)');h.addColorStop(.5,'rgba(255,236,205,1)');h.addColorStop(1,'rgba(255,236,205,0)');g.fillStyle=h;g.fillRect(0,0,128,256);
   g.globalCompositeOperation='destination-in';const v=g.createLinearGradient(0,0,0,256);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(.7,'rgba(0,0,0,.12)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,128,256);return new T.CanvasTexture(c)}
 const caseList=[];
+/* the title page of an open book: author, title and year, as in the book data */
+function titlePageTex(b){const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#efe8da';g.fillRect(0,0,512,700);
+  g.textAlign='center';g.fillStyle='#5d6570';g.font='500 26px "Work Sans"';g.fillText(b.author.toUpperCase(),256,150);
+  g.fillStyle='#14263a';g.font='500 44px "Work Sans"';const words=b.title.split(' ');let line='',y=290;const lines=[];words.forEach(w=>{if((line+' '+w).trim().length>16){lines.push(line.trim());line=w}else line+=' '+w});lines.push(line.trim());lines.forEach((l,i)=>g.fillText(l,256,y+i*54));
+  g.fillStyle='#a8834a';g.fillRect(226,y+lines.length*54,60,3);g.fillStyle='#5d6570';g.font='400 26px "Work Sans"';g.fillText(b.year,256,600);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+/* a page of text as grey lines (no words are written) */
+const linesCache={};
+function linesTex(seed){if(linesCache[seed])return linesCache[seed];const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#efe8da';g.fillRect(0,0,512,700);
+  let s=seed*97+13;const r=()=>((s=(s*16807)%2147483647)-1)/2147483646;g.fillStyle='rgba(43,49,56,.42)';
+  for(let y=80;y<640;y+=24){const w=y%240<30?200:330+r()*60;if(r()<.08)continue;g.fillRect(64,y,w,6)}
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return linesCache[seed]=t}
+/* small generic objects for the cases (in case units; the case is scaled 0.55) */
+function caseObject(kind){const g=new T.Group(),M=(c,r=.5,m=0)=>new T.MeshStandardMaterial({color:c,roughness:r,metalness:m});
+  if(kind==='inkpot'){const pot=new T.Mesh(new T.CylinderGeometry(.16,.19,.24,24),M(0x14263a,.12,.3));pot.position.y=.12;g.add(pot);const lid=new T.Mesh(new T.CylinderGeometry(.1,.1,.05,20),GOLD);lid.position.y=.27;g.add(lid)}
+  else if(kind==='candle'){const dish=new T.Mesh(new T.CylinderGeometry(.2,.22,.04,24),GOLD);dish.position.y=.02;g.add(dish);const stem=new T.Mesh(new T.CylinderGeometry(.06,.08,.12,16),GOLD);stem.position.y=.1;g.add(stem);
+    const cd=new T.Mesh(new T.CylinderGeometry(.06,.06,.44,16),M(0xf3ecdc,.6));cd.position.y=.38;g.add(cd);const fl=new T.Mesh(new T.ConeGeometry(.03,.1,10),new T.MeshBasicMaterial({color:0xffd9a0}));fl.position.y=.66;g.add(fl)}
+  else if(kind==='quill'){const sh=new T.Mesh(new T.CylinderGeometry(.008,.012,.9,8),M(0xe2d8c4,.6));sh.rotation.z=1.2;sh.position.set(0,.06,0);g.add(sh);
+    const vane=new T.Mesh(new T.SphereGeometry(.5,16,8),M(0xf6f5f1,.9));vane.scale.set(.42,.12,.02);vane.rotation.z=1.2;vane.position.set(-.1,.1,0);g.add(vane)}
+  else{const body=new T.Mesh(new T.CylinderGeometry(.17,.17,.05,32),GOLD);body.position.y=.03;g.add(body);const face=new T.Mesh(new T.CircleGeometry(.14,32),M(0xf6f5f1,.4));face.rotation.x=-Math.PI/2;face.position.y=.057;g.add(face);
+    const bow=new T.Mesh(new T.TorusGeometry(.05,.012,8,16),GOLD);bow.position.set(0,.03,-.2);bow.rotation.x=Math.PI/2;g.add(bow)}
+  g.traverse(o=>{if(o.isMesh)o.castShadow=!LIGHT});return g}
 async function displayCase(b,z,pp){const x=-pp.side*3.4,s=.55,lv=hallLevel(pp.hall);const grp=new T.Group();grp.position.set(x,lv,z);grp.rotation.y=pp.side<0?-Math.PI/2:Math.PI/2;grp.scale.setScalar(s);
   const ped=new T.Mesh(new T.BoxGeometry(2.4,3.2,2.4),MARBLE);ped.position.y=1.6;grp.add(ped);
   const trim=new T.Mesh(new T.BoxGeometry(2.5,.08,2.5),GOLD);trim.position.y=3.22;grp.add(trim);
-  const cv=await coverTex(b);const side=new T.MeshStandardMaterial({color:0xe9e2d0});
-  const front=new T.MeshStandardMaterial({map:cv,roughness:.6,emissive:0xffffff,emissiveMap:cv,emissiveIntensity:.3});
-  const bm=new T.Mesh(new T.BoxGeometry(1.25,1.75,.22),[side,side,side,side,front,new T.MeshStandardMaterial({color:0x222})]);bm.position.set(0,4.25,0);bm.rotation.x=-.18;grp.add(bm);
-  const stand=new T.Mesh(new T.BoxGeometry(.9,.08,.8),GOLD);stand.position.set(0,3.35,.1);grp.add(stand);
+  // an open book on a gold lectern: the title page (author, title, year from the data) and a page of text lines
+  const paper=new T.MeshStandardMaterial({color:0xefe8da,roughness:.85}),edge=new T.MeshStandardMaterial({color:0xe2d8c4,roughness:.9});
+  const tp=new T.MeshStandardMaterial({map:titlePageTex(b),roughness:.85,emissive:0xffffff,emissiveIntensity:.18}),lp=new T.MeshStandardMaterial({map:linesTex(1),roughness:.85,emissive:0xffffff,emissiveIntensity:.15});tp.emissiveMap=tp.map;lp.emissiveMap=lp.map;
+  const lec=new T.Mesh(new T.BoxGeometry(1.5,.1,1.05),GOLD);lec.position.set(0,3.36,.05);lec.rotation.x=.32;grp.add(lec);
+  const book=new T.Group();book.position.set(0,3.46,.05);book.rotation.x=.32;grp.add(book);
+  const cover=new T.Mesh(new T.BoxGeometry(1.46,.03,1.0),new T.MeshStandardMaterial({color:new T.Color(b.color||'#3a3a3a'),roughness:.7}));book.add(cover);
+  [[-1,tp],[1,lp]].forEach(([f,mat])=>{const pg=new T.Mesh(new T.BoxGeometry(.7,.06,.94),[edge,edge,mat,edge,edge,edge]);pg.position.set(f*.36,.045,0);pg.rotation.z=-f*.06;book.add(pg)});
+  const bm=book.children[1];
+  // a loose page beside it
+  const sheet=new T.Mesh(new T.BoxGeometry(.62,.008,.86),[edge,edge,new T.MeshStandardMaterial({map:linesTex(2),roughness:.9,color:0xf3ecdc}),edge,edge,edge]);sheet.position.set(.62,3.33,-.55);sheet.rotation.y=.5;grp.add(sheet);
+  // the edition cover, propped at the back, where a real cover image exists (CSP's Sinhala After Finitude)
+  if(b.img||MEDIA.books[b.id]){const cv=await coverTex(b);const pc=new T.Mesh(new T.BoxGeometry(.62,.86,.04),[edge,edge,edge,edge,new T.MeshStandardMaterial({map:cv,roughness:.6,emissive:0xffffff,emissiveMap:cv,emissiveIntensity:.3}),edge]);pc.position.set(-.55,3.78,-.75);pc.rotation.x=-.2;grp.add(pc)}
+  else b.media=null;
+  // one small generic object: inkpot, candle, quill or pocket watch
+  const obj=caseObject(['inkpot','candle','quill','watch','inkpot','quill','watch'][pp.hall]);obj.position.set(-.62,3.3,.6);grp.add(obj);
+  const stand=lec;
   const vit=new T.Mesh(new T.BoxGeometry(2.2,2.4,2.2),glassM);vit.position.y=4.45;grp.add(vit);
   const ve=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2.2,2.4,2.2)),new T.LineBasicMaterial({color:0xa8834a,transparent:true,opacity:.8}));ve.position.y=4.45;grp.add(ve);
   const csh=contactShadow(1.05,.55);csh.position.set(x,lv+.014,z);scene.add(csh);
   if(!LIGHT)grp.traverse(o=>{if(o.isMesh&&o.material!==glassM)o.castShadow=true});
-  scene.add(grp);const ci=caseList.length;bm.userData.ci=ci;vit.userData.ci=ci;ped.userData.ci=ci;caseList.push({b,x,z,grp,hits:[bm,vit,ped],hall:pp.hall,after:portraits.indexOf(pp)});b.ci=ci}
+  scene.add(grp);const ci=caseList.length;bm.userData.ci=ci;vit.userData.ci=ci;ped.userData.ci=ci;caseList.push({b,x,z,grp,hits:[bm,book.children[0],book.children[2],vit,ped],hall:pp.hall,after:portraits.indexOf(pp)});b.ci=ci}
 
 /* ================= DOORS ================= */
 /* Two bronze leaves hinged at the jambs (a pivot group per leaf); each has two raised panels with gold edges,
@@ -577,7 +617,8 @@ async function buildHall(h,M){
   // niches for ancient thinkers in Hall 1
   const W0=S.window,left=[],right=[];
   hall.ps.forEach((p,k)=>{const side=k%2?1:-1,z=portraitZ(h,k);
-    if(side>0)left.push({zc:z,w:W0.w,y0:W0.y,y1:W0.y+W0.h,kind:'window'})});
+    if(side>0)left.push({zc:z,w:W0.w,y0:W0.y,y1:W0.y+W0.h,kind:'window'});
+    if(S.frame==='niche')(side<0?left:right).push({zc:z,w:1.9,y0:1.2,y1:4.7,kind:'niche'})});
   const alcove={zc:z0-2.8,w:3.0,y0:0,y1:4.8,kind:'alcove'};right.push(alcove);
   const wallM=S.wallTex?setMat(S.wallTex,S.wall,{roughness:.95,normalScale:new T.Vector2(.8,.8)}):new T.MeshStandardMaterial({color:S.wall,roughness:.92});
   longWall(hg,-1,z0,z0-L,left,wallM,S.wallTile||2);longWall(hg,1,z0,z0-L,right,wallM,S.wallTile||2);
@@ -645,8 +686,10 @@ async function buildHall(h,M){
   const glowM=new T.MeshBasicMaterial({map:glowTex(),transparent:true,blending:T.AdditiveBlending,depthWrite:false});
   for(let k=0;k<n;k++){const p=hall.ps[k];const side=k%2?1:-1;const z=portraitZ(h,k);
     const pid=p.id||p.name.toLowerCase().normalize('NFD').replace(/[^a-z]+/g,'-');p.key=pid;
-    const pr=await makeExhibit(h,k,p,side,z,pTex,glowM);hg.add(pr.group);
-    portraits.push({pic:pr.pic,frame:pr.frame,hits:pr.hits,group:pr.group,side,z,y:pr.cy+lv,hall:h,p,niche:pr.niche});
+    const pr=await makeExhibit(h,k,p,side,z,pTex,glowM,wallM);hg.add(pr.group);
+    const [lx,ly,lz]=pr.label;   // label position in the exhibit's frame → world (the group faces into the room)
+    portraits.push({pic:pr.pic,frame:pr.frame,hits:pr.hits,group:pr.group,side,z,y:pr.cy+lv,hall:h,p,niche:S.frame==='niche',
+      label:new T.Vector3(side*(HW-.3)-side*lz,lv+pr.cy+ly,z+side*lx)});
     // opposite: a pilaster (right wall) — on the left wall a window takes its place; Hall 3 has bookshelves
     if(side<0){if(S.trim==='panelling')bookcase(hg,HW,z);else if(S.trim!=='led'&&S.trim!=='plain'){const px=HW-.35,ph=HH-2.18;wbox(hg,MARBLE,.2,ph,.7,px,1.18+ph/2,z);wbox(hg,GOLD,.3,.16,.86,HW-.4,1.18+ph+.08,z)}}
     if(k===2||k===4){const o=makePerson(OTHER_LOOKS[(h*2+(k===2?0:1))%OTHER_LOOKS.length]);const ox=side*4.35,oz=z+(k===2?1.15:-1.15);
@@ -796,24 +839,74 @@ let spots=[],bustLight,hallDoors=null;
 /* ---------- exhibits ---------- */
 /* a portrait in its frame on the wall, with a brass picture lamp; returns the group (hall-local y) and hit meshes */
 let lampHalo=null;
-async function makeExhibit(h,k,p,side,z,pTex,glowM){
-  const S=.78,fw=2.4*S,fh=3*S,cy=2.75;
+/* carved ornament for gilt frames: a running scroll-and-leaf band (colour and bump) */
+let carvedT=null;
+function carvedTex(){if(carvedT)return carvedT;const c=document.createElement('canvas');c.width=256;c.height=64;const g=c.getContext('2d');
+  g.fillStyle='#8a6a38';g.fillRect(0,0,256,64);g.strokeStyle='#e8cf96';g.lineWidth=5;g.lineCap='round';
+  for(let x=0;x<256;x+=64){g.beginPath();g.arc(x+22,32,13,Math.PI*.2,Math.PI*1.7);g.stroke();g.beginPath();g.arc(x+46,32,13,Math.PI*1.2,Math.PI*2.7);g.stroke();
+    g.fillStyle='#d9bb7c';g.beginPath();g.ellipse(x+34,32,6,11,0,0,Math.PI*2);g.fill()}
+  g.fillStyle='#f2dca8';g.fillRect(0,2,256,4);g.fillRect(0,58,256,4);
+  const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;return carvedT=t}
+let carvedM=null;
+function carvedGold(){if(carvedM)return carvedM;carvedM=GOLD.clone();carvedM.map=carvedTex();carvedM.bumpMap=carvedTex();carvedM.bumpScale=.035;carvedM.color.set(0xd8b878);carvedM.roughness=.38;return carvedM}
+/* one bar of a frame, length along x, with the ornament repeated every `rep` metres */
+function frameBar(len,wid,dep,mat,rep){const g=new T.BoxGeometry(len,wid,dep);if(rep){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*len/rep)}return new T.Mesh(g,mat)}
+/* a rectangular frame around (0,0): four bars, mitre-free, in the group's plane */
+function frame4(g,w,h,bw,dep,mat,z,rep){const out=[];
+  [[0,h/2+bw/2,w+bw*2,0],[0,-h/2-bw/2,w+bw*2,0],[-w/2-bw/2,0,h,Math.PI/2],[w/2+bw/2,0,h,Math.PI/2]].forEach(([x,y,len,rz])=>{const b=frameBar(len,bw,dep,mat,rep);b.position.set(x,y,z);b.rotation.z=rz;g.add(b);out.push(b)});return out}
+/* An exhibit on the wall, by the hall's frame style (STYLE.frame):
+   'niche'      — Hall 1: a niche in the wall with a stand-in bust on a plinth (no likeness), no frame
+   'gilt'       — carved gilt frame (Halls 2–3)
+   'gilt-heavy' — wider carved gilt with a bead and corner rosettes (Hall 4)
+   'black'      — thin black frame on a paper mat (Halls 5–7)
+   Every exhibit has a 0.3 × 0.2 m paper wall label to its right. Returns the group (hall-local y), hit meshes and label offset. */
+async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
+  const ST=STYLE[h],S=.78,fw=2.4*S,fh=3*S,cy=2.75,style=ST.frame;
   const g=new T.Group();g.position.set(side*(HW-.3),cy,z);g.rotation.y=-side*Math.PI/2;
-  const frame=new T.Mesh(new T.BoxGeometry(fw+.28,fh+.28,.14),GOLD);g.add(frame);
-  const inner=new T.Mesh(new T.BoxGeometry(fw+.1,fh+.1,.16),new T.MeshStandardMaterial({color:0x1a1814,roughness:.6}));g.add(inner);
-  const m=MEDIA.portraits[p.key];const ptex=m?await photoTex(m.src,true):pTex;if(m)p.media=m;
-  const pic=new T.Mesh(new T.PlaneGeometry(fw,fh),new T.MeshStandardMaterial({map:ptex,roughness:.55,emissive:0xffffff,emissiveMap:ptex,emissiveIntensity:.35}));pic.position.z=.09;g.add(pic);
-  const plate=new T.Mesh(new T.PlaneGeometry(1.4,.4),new T.MeshStandardMaterial({map:textTex([{t:p.name.length>22?p.name.split(' ').slice(-1)[0]:p.name,s:46,y:62,c:'#14263a',w:600},{t:p.dates||'Profile to be added',s:28,y:112,c:'#5d6570'}],620,168,{bg:'#f6f5f1'}),roughness:.5,emissive:0xffffff,emissiveIntensity:.25}));
-  plate.material.emissiveMap=plate.material.map;plate.position.set(0,-fh/2-.5,.02);g.add(plate);
-  const gl=new T.Mesh(new T.PlaneGeometry(4.6,6.4),glowM);gl.position.set(0,.6,-.05);g.add(gl);
-  const lampGlowM=new T.MeshBasicMaterial({color:0xffe6b8});
-  const arm=new T.Mesh(new T.CylinderGeometry(.022,.022,.42,8),GOLD);arm.rotation.x=Math.PI/2;arm.position.set(0,fh/2+.32,.21);g.add(arm);
-  const bar=new T.Mesh(new T.CylinderGeometry(.055,.055,fw*.55,16),GOLD);bar.rotation.z=Math.PI/2;bar.position.set(0,fh/2+.3,.43);g.add(bar);
-  const lip=new T.Mesh(new T.BoxGeometry(fw*.53,.012,.05),lampGlowM);lip.position.set(0,fh/2+.245,.43);g.add(lip);
-  if(!LIGHT){lampHalo=lampHalo||new T.MeshBasicMaterial({map:glowTex(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.75,color:0xffe2b0});
-    const halo=new T.Mesh(new T.PlaneGeometry(fw*.95,.7),lampHalo);halo.position.set(0,fh/2+.2,.45);g.add(halo)}
-  const pi=portraits.length;pic.userData.pi=pi;frame.userData.pi=pi;
-  return {group:g,pic,frame,hits:[pic,frame],cy}}
+  const pi=portraits.length;let pic=null,frame=null,hits=[],half=fw/2;
+  const m=MEDIA.portraits[p.key];if(m)p.media=m;
+  if(style==='niche'){half=1.1;
+    const nm=new T.MeshStandardMaterial({color:new T.Color(ST.wall).multiplyScalar(.72),roughness:.95});
+    const ym=(1.2+4.7)/2-cy,nh=3.5;
+    const back=new T.Mesh(new T.BoxGeometry(1.9,nh,.1),nm);back.position.set(0,ym,-1.0);g.add(back);
+    [-1,1].forEach(f=>{const sd=new T.Mesh(new T.BoxGeometry(.1,nh,.95),nm);sd.position.set(f*1.0,ym,-.52);g.add(sd)});
+    const top=new T.Mesh(new T.BoxGeometry(2.1,.1,.95),nm);top.position.set(0,4.7-cy+.05,-.52);g.add(top);
+    const shelf=new T.Mesh(new T.BoxGeometry(2.0,.1,1.0),MARBLE);shelf.position.set(0,1.2-cy-.05,-.5);g.add(shelf);
+    // marble surround and a gold keystone
+    [[-1.04,ym,.14,nh+.28],[1.04,ym,.14,nh+.28],[0,4.7-cy+.07,2.22,.14]].forEach(([x,y,w,hh])=>{const b=new T.Mesh(new T.BoxGeometry(w,hh,.08),MARBLE);b.position.set(x,y,-.02);g.add(b)});
+    const key=new T.Mesh(new T.BoxGeometry(.22,.26,.1),GOLD);key.position.set(0,4.7-cy+.07,0);g.add(key);
+    const plinth=new T.Mesh(new T.BoxGeometry(.66,.78,.56),MARBLE);plinth.position.set(0,1.2-cy+.39,-.48);plinth.castShadow=true;g.add(plinth);
+    const bust=bustOnly(new T.Vector3(0,1.2-cy+.78,-.48),1.12);g.add(bust);
+    frame=back;hits=[back,plinth,...bust.children];
+    if(!LIGHT){const sp=new T.SpotLight(ST.light.spot,5,4,.7,.8,1.6);sp.position.set(0,4.5-cy,.6);sp.target=bust;g.add(sp)}}
+  else{
+    const black=style==='black',heavy=style==='gilt-heavy';
+    let iw=fw,ih=fh;
+    if(black){// paper mat (passe-partout) with the picture inset, thin black frame
+      const mat=new T.Mesh(new T.BoxGeometry(fw+.44,fh+.44,.03),new T.MeshStandardMaterial({color:0xf6f5f1,roughness:.9}));mat.position.z=.035;g.add(mat);
+      const bm=new T.MeshStandardMaterial({color:0x111214,roughness:.45,metalness:.2});frame4(g,fw+.44,fh+.44,.045,.07,bm,.04).forEach(b=>hits.push(b));frame=mat;half=fw/2+.27}
+    else{const bw=heavy?.34:.2,dep=heavy?.22:.14;
+      const inner=new T.Mesh(new T.BoxGeometry(fw+.1,fh+.1,.12),new T.MeshStandardMaterial({color:0x1a1814,roughness:.6}));g.add(inner);
+      frame4(g,fw+.06,fh+.06,bw,dep,carvedGold(),.02,.24).forEach(b=>hits.push(b));
+      frame4(g,fw,fh,.035,dep+.03,GOLD,.03).forEach(b=>hits.push(b));   // inner gold lip
+      if(heavy){const bead=GOLD;[[0,fh/2+.06+bw+.03,fw+.06+bw*2+.1,0],[0,-(fh/2+.06+bw+.03),fw+.06+bw*2+.1,0],[-(fw/2+.06+bw+.03),0,fh+.06+bw*2+.1,Math.PI/2],[fw/2+.06+bw+.03,0,fh+.06+bw*2+.1,Math.PI/2]].forEach(([x,y,len,rz])=>{
+          const c=new T.Mesh(new T.CylinderGeometry(.04,.04,len,10),bead);c.rotation.z=rz+Math.PI/2;c.position.set(x,y,.05);g.add(c)});
+        [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>{const r=new T.Mesh(new T.CylinderGeometry(.11,.11,.08,20),GOLD);r.rotation.x=Math.PI/2;r.position.set(a*(fw/2+.06+bw/2),b*(fh/2+.06+bw/2),dep/2+.05);g.add(r)})}
+      frame=hits[0];half=fw/2+bw+(heavy?.1:0)}
+    const ptex=m?await photoTex(m.src,true):pTex;
+    pic=new T.Mesh(new T.PlaneGeometry(iw,ih),new T.MeshStandardMaterial({map:ptex,roughness:.55,emissive:0xffffff,emissiveMap:ptex,emissiveIntensity:.35}));pic.position.z=black?.055:.09;g.add(pic);hits.push(pic);
+    const gl=new T.Mesh(new T.PlaneGeometry(4.6,6.4),glowM);gl.position.set(0,.6,-.05);g.add(gl);
+    // picture lamp: brass in Halls 2–4, slim black in Halls 5–7
+    const lm=black?new T.MeshStandardMaterial({color:0x151618,roughness:.4,metalness:.5}):GOLD;const top=fh/2+(black?.27:.25);
+    const arm=new T.Mesh(new T.CylinderGeometry(.022,.022,.42,8),lm);arm.rotation.x=Math.PI/2;arm.position.set(0,top+.07,.21);g.add(arm);
+    const bar=new T.Mesh(new T.CylinderGeometry(black?.035:.055,black?.035:.055,fw*.55,16),lm);bar.rotation.z=Math.PI/2;bar.position.set(0,top+.05,.43);g.add(bar);
+    const lip=new T.Mesh(new T.BoxGeometry(fw*.53,.012,.05),new T.MeshBasicMaterial({color:0xffe6b8}));lip.position.set(0,top-.005,.43);g.add(lip);
+    if(!LIGHT){lampHalo=lampHalo||new T.MeshBasicMaterial({map:glowTex(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.75,color:0xffe2b0});
+      const halo=new T.Mesh(new T.PlaneGeometry(fw*.95,.7),lampHalo);halo.position.set(0,top-.05,.45);g.add(halo)}}
+  hits.forEach(o=>{o.userData.pi=pi});
+  // the wall label, to the right of the exhibit at reading height (1.55 m)
+  const lab=wallLabel(p);const lx=half+.42,ly=1.55-cy,lz=.01;lab.position.set(lx,ly,lz);g.add(lab);lab.children.forEach(o=>{o.userData.pi=pi});hits.push(...lab.children);
+  return {group:g,pic:pic||frame,frame,hits,cy,label:[lx,ly,lz]}}
 
 /* a small paper wall label (0.3 × 0.2 m): name, dates, one line from content.json, and the image credit or "Stand-in" */
 function wallLabel(p,o={}){const c=document.createElement('canvas');c.width=900;c.height=600;const g=c.getContext('2d');
@@ -888,7 +981,7 @@ function stepY(z){const fronts=[-16,-17.4,-18.8,-20.2,-21.6];let y=0;fronts.forE
 function buildTour(){
   const q=[{t:'walk',x:0,z:ROT.cz+2.6,hall:-1},{t:'look',yaw:0,dur:4,mosaic:true},{t:'walk',x:0,z:1.2}];
   for(let h=0;h<NH;h++){const z0=-h*L;q.push({t:'walk',x:0,z:z0-3,hall:h});
-    portraits.filter(p=>p.hall===h).forEach(p=>{q.push({t:'walk',x:p.side*2.3,z:p.z});q.push({t:'look',yaw:p.side<0?Math.PI/2:-Math.PI/2,dur:3.2,pi:portraits.indexOf(p)});const cs=caseList.find(c=>c.after===portraits.indexOf(p));if(cs)q.push({t:'look',yaw:p.side<0?-Math.PI/2:Math.PI/2,dur:3.4,ci:caseList.indexOf(cs)})});
+    portraits.filter(p=>p.hall===h).forEach(p=>{q.push({t:'walk',x:p.side*2.3,z:p.z});q.push({t:'look',yaw:p.side<0?Math.PI/2:-Math.PI/2,dur:4.2,pi:portraits.indexOf(p)});const cs=caseList.find(c=>c.after===portraits.indexOf(p));if(cs)q.push({t:'look',yaw:p.side<0?-Math.PI/2:Math.PI/2,dur:3.4,ci:caseList.indexOf(cs)})});
     q.push({t:'walk',x:0,z:z0-L+6});q.push({t:'walk',x:0,z:z0-L-1.5})}
   q.push({t:'walk',x:0,z:-NH*L+4.5});q.push({t:'end'});return q}
 
@@ -898,9 +991,12 @@ function setHall(h){st.hall=h;
   if(h<0){$('hTag').textContent='Rotunda';$('hTitle').innerHTML='The <em class="hl">rotunda</em>';$('hMeta').textContent='Guided tours start here';[...cells.children].forEach(c=>c.classList.remove('on'));return}
   const d=HALLS[h];$('hTag').textContent=`Hall ${h+1} of ${NH}`;$('hTitle').innerHTML=`${d.t1} <em class="hl">${d.t2}</em>`;$('hMeta').textContent=`${d.range} · ${d.ps.length} portraits`;
   [...cells.children].forEach((c,i)=>c.classList.toggle('on',i===h))}
+/* stopping at a portrait: the camera moves to read its wall label, with the edge of the exhibit in view */
+function readPose(i){const P=portraits[i];if(!P||!P.label)return null;const n=new T.Vector3(-P.side,0,0),along=new T.Vector3(0,0,Math.sign(P.z-P.label.z)||1);
+  const lt=P.label.clone().addScaledVector(along,.26);lt.y+=.05;const cp=lt.clone().addScaledVector(n,.86);cp.y=lt.y+.04;return {cp,lt}}
 function credit(m){return m?[m.credit,m.licence].filter(Boolean).join(' · '):''}
 function showPortrait(i){st.viewing=i;st.viewingC=-1;const n=$('now');if(i<0){n.classList.remove('on');return}const P=portraits[i].p;
-  $('nLbl').textContent=`Hall ${portraits[i].hall+1} · Now viewing`;$('nName').textContent=P.name;$('nDates').textContent=P.dates||'';$('nLine').textContent=P.line||'Profile to be added with CSP faculty.';
+  $('nLbl').textContent=`Hall ${portraits[i].hall+1} · Exhibit`;$('nName').textContent=P.name;$('nDates').textContent=P.dates||'';$('nLine').textContent=P.line||'Profile to be added with CSP faculty.';
   $('nSi').textContent=P.media?credit(P.media):'Stand-in portrait — licensed image to come';n.classList.add('on')}
 /* the rotunda's timeline mosaic: the seven syllabus periods (content.json module titles) */
 function showMosaic(on){st.viewing=-1;st.viewingC=-1;st.viewingM=on;const n=$('now');if(!on){n.classList.remove('on');return}
@@ -908,7 +1004,7 @@ function showMosaic(on){st.viewing=-1;st.viewingC=-1;st.viewingM=on;const n=$('n
   $('nLine').textContent=PERIODS.map(p=>p[0].replace(' Philosophy','')).join(' · ');$('nSi').textContent='Floor mosaic';n.classList.add('on')}
 function showBook(i){st.viewingC=i;st.viewing=-1;const n=$('now');if(i<0){n.classList.remove('on');return}const B=caseList[i].b;
   $('nLbl').textContent=`Hall ${caseList[i].hall+1} · Primary text`;$('nName').textContent=B.title;$('nDates').textContent=`${B.author} · ${B.year}`;$('nLine').textContent=B.line;
-  $('nSi').textContent=B.media?credit(B.media):'Typographic stand-in cover — edition cover to come';n.classList.add('on')}
+  $('nSi').textContent=B.media?credit(B.media):'Title page drawn from the book record — edition image to come';n.classList.add('on')}
 function syncButtons(){$('pauseBtn').textContent=st.paused?'Resume walk':'Pause walk';$('pauseBtn').style.display=st.auto?'':'none';
   $('modeBtn').setAttribute('aria-pressed',!st.auto);$('modeBtn').textContent=st.auto?'Walk myself':'Auto walk';
   $('speedBtn').textContent=`Speed ${st.speed}×`;$('speedBtn').style.display=st.auto?'':'none';
@@ -963,9 +1059,18 @@ $('modeBtn').onclick=()=>{st.auto=!st.auto;if(st.auto){const cur=avatar.position
   st.queue=st.queue.filter(a=>a.t!=='look'||(a.ci!==undefined?caseList[a.ci].z:portraits[a.pi].z)<cur.z-0.5)}st.paused=false;showPortrait(-1);syncButtons()};
 $('speedBtn').onclick=()=>{st.speed=st.speed===1?2:st.speed===2?4:1;syncButtons()};
 $('viewBtn').onclick=()=>{st.eye=!st.eye;avatar.visible=!st.eye;syncButtons()};
+/* the exhibit panel: opens from the pill (or E), pauses a running tour, Esc or Close returns */
+let exResume=false;
+function exhibitOpen(){return !$('exhibit').hidden}
+function openExhibit(){if(!$('now').classList.contains('on'))return;$('exTag').textContent=$('nLbl').textContent;$('exName').textContent=$('nName').textContent;
+  exResume=st.auto&&!st.paused;if(exResume){st.paused=true;syncButtons()}$('exhibit').hidden=false;$('exClose').focus()}
+function closeExhibit(){$('exhibit').hidden=true;if(exResume){st.paused=false;syncButtons()}exResume=false;$('openEx').focus()}
+$('openEx').onclick=openExhibit;$('exClose').onclick=closeExhibit;
 $('backBtn').onclick=toEntrance;$('end2Btn').onclick=toEntrance;
 $('againBtn').onclick=()=>{$('end').style.display='none';goInside()};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){st.keys[k]=true;if(st.where==='inside'&&st.auto){st.auto=false;showPortrait(-1);syncButtons()}e.preventDefault()}
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(exhibitOpen()){if(e.key==='Escape'){closeExhibit();e.preventDefault()}return}
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright'].includes(k)){st.keys[k]=true;st.read=null;if(st.where==='inside'&&st.auto){st.auto=false;showPortrait(-1);syncButtons()}e.preventDefault()}
+  if(k==='e'&&st.where==='inside'&&$('now').classList.contains('on')){openExhibit();e.preventDefault()}
   if(k==='enter'&&st.where==='entrance'&&document.activeElement===document.body)startIntro('enter');
   const onControl=e.target&&e.target.closest&&e.target.closest('button,a,input,select,textarea');
   if(e.key===' '&&!onControl){if(st.where==='intro'){toggleIntroPause();e.preventDefault()}else if(st.where==='inside'&&st.auto){st.paused=!st.paused;syncButtons();e.preventDefault()}}
@@ -979,7 +1084,7 @@ cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,moved:false}
 addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>4)drag.moved=true;
   if(drag.moved&&st.where==='inside'){if(st.auto){st.dragYaw-=dx*.004}else{st.yaw-=dx*.004}st.pitch=Math.max(-.5,Math.min(.5,st.pitch-dy*.003));drag.x=e.clientX;drag.y=e.clientY}});
 addEventListener('pointerup',e=>{if(drag&&!drag.moved&&st.where==='inside'){const ray=new T.Raycaster();ray.setFromCamera({x:e.clientX/W*2-1,y:-(e.clientY/H)*2+1},cam);
-  const hit=ray.intersectObjects(portraits.flatMap(p=>[p.pic,p.frame]).concat(caseList.flatMap(c=>c.hits)))[0];if(hit&&hit.distance<30){if(hit.object.userData.ci!==undefined)showBook(hit.object.userData.ci);else showPortrait(hit.object.userData.pi)}else showPortrait(-1)}drag=null});
+  const hit=ray.intersectObjects(portraits.flatMap(p=>p.hits).concat(caseList.flatMap(c=>c.hits)))[0];if(hit&&hit.distance<30){if(hit.object.userData.ci!==undefined)showBook(hit.object.userData.ci);else{showPortrait(hit.object.userData.pi);if(!st.auto)st.read=readPose(hit.object.userData.pi)}}else{showPortrait(-1);st.read=null}}drag=null});
 addEventListener('resize',setSize);
 
 /* ================= LOOP ================= */
@@ -1025,7 +1130,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
         if(job.t==='walk'){const dx=job.x-a.x,dz=job.z-a.z,d=Math.hypot(dx,dz);const v=1.5*st.speed*dt;
           if(d<=v||d<.02){a.x=job.x;a.z=job.z;st.queue.shift()}else{a.x+=dx/d*v;a.z+=dz/d*v;st.yaw=angTo(st.yaw,Math.atan2(-dx,-dz),Math.min(1,dt*5));moving=true}
           }
-        else if(job.t==='look'){st.yaw=angTo(st.yaw,job.yaw,Math.min(1,dt*4));if(job.mosaic){if(!st.viewingM)showMosaic(true)}else if(job.ci!==undefined){if(st.viewingC!==job.ci)showBook(job.ci)}else if(st.viewing!==job.pi)showPortrait(job.pi);job.dur-=dt*st.speed;if(job.dur<=0){st.queue.shift();showPortrait(-1);showMosaic(false)}}
+        else if(job.t==='look'){st.yaw=angTo(st.yaw,job.yaw,Math.min(1,dt*4));if(job.pi!==undefined&&!job.read){job.read=1;st.read=readPose(job.pi)}if(job.mosaic){if(!st.viewingM)showMosaic(true)}else if(job.ci!==undefined){if(st.viewingC!==job.ci)showBook(job.ci)}else if(st.viewing!==job.pi)showPortrait(job.pi);job.dur-=dt*st.speed;if(job.dur<=0){st.queue.shift();showPortrait(-1);showMosaic(false);st.read=null}}
         else if(job.t==='end'){st.queue.shift();st.paused=true;syncButtons();$('end').style.display='block'}}
       st.dragYaw*=Math.pow(.2,dt)}
     else if(!st.auto){const k=st.keys;const f=(k.w||k.arrowup?1:0)-(k.s||k.arrowdown?1:0);const t=(k.a||k.arrowleft?1:0)-(k.d||k.arrowright?1:0);
@@ -1042,7 +1147,8 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     if(!st.eye){if(cp.z>.25&&a.z>.25){const dx=cp.x,dz=cp.z-ROT.cz,d=Math.hypot(dx,dz),r=ROT.R-.5;if(d>r){cp.x=dx/d*r;cp.z=ROT.cz+dz/d*r}}
       else{cp.x=Math.max(-HW+.6,Math.min(HW-.6,cp.x));if(a.z<.25&&cp.z>-.6&&Math.abs(cp.x)>1.6)cp.z=-.6}
       for(let h=1;h<=NH;h++){const wz=-h*L;if(a.z<wz&&cp.z>wz-.6&&Math.abs(cp.x)>1.6)cp.z=wz-.6}}
-    const k=camSnap?1:Math.min(1,dt*(st.eye?10:3));cam.position.lerp(cp,k);camLook.lerp(lt,camSnap?1:Math.min(1,dt*5));cam.lookAt(camLook);camSnap=false;
+    if(st.read){cp=st.read.cp;lt=st.read.lt}
+    const k=camSnap||(REDUCED&&st.read)?1:Math.min(1,dt*(st.eye&&!st.read?10:3));cam.position.lerp(cp,k);camLook.lerp(lt,camSnap?1:Math.min(1,dt*5));cam.lookAt(camLook);camSnap=false;
     // move the few real spotlights to the portraits nearest the visitor
     spotTimer-=dt;if(spotTimer<=0){spotTimer=.25;const near=portraits.map(p=>({p,d:Math.abs(p.z-a.z)})).sort((x,y)=>x.d-y.d).slice(0,spots.length);
       near.forEach(({p},i)=>{const s=spots[i];s.position.set(p.side*(HW-2.6),p.y+2.6,p.z);s.target.position.set(p.side*(HW-.3),p.y,p.z);s.target.updateMatrixWorld()})}
@@ -1086,10 +1192,14 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    shafts:lightShafts.length,dust:!!dust,others:others.length,exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    shafts:lightShafts.length,dust:!!dust,others:others.length,exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
-    goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
+    goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
       const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h);syncButtons();camSnap=true;return true},
-    pitch:v=>{st.pitch=v}};   // test hook
+    pitch:v=>{st.pitch=v},
+    find:key=>portraits.findIndex(p=>p.p.key===key),
+    view:i=>{st.auto=false;st.queue=[];syncButtons();showPortrait(i);st.read=readPose(i)},
+    exhibits:()=>portraits.map(p=>({key:p.p.key,hall:p.hall,niche:p.niche,label:!!p.label})),
+    cases:()=>caseList.map(c=>({id:c.b.id,parts:c.grp.children.length}))};   // test hook
 })();
 </script></body></html>
