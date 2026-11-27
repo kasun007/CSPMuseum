@@ -33,3 +33,6 @@ npm-debug.log*
 .vercel
 *.tsbuildinfo
 next-env.d.ts
+
+# generated copy of design/walkthrough (scripts/sync-walkthrough.mjs)
+/public/walkthrough

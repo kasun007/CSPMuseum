@@ -15,9 +15,11 @@ export default async function Home({ params }: PageProps<'/[locale]'>) {
   setRequestLocale(locale)
   const t = await getTranslations('home')
   const tn = await getTranslations('nav')
+  const tm = await getTranslations('museum')
   const tc = await getTranslations('common')
   const store = await getStore(locale)
   const links = [
+    { href: '/museum/walkthrough', label: tm('walkthrough') },
     { href: '/syllabus', label: tn('syllabus') },
     { href: '/timeline', label: tn('timeline') },
     { href: '/texts', label: tn('texts') },

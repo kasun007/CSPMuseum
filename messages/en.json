@@ -156,7 +156,8 @@
     "opening": "Opening the museum…",
     "hallFurtherReading": "Hall {n} · Further reading",
     "library": "CSP Library",
-    "theatre": "Video Theatre"
+    "theatre": "Video Theatre",
+    "walkthrough": "Walk the museum"
   },
   "exhibit": {
     "label": "Exhibit: {name}",
@@ -486,5 +487,16 @@
     "seatedAt": "You are sitting in row {row}, seat {seat}",
     "walking": "Walk to any free seat, or press Take a seat",
     "findingSeat": "Finding your seat…"
+  },
+  "walkthrough": {
+    "title": "Walk the museum",
+    "tag": "Design walkthrough",
+    "headingBefore": "Walk the",
+    "headingHl": "museum",
+    "lead": "A guided walk from the forecourt, through the rotunda and all seven halls, each in the style of its era. Stop at a portrait to read its label; open the exhibit for more.",
+    "frameTitle": "The museum walkthrough: a 3D walk through the rotunda and seven halls",
+    "openFull": "Open full screen",
+    "note": "This is the museum's design walkthrough. Portraits are labelled stand-ins until licensed images are added.",
+    "enter": "Walk the museum"
   }
 }

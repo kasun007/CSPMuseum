@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // design reference sources (three.js r128 prototypes), not app code
     "design/**",
+    // generated copy of design/walkthrough (scripts/sync-walkthrough.mjs)
+    "public/walkthrough/**",
   ]),
 ]);
 

@@ -21,6 +21,7 @@ export default async function MuseumIndex({ params }: PageProps<'/[locale]/museu
   const tc = await getTranslations('common')
   const tl = await getTranslations('library')
   const tt = await getTranslations('theatre')
+  const tw = await getTranslations('walkthrough')
   const store = await getStore(locale)
   const eidos = store.videos().filter((v) => v.channel === 'eidos' && v.youtubeId)
   const card = (h: ReturnType<typeof store.halls>[number]) => {
@@ -71,6 +72,19 @@ export default async function MuseumIndex({ params }: PageProps<'/[locale]/museu
           <div className={s.actions}>
             <PillButton href="/museum/library" variant="ink" small dot>
               {tl('enter')}
+            </PillButton>
+          </div>
+        </Card>
+      </section>
+      <section className={s.section} aria-labelledby="walkthrough">
+        <SectionHeading id="walkthrough" before={tw('title')} />
+        <Card label={tw('tag')}>
+          <p className={s.small} style={{ color: 'var(--color-text)' }}>
+            {tw('lead')}
+          </p>
+          <div className={s.actions}>
+            <PillButton href="/museum/walkthrough" variant="ink" small dot>
+              {tw('enter')}
             </PillButton>
           </div>
         </Card>
