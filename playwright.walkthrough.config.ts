@@ -7,7 +7,8 @@ const gl = { launchOptions: { args: ['--use-angle=swiftshader', '--enable-unsafe
 export default defineConfig({
   testDir: 'tests/walkthrough',
   fullyParallel: false,
-  workers: 2,
+  // one browser at a time: two software-rendered (SwiftShader) 3D pages compete for the CPU and skew the timing checks
+  workers: 1,
   timeout: 240_000,
   reporter: 'list',
   use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },

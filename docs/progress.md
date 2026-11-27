@@ -165,3 +165,48 @@
   - **Stand up:** E or "Stand up" stops the film.
 - **Seating:** the auditorium was rebuilt with rows on rising treads (each row's legroom on its own step) and 96 chairs with armrests. Five generic visitors already sit in the audience.
 - **Code:** the layout is in `src/three/scenes/theaterLayout.ts` (unit-tested). `VisitorFigure` gained knees and a blendable seated pose (`motion.sit`).
+
+### Walkthrough design pass — eras, rotunda, labels, interface, people (2026-11-27)
+All in `design/walkthrough/` (the design prototype), in five commits.
+- **Group 1, each hall has its own era.**
+  - A `STYLE` table sets each hall's walls, trim, floor, frames, benches and light; see the *Era styles* table in `docs/design.md`.
+  - Doorways have carved lintels with "Hall N · title · dates" in gold, a marble sill where the floor changes, and floors stepping 0.15 m up and down.
+  - A domed **rotunda** sits between the vestibule and Hall 1:
+    - a timeline mosaic of the seven `content.json` periods with their dates;
+    - an oculus;
+    - a greyed doorway to the wing for Halls 8–11, signed "To be curated".
+    - Guided tours start here.
+  - Every hall has two benches on the centre line and an alcove for its key thinker:
+    - Plato, Aquinas, Kant, Hegel, Heidegger and Derrida, with name, dates and line from `content.json`;
+    - Meillassoux is a name-only record, so his label reads "To be added".
+  - Windows onto a night garden.
+- **Group 2, light and materials.**
+  - Era light: the hemisphere light, picture spots and skylight follow the visitor's hall.
+  - CC0 texture sets (marble, travertine, oak parquet, concrete, wall fabric, stone) are in `assets/textures/`, with source and licence for each in `assets/textures/CREDITS.md`. They come from ambientCG and Poly Haven, downloaded 2026-11-27. If a set is missing, the drawn texture stays.
+  - Full quality adds one shadow-casting light that follows the visitor, and a glow at each picture lamp.
+- **Group 3, exhibits.**
+  - Frames by era: carved gilt, heavier gilt in Hall 4, thin black on a paper mat in Halls 5–7.
+  - Hall 1's thinkers stand in wall niches as stand-in busts (generic forms, no likeness).
+  - A 0.3 × 0.2 m paper wall label beside every portrait: name, dates, the portrait's existing line from `content.json`, credit or "Stand-in".
+  - A tour stop or a click moves the camera to read the label. The card is now an "Open exhibit · name" pill that opens a card-in-card panel.
+  - Cases hold an open book (title page from the book record), a loose page and one generic object.
+- **Group 4, interface.**
+  - Quiet interface while walking (15% after 2 s).
+  - One card-in-card panel style; navy glass only on the bottom bar.
+  - The large hall title docks into the corner.
+  - A gold pointer ring names what it is over.
+  - Navy fades with the destination's name.
+- **Group 5, people.**
+  - Smooth, faceless mannequins in CSP neutrals.
+  - A guard by every doorway, a visitor on a bench in Halls 1, 3, 5 and 7, and talking pairs in Halls 1, 4 and 7.
+  - All idle slowly (still with reduced motion) and block the way in Walk myself.
+- **Performance.**
+  - Only five picture spots, which follow the visitor and also light the niches and alcoves.
+  - Texture images are uploaded to the GPU as they arrive, so the first frame inside never stalls.
+  - The entrance moon does not cast shadows.
+  - With reduced motion, the still "doors open" frame is drawn once, so the cut is punctual.
+- **Tests.** `tests/walkthrough/design.spec.ts` was added and `intro.spec.ts` updated: the tour now starts in the rotunda.
+  - Both run at 1440 × 900 and 390 × 844, and every test fails on any console error.
+  - **Result: 30 of 30 pass** (25 min, one browser at a time; `workers: 1` because two SwiftShader pages compete for the CPU and skew the timing checks). `pnpm check` passes.
+  - Screenshots are in `design/walkthrough/screens/`: each hall, the rotunda, wall labels, an open exhibit, a display case, the pointer, people, and Lightweight mode.
+- **Not yet ported** to the Next.js app (`src/three/…`). The app still has the previous hall design.

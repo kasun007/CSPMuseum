@@ -48,7 +48,7 @@ test('the rotunda, then each era hall', async ({ page }) => {
 
 test('light and materials: era light per hall, CC0 texture sets, shadows only in full quality', async ({ page }) => {
   await inside(page)
-  const s0 = (await walk(page)) as Record<string, unknown> & { light: boolean; shadows: boolean; textures: Record<string, boolean>; hemi: string }
+  const s0 = (await walk(page)) as unknown as { light: boolean; shadows: boolean; textures: Record<string, boolean>; hemi: string }
   expect(s0.shadows).toBe(!s0.light)
   await expect.poll(async () => Object.values(((await walk(page)) as unknown as { textures: Record<string, boolean> }).textures).every(Boolean), { timeout: 60_000 }).toBe(true)
   const hemi: string[] = []
@@ -104,7 +104,7 @@ test('interface: quiet while walking, card-in-card panels, hall title, pointer r
   await expect(page.locator('#fade')).toHaveCSS('background-color', 'rgb(20, 38, 58)')
   // quiet interface: walk for more than 2 s, the bar fades to 15%; a mouse move brings it back
   await place(page, 0, -12, 0)
-  await page.locator('canvas').click({ position: { x: 700, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 200, y: 140 } })
   await page.keyboard.down('w')
   await expect.poll(async () => ((await walk(page)) as unknown as { quiet: boolean }).quiet, { timeout: 30_000 }).toBe(true)
   await expect(page.locator('#bar')).toHaveCSS('opacity', '0.15', { timeout: 5000 })
@@ -134,7 +134,7 @@ test('reduced motion: no hall title animation, no glides, Lightweight works', as
   const s = await walk(page)
   expect(s.reduced).toBe(true)
   await place(page, 0, -L + 2.5, 0, false, 600)
-  await page.locator('canvas').click({ position: { x: 700, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 200, y: 140 } })
   await page.keyboard.down('w')
   await expect(page.locator('#hTag')).toHaveText('Hall 2 of 7', { timeout: 30_000 })
   await page.keyboard.up('w')
@@ -160,11 +160,27 @@ test('people: mannequins, a guard by every doorway, bench sitters, talking pairs
   await shot(page, 'people-hall-1')
   // walking into the guard beside Hall 2's doorway stops short of them
   await place(page, -2.95, -L - 3.2, Math.PI, false, 600)
-  await page.locator('canvas').click({ position: { x: 700, y: 120 } })
+  await page.locator('canvas').click({ position: { x: 200, y: 140 } })
   await page.keyboard.down('w')
   await page.waitForTimeout(2500)
   await page.keyboard.up('w')
   const a = (await walk(page)) as unknown as { avatar: { x: number; z: number } }
   expect(Math.hypot(a.avatar.x + 2.95, a.avatar.z - (-L - 1.05))).toBeGreaterThan(0.5)
   expect(a.avatar.z).toBeLessThan(-L - 1.4)
+})
+
+test('Lightweight mode: the simpler version runs the same museum (no shadows, no shafts, colour maps only)', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('csp-light', '1'))
+  await inside(page)
+  const s = (await walk(page)) as unknown as { light: boolean; shadows: boolean; shafts: number; dust: boolean; benches: number; alcoves: number }
+  expect(s.light).toBe(true)
+  expect(s.shadows).toBe(false)
+  expect(s.shafts).toBe(0)
+  expect(s.dust).toBe(false)
+  expect(s.benches).toBe(14)
+  expect(s.alcoves).toBe(7)
+  await place(page, 0, 18.4, 0, false, 2500)
+  await shot(page, 'lightweight-rotunda')
+  await place(page, 0, -3 * L - 3.5, 0, false, 2500)
+  await shot(page, 'lightweight-hall-4')
 })

@@ -145,15 +145,77 @@ The museum is a classical building rendered at night: marble is the brightest th
 
 | Element | Direction |
 | --- | --- |
-| Architecture | Greek-revival portico outside; inside, long galleries (about 14 × 44 m) with coffered ceilings, skylight strips, doorways between halls carrying the next hall's name |
-| Walls | Matte navy close to `color-ink`, marble dado, thin gold rail |
-| Floor | Large marble tiles with subtle veining and a soft reflection (about 20%) |
-| Frames | Gold, slightly metallic, dark inner mat; name plate in paper with navy Work Sans |
+| Architecture | Greek-revival portico outside; a domed rotunda inside the doors; then long galleries (about 15 × 44 m) with coffered ceilings and skylight strips; doorways between halls with carved lintels naming the next hall |
+| Walls | Each hall in its era's material and colour (see **Era styles** below), within the CSP palette plus muted era tones; doorway walls stay navy |
+| Floor | Each era's floor from a CC0 texture set (travertine, stone, oak parquet, marble, polished concrete), with a soft reflection in the visitor's hall in full quality |
+| Frames | By era: a niche with a stand-in bust (Hall 1), carved gilt (Halls 2–3), heavier carved gilt (Hall 4), thin black on a paper mat (Halls 5–7); a paper wall label beside each |
 | Sculpture | Marble busts on plinths at hall centres; where a real sculpture exists, a licensed scan or photograph replaces the stand-in |
 | Lighting | Low cool ambient; one warm spot per portrait; a warm pool on each bust; cool moonlight and warm uplights outside; light fog for depth |
 | Display cases | Marble plinth, gold trim, near-invisible glass edges, one spot per case |
 | Camera | Eye height 1.7 m, field of view about 58°; smooth acceleration; tours use eased paths between stops |
 | Atmosphere | Faint ambient sound (footsteps, room tone), off by default; no music under narration |
+
+### Era styles
+
+Each of the seven halls has its own era, set by one row of the `STYLE` table in `design/walkthrough/index.html`. Colours stay within the CSP palette plus muted era tones. Floors and wall coverings use CC0 texture sets; their sources and licences are in `design/walkthrough/assets/textures/CREDITS.md`.
+
+| Hall | Era | Walls and trim | Floor | Frames | Benches | Light |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | Ancient | Warm stone; Greek key band on the dado rail | Travertine | Wall niche, stand-in bust on a plinth | Stone | Cool daylight |
+| 2 | Medieval | Darker stone; arched doorways; tall narrow arched windows | Dark stone flags | Carved gilt | Oak | Candle-warm |
+| 3 | Early modern | Oak panelling to 2.4 m; built-in bookshelves (untitled spines) between bays | Oak parquet | Carved gilt | Oak | Warm daylight |
+| 4 | 19th century | Deep red damask | Marble | Heavy carved gilt, bead and corner rosettes | Red velvet, gilt legs | Warm lamplight |
+| 5 | Phenomenology and existentialism | Plain off-white | Pale marble | Thin black on a paper mat | Black leather, steel | Neutral |
+| 6 | Structuralism and post-structuralism | White | White marble with a grid of thin lines (1.5 m) | Thin black on a paper mat | Black leather, steel | Crisp |
+| 7 | Contemporary | Polished concrete; a glass partition; cool LED strips | Polished concrete | Thin black on a paper mat | Steel | Cool LED |
+
+- **Light per era.** The hemisphere light's colour and intensity, the picture spots and the skylight follow the visitor from hall to hall. In full quality, one shadow-casting light follows the visitor, so people, busts, cases and benches cast onto the floor. Each picture lamp has a soft glow.
+- **Doorways.** Each doorway has a carved stone lintel with "Hall N · title · dates" in gold, and a marble sill where the floor material changes. Floors step 0.15 m up and down from hall to hall.
+- **In every hall.** Two museum benches sit on the centre line, beside portraits, so the guided route passes 2.3 m to the side. One alcove holds the hall's key thinker as a stand-in bust with a paper label: Plato, Aquinas, Kant, Hegel, Heidegger, Derrida, Meillassoux (name only; dates and text to be added). Windows on the left wall look onto a night garden.
+- **Book cases.** Each case holds an open book whose title page is drawn from the book record, with a page of text lines, a loose page and one generic object (inkpot, candle, quill or pocket watch).
+
+### Rotunda
+
+A round, domed hall between the entrance vestibule and Hall 1. Guided tours start here.
+
+- **Floor.** A timeline mosaic in tesserae: seven coloured bands, one per syllabus period, with the period's name and dates as written in `data/seed/content.json`. It reads from the entrance toward Hall 1.
+- **Dome.** Coffered, with an oculus of light at the top. In full quality, a soft shaft of light falls from it.
+- **Doorways.**
+  - North: to Hall 1, with a carved lintel.
+  - South: the open bronze doors onto the night forecourt.
+  - West: the wing for Halls 8–11, greyed and closed with a rope, signed "To be curated".
+
+### Wall labels
+
+- **Size and position.** A paper label 0.3 × 0.2 m, beside each portrait or niche on the right, at 1.55 m. White card back, paper face.
+- **Content.**
+  - Name in navy.
+  - Dates in muted grey, or "Dates to be added".
+  - A short gold rule.
+  - One sentence from the philosopher's record in `content.json`, or "To be added".
+  - In small type, the image credit and licence, or "Stand-in — licensed portrait to come" ("Stand-in bust" for niches).
+- **Reading.** When the visitor stops at a portrait, on a tour stop or by clicking it, the camera moves to read the label with the edge of the exhibit in view. With reduced motion this is a cut.
+- **Opening the exhibit.** The floating card is replaced by a short pill, "Open exhibit · name". The pill, or E, opens the exhibit panel; Esc or Close returns. Opening the panel pauses a running tour.
+
+### Interface rules
+
+- **Single panel style.** Every panel is CSP card-in-card: white outer card, 8 px padding, paper inner panel, 24 px radius, a border instead of a shadow, navy text and a gold accent. That covers the exhibit, book and mosaic panel, the museum map and the end card. Navy glass is used only for the bottom control bar and the guided-tour narration bar.
+- **Quiet interface.** While the visitor walks, the control bar, map and hall title fade to 15% opacity after 2 s. A mouse move, touch, any key other than walking, or stopping brings them back.
+- **Hall title.** On entering a hall, a large centred title ("Hall 3 · Early modern", with dates underneath) fades in over 2 s, then shrinks into the top-left corner. With reduced motion it appears in the corner straight away.
+- **Pointer.** A small gold ring sits at the centre of the screen. Over a portrait, case, bench or doorway it grows and shows the object's name.
+- **Transitions.** Changes of scene fade to navy (`#14263a`, not black) with the destination's name shown. Crossing a doorway gives a short navy fade with the hall's name. With reduced motion the doorway fade is skipped and scene changes are cuts.
+
+### People
+
+- **Mannequins.** Every figure, the visitor included, is a smooth, faceless mannequin: rounded torso, tapered limbs with ball joints, an egg-shaped head. Material is soft and matte in CSP neutrals (paper, sand, line, muted, ink-soft, text).
+  - Faces stay featureless, and no figure depicts a real person.
+  - The visitor wears navy with a gold scarf; guards wear navy with a small gold badge.
+- **Who is there.**
+  - A guard by each doorway.
+  - A visitor on a bench in Halls 1, 3, 5 and 7.
+  - Two visitors facing each other as if talking in Halls 1, 4 and 7.
+  - Two visitors looking at portraits in every hall.
+- **Behaviour.** All of them idle slowly: breathing, a small weight shift, looking around. With reduced motion they are still. In Walk myself mode they block the visitor's way.
 
 ### Hall layout
 
@@ -215,7 +277,7 @@ Motion is slow and purposeful: it moves the visitor through space and never deco
 | Moment | Motion | Duration |
 | --- | --- | --- |
 | Enter the museum | Camera glides through the doorway into Hall 1 | about 1.5 s |
-| Between halls | Walk through the doorway, short fade | about 0.6 s |
+| Between halls | Walk through the doorway; short navy fade with the hall's name; large hall title docks into the corner | about 0.6 s, title 2 s |
 | Open exhibit | Background blur, panel rises 8 px and fades in | about 0.3 s |
 | Explore this philosopher | Camera moves toward the portrait, paper fades over | about 0.7 s |
 | Back to museum | Paper fades out to the saved position | about 0.5 s |

@@ -217,7 +217,7 @@ test('the guided walk still runs through all seven halls to the end card', async
   await expect.poll(async () => (await state(page)).where).toBe('inside')
   const seen = new Set<number>()
   const started = Date.now()
-  while (Date.now() - started < 200_000) {
+  while (Date.now() - started < 380_000) {
     seen.add((await state(page)).hall)
     if (await page.locator('#end').isVisible()) break
     await page.waitForTimeout(250)
