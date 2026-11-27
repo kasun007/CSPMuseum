@@ -45,7 +45,8 @@ async function open(page: Page, query = '') {
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 30_000 })
 }
 
-test('guided tour starts outside, the doors open before the visitor reaches them, then the walk continues in Hall 1', async ({ page }) => {
+test('guided tour starts outside, the doors open before the visitor reaches them, then the walk continues through the rotunda into Hall 1', async ({ page }) => {
+  test.setTimeout(480_000)
   await open(page)
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   const first = await state(page)
@@ -86,16 +87,18 @@ test('guided tour starts outside, the doors open before the visitor reaches them
 
   await expect.poll(async () => (await state(page)).where).toBe('inside')
   await expect(page.locator('#hud')).toHaveClass(/show/)
-  await expect(page.locator('#hTag')).toHaveText('Hall 1 of 7')
+  await expect(page.locator('#hTag')).toHaveText('Rotunda')
   await expect(page.locator('#narr')).toBeHidden()
   await page.waitForTimeout(900)
-  await shot(page, '4-inside-hall-1')
-  // the existing guided walk reaches the first portrait
-  await expect(page.locator('#nName')).toHaveText('Thales', { timeout: 60_000 })
+  await shot(page, '4-inside-rotunda')
+  // the guided walk stops at the timeline mosaic, enters Hall 1 and reaches the first portrait
+  await expect(page.locator('#nName')).toHaveText('Seven periods', { timeout: 90_000 })
+  await expect(page.locator('#hTag')).toHaveText('Hall 1 of 7', { timeout: 150_000 })
+  await expect(page.locator('#nName')).toHaveText('Thales', { timeout: 120_000 })
   expect((await state(page)).auto).toBe(true)
 })
 
-test('Pause tour freezes the visitor and the doors; Skip intro lands in Hall 1', async ({ page }) => {
+test('Pause tour freezes the visitor and the doors; Skip intro lands in the rotunda', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   await page.waitForTimeout(1500)
@@ -121,7 +124,7 @@ test('Pause tour freezes the visitor and the doors; Skip intro lands in Hall 1',
   await page.getByRole('button', { name: 'Skip intro' }).click()
   await expect.poll(async () => (await state(page)).where).toBe('inside')
   await expect(page.locator('#hud')).toHaveClass(/show/)
-  await expect(page.locator('#hTag')).toHaveText('Hall 1 of 7')
+  await expect(page.locator('#hTag')).toHaveText('Rotunda')
 })
 
 test('Enter the museum: same walk without narration, faster, then Walk myself', async ({ page }) => {
@@ -134,7 +137,7 @@ test('Enter the museum: same walk without narration, faster, then Walk myself', 
   expect(a.avatar.z - b.avatar.z).toBeGreaterThan(0)
   await expect.poll(async () => (await state(page)).where, { timeout: 180_000 }).toBe('inside')
   await expect(page.locator('#hud')).toHaveClass(/show/)
-  await expect(page.locator('#hTag')).toHaveText('Hall 1 of 7')
+  await expect(page.locator('#hTag')).toHaveText('Rotunda')
   expect((await state(page)).auto).toBe(false)
   await expect(page.getByRole('button', { name: 'Auto walk' })).toBeVisible()
 })
@@ -155,7 +158,7 @@ test('Esc skips the intro; Back to entrance steps outside and the doors close', 
   await expect(page.locator('#hero')).toHaveCSS('opacity', '1')
 })
 
-test('reduced motion: doors shown open, then a cut into Hall 1 within 2 s, no camera glide', async ({ page }) => {
+test('reduced motion: doors shown open, then a cut into the rotunda within 2 s, no camera glide', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await open(page)
   const hero = await state(page)
@@ -173,11 +176,11 @@ test('reduced motion: doors shown open, then a cut into Hall 1 within 2 s, no ca
   expect(s.where).toBe('inside')
   expect(Date.now() - t0).toBeLessThan(2000)
   await expect(page.locator('#hud')).toHaveClass(/show/)
-  await expect(page.locator('#hTag')).toHaveText('Hall 1 of 7')
+  await expect(page.locator('#hTag')).toHaveText('Rotunda')
   await expect(page.locator('#nSub')).toHaveText('')
 })
 
-test('inside Hall 1 the entry doors stand open onto the night forecourt', async ({ page }) => {
+test('inside, the rotunda\'s entrance doors stand open onto the night forecourt', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: /Enter the museum/ }).click()
   await page.keyboard.press('Escape') // Esc skips the intro for "Enter" as well
@@ -190,7 +193,7 @@ test('inside Hall 1 the entry doors stand open onto the night forecourt', async 
   await expect.poll(async () => (await state(page)).yaw, { timeout: 30_000, intervals: [20] }).toBeGreaterThan(Math.PI - 0.08)
   await page.keyboard.up('a')
   await page.waitForTimeout(800)
-  await shot(page, '5-hall-1-doors-open-to-forecourt')
+  await shot(page, '5-rotunda-doors-open-to-forecourt')
 })
 
 test('Lightweight mode has no light shafts or dust; full mode has both', async ({ page }) => {
@@ -207,6 +210,7 @@ test('Lightweight mode has no light shafts or dust; full mode has both', async (
 })
 
 test('the guided walk still runs through all seven halls to the end card', async ({ page }) => {
+  test.setTimeout(420_000)
   await open(page, '?speed=16')
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   await page.keyboard.press('Escape')
@@ -219,5 +223,6 @@ test('the guided walk still runs through all seven halls to the end card', async
     await page.waitForTimeout(250)
   }
   await expect(page.locator('#end')).toBeVisible()
-  expect([...seen].sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
+  expect([...seen].filter((h) => h >= 0).sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
+  expect(seen.has(-1)).toBe(true) // the tour starts in the rotunda
 })
