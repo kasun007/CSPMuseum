@@ -1,7 +1,7 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /* Design changes of 2026-11-27: era halls, rotunda, labels, quiet interface, people. Screenshots go to design/walkthrough/screens/. */
-type Walk = { find: (k: string) => number; view: (i: number) => void; exhibits: () => { key: string; hall: number; niche: boolean; label: boolean }[]; cases: () => { id: string; parts: number }[]; state: () => Record<string, unknown> & { where: string; hall: number; light: boolean; reduced: boolean }; goto: (x: number, z: number, yaw?: number, eye?: boolean) => boolean; pitch: (v: number) => void }
+type Walk = { library: () => string[]; openLib: (i: number) => void; find: (k: string) => number; view: (i: number) => void; exhibits: () => { key: string; hall: number; niche: boolean; label: boolean }[]; cases: () => { id: string; parts: number }[]; state: () => Record<string, unknown> & { where: string; hall: number; light: boolean; reduced: boolean }; goto: (x: number, z: number, yaw?: number, eye?: boolean) => boolean; pitch: (v: number) => void }
 const walk = (page: Page) => page.evaluate(() => (window as unknown as { __walk: Walk }).__walk.state())
 const L = 44
 const shot = (page: Page, name: string) => page.screenshot({ path: `design/walkthrough/screens/${test.info().project.name}-${name}.png` })
@@ -183,4 +183,32 @@ test('Lightweight mode: the simpler version runs the same museum (no shadows, no
   await shot(page, 'lightweight-rotunda')
   await place(page, 0, -3 * L - 3.5, 0, false, 2500)
   await shot(page, 'lightweight-hall-4')
+})
+
+test('CSP Library: only CSP publications, face-out; a book opens its card; supplied photos hang in their frames', async ({ page }) => {
+  await inside(page)
+  const titles = await page.evaluate(() => (window as unknown as { __walk: Walk }).__walk.library())
+  expect(titles).toEqual(['The Realness of the Artistic Object', 'Philosophical Papers', 'Being and Thought', 'Politics of Universality', 'An Introduction to an Alternative Nalinism', 'After Finitude (Sinhala)'])
+  await page.getByRole('button', { name: 'CSP Library' }).click()
+  await expect(page.locator('#hTag')).toHaveText('CSP Library', { timeout: 30_000 })
+  await expect(page.locator('#fade')).toHaveCSS('opacity', '0', { timeout: 30_000 })
+  await page.waitForTimeout(2500)
+  await shot(page, 'library')
+  await page.evaluate(() => (window as unknown as { __walk: Walk }).__walk.openLib(1))
+  await page.getByRole('button', { name: /Open exhibit · Philosophical Papers/ }).click()
+  const dlg = page.getByRole('dialog')
+  await expect(dlg).toContainText('ed. Ranga Manupriya')
+  await expect(dlg).toContainText('Price: Rs. 1,650 · Launched: To be added')
+  await expect(dlg.getByRole('link', { name: 'View on csp.lk' })).toHaveAttribute('href', 'https://csp.lk/en/books/index.html')
+  await shot(page, 'library-book')
+  await page.keyboard.press('Escape')
+  // a supplied test photo in a Hall 3 frame, labelled as a test image
+  const d = await page.evaluate(() => (window as unknown as { __walk: Walk }).__walk.find('descartes'))
+  await place(page, 0, -2 * L - 14, 0, false, 600)
+  await page.evaluate((i) => (window as unknown as { __walk: Walk }).__walk.view(i), d)
+  await page.getByRole('button', { name: /Open exhibit · René Descartes/ }).click()
+  await expect(page.getByRole('dialog')).toContainText('Test image supplied by the site owner')
+  await page.keyboard.press('Escape')
+  await place(page, 2.3, -2 * L - 16, Math.PI / 2, true, 3000)
+  await shot(page, 'test-photo-descartes')
 })

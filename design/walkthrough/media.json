@@ -1,4 +1,40 @@
 {
-  "portraits": {},
+  "portraits": {
+    "socrates": {
+      "src": "portraits/socrates.jpg",
+      "credit": "Photograph supplied by the site owner (photographer to be confirmed)",
+      "licence": "Licence to be confirmed before launch",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "aristotle": {
+      "src": "portraits/aristotle.jpg",
+      "credit": "Photograph supplied by the site owner (photographer to be confirmed)",
+      "licence": "Licence to be confirmed before launch",
+      "source": "Supplied by the site owner on 2026-11-26; source page to be recorded",
+      "pending": true
+    },
+    "descartes": {
+      "src": "portraits/test-descartes.jpg",
+      "credit": "Test image supplied by the site owner — not a portrait of this philosopher",
+      "licence": "Licence to be confirmed; replace before launch",
+      "source": "Supplied by the site owner on 2026-11-27 for testing",
+      "test": true
+    },
+    "foucault": {
+      "src": "portraits/test-foucault.jpg",
+      "credit": "Test image supplied by the site owner — not a portrait of this philosopher",
+      "licence": "Licence to be confirmed; replace before launch",
+      "source": "Supplied by the site owner on 2026-11-27 for testing",
+      "test": true
+    },
+    "butler": {
+      "src": "portraits/test-butler.jpg",
+      "credit": "Test image supplied by the site owner — not a portrait of this philosopher",
+      "licence": "Licence to be confirmed; replace before launch",
+      "source": "Supplied by the site owner on 2026-11-27 for testing",
+      "test": true
+    }
+  },
   "books": {}
 }

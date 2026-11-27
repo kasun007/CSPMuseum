@@ -220,3 +220,11 @@ All in `design/walkthrough/` (the design prototype), in five commits.
 - **Shared settings:** the walkthrough honours the site's reduced-motion and Lightweight settings (`csp:reduced-motion`, `csp:lightweight`).
 - **Way back:** its logo links back to the site.
 - **Tests:** `tests/e2e/entrance-doors.spec.ts` now checks this handover. The app's own in-page door sequence is no longer used from the home page; its code is left in place.
+
+### Walkthrough: CSP Library and supplied photos (2026-11-27)
+- **CSP Library:** a reading room off the rotunda's east door, also reached by the **CSP Library** button and shown on the map.
+  - It holds only CSP's six publications from `data/seed/sri-lanka.json`. Each stands face-out in its own lit bookcase, with spare copies of the same book; no other titles appear.
+  - A book card shows title, authors, price and launch date ("To be added" when missing), the CSP cover credit, and **View on csp.lk**.
+- **Supplied photos:**
+  - Socrates and Aristotle (supplied 2026-11-26) hang in their Hall 1 niches in place of the stand-in bust. Their credit and licence are still to be confirmed.
+  - Three test photos supplied on 2026-11-27 hang in the Descartes, Foucault and Butler frames. Every label and card says "Test image — not a portrait of this philosopher". **Replace them before launch.**
