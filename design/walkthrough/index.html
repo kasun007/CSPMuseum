@@ -728,6 +728,13 @@ async function buildHall(h,M){
   // two museum benches on the centre line, beside portraits (the guided route is then 2.3 m to the side)
   [1,Math.max(1,n-2)].filter((k,i,a)=>a.indexOf(k)===i).forEach(k=>{const z=portraitZ(h,k);const b=makeBench(S.bench);b.position.set(0,0,z);hg.add(b);
     benches.push({x:0,z,hall:h});b.traverse(o=>{if(o.isMesh)benchHits.push(o)});blockers.push({x0:-.42,x1:.42,z0:z-1.02,z1:z+1.02})});
+  // life: a guard by the doorway into this hall, a visitor on a bench in every other hall, two talking in Halls 1, 4 and 7
+  {const gx=(h%2?-1:1)*2.95,gz=z0-1.05;const gd=makePerson(GUARD_LOOK);gd.position.set(gx,lv,gz);gd.rotation.y=0;scene.add(gd);people.push({g:gd,x:gx,z:gz,r:.55,seed:h*1.7,kind:'guard'})}
+  if(h%2===0){const bz=portraitZ(h,1),side=1;const sp=makePerson(OTHER_LOOKS[(h+3)%OTHER_LOOKS.length]);sp.userData.p.sit=1;sp.position.set(-.06*side,lv,bz+.35);sp.rotation.y=-side*Math.PI/2;scene.add(sp);
+    animatePerson(sp,0,false,1);people.push({g:sp,x:.2,z:bz+.35,r:.5,seed:h*2.3+1,kind:'sit'})}
+  if(h===0||h===3||h===6){const wz=portraitZ(h,1);[[wz+.55,0],[wz-.55,Math.PI]].forEach(([pz,ry],i)=>{const tp=makePerson(OTHER_LOOKS[(h+i*2)%OTHER_LOOKS.length]);tp.position.set(-4.2,lv,pz);tp.rotation.y=ry;scene.add(tp);
+    people.push({g:tp,x:-4.2,z:pz,r:.5,seed:h*3.1+i*1.3,kind:'talk'})})}
+  if(h===NH-1){const gd=makePerson(GUARD_LOOK);const gz=z0-L+1.05;gd.position.set(-2.95,lv,gz);gd.rotation.y=Math.PI;scene.add(gd);people.push({g:gd,x:-2.95,z:gz,r:.55,seed:9.1,kind:'guard'})}
   // two busts flanking the far doorway
   [-1,1].forEach(s=>{const b=bust3D(new T.Vector3(s*4.3,0,z0-L+3.2),.62);scene.remove(b);hg.add(b);busts.push({x:s*4.3,z:z0-L+3.2,r:.9});const sh=contactShadow(.75,LIGHT?.55:.25);sh.position.set(s*4.3,.014,z0-L+3.2);hg.add(sh)});
   // stanchions: gold ball tops, round bases, navy velvet ropes that sag between posts
@@ -959,47 +966,55 @@ function wallLabel(p,o={}){const c=document.createElement('canvas');c.width=900;
   grp.userData.label=true;return grp}
 
 /* ================= PEOPLE ================= */
-/* makePerson: hips and knees, shoulders and elbows, a head group, an optional gold scarf and a contact shadow.
-   Forward is −z. animatePerson bends knees and elbows while walking. */
+/* makePerson: a smooth, faceless mannequin — rounded torso, tapered limbs with ball joints, an egg-shaped head,
+   soft matte material in CSP neutrals. Joints: hips and knees, shoulders and elbows, a head group. Forward is −z.
+   animatePerson keeps the walk cycle; P.sit (0–1) blends into a seated pose; idlePerson breathes and looks around. */
 function makePerson(o){
-  const M=(c,r=.75)=>new T.MeshStandardMaterial({color:c,roughness:r});
-  const coat=M(o.coat),trou=M(o.trousers),skin=M(o.skin,.6),hair=M(o.hair,.9),shoe=M(0x0b0b0c,.5);
+  const seg=LIGHT?10:20;
+  const M=c=>new T.MeshStandardMaterial({color:c,roughness:.88,metalness:0});
+  const skin=M(o.body),limb=M(o.limbs||o.body),joint=M(o.joints||o.limbs||o.body);
   const g=new T.Group(),body=new T.Group();g.add(body);
-  const seg=(r1,r2,len,mat)=>{const m=new T.Mesh(new T.CylinderGeometry(r1,r2,len,12),mat);m.position.y=-len/2;return m};
-  const add=(mesh,y,sx=1,sy=1,sz=1)=>{mesh.position.y=y;mesh.scale.set(sx,sy,sz);body.add(mesh);return mesh};
-  add(new T.Mesh(new T.CylinderGeometry(.2,.17,.62,16),coat),1.2);
-  add(new T.Mesh(new T.CylinderGeometry(.17,o.long?.24:.2,o.long?.42:.22,16),coat),o.long?.72:.82);
-  add(new T.Mesh(new T.SphereGeometry(.2,16,10),coat),1.5,1.2,.45,.8);
-  if(o.scarf){const sc=new T.Mesh(new T.TorusGeometry(.1,.035,8,20),GOLD);sc.rotation.x=Math.PI/2;add(sc,1.55)}
-  add(new T.Mesh(new T.CylinderGeometry(.055,.06,.1,10),skin),1.58);
-  const head=new T.Group();head.position.y=1.62;body.add(head);
-  const hd=new T.Mesh(new T.SphereGeometry(.115,20,16),skin);hd.scale.set(1,1.15,1.05);hd.position.y=.09;head.add(hd);
-  const hr=new T.Mesh(new T.SphereGeometry(.12,20,12,0,Math.PI*2,0,Math.PI/2),hair);hr.position.set(0,.11,.01);hr.scale.set(1.02,1.05,1.08);head.add(hr);
-  const P={body,head,phase:Math.random()*6,m:0};
+  const tube=(r1,r2,len,mat)=>{const m=new T.Mesh(new T.CylinderGeometry(r1,r2,len,seg),mat);m.position.y=-len/2;return m};
+  const ball=(r,mat,y=0)=>{const m=new T.Mesh(new T.SphereGeometry(r,seg,Math.max(8,seg*.6)),mat);m.position.y=y;return m};
+  // pelvis and torso (lathe, flattened front to back), neck, head
+  const pel=ball(.17,skin,.92);pel.scale.set(1.08,.72,.78);body.add(pel);
+  const prof=[[0,0],[.15,0],[.165,.07],[.142,.2],[.16,.33],[.195,.46],[.19,.53],[.12,.6],[.06,.63],[0,.635]].map(([x,y])=>new T.Vector2(x,y));
+  const torso=new T.Mesh(new T.LatheGeometry(prof,seg+4),skin);torso.position.y=.92;torso.scale.z=.74;body.add(torso);
+  const neck=new T.Mesh(new T.CylinderGeometry(.045,.055,.12,seg),skin);neck.position.y=1.58;body.add(neck);
+  const head=new T.Group();head.position.y=1.63;body.add(head);
+  const hd=ball(.108,skin,.1);hd.scale.set(.92,1.24,1.02);head.add(hd);
+  if(o.scarf){const sc=new T.Mesh(new T.TorusGeometry(.085,.03,8,20),GOLD);sc.rotation.x=Math.PI/2;sc.position.y=1.545;body.add(sc)}
+  if(o.badge){const bd=new T.Mesh(new T.CylinderGeometry(.03,.03,.01,16),GOLD);bd.rotation.x=Math.PI/2;bd.position.set(-.09,1.38,-.13);body.add(bd)}
+  const P={body,head,phase:Math.random()*6,m:0,sit:0};
   [['L',-1],['R',1]].forEach(([n,sx])=>{
-    const hip=new T.Group();hip.position.set(sx*.1,.88,0);hip.add(seg(.072,.062,.44,trou));const knee=new T.Group();knee.position.y=-.44;hip.add(knee);
-    knee.add(seg(.06,.05,.41,trou));const ft=new T.Mesh(new T.BoxGeometry(.1,.07,.24),shoe);ft.position.set(0,-.43,-.05);knee.add(ft);body.add(hip);
-    const sh=new T.Group();sh.position.set(sx*.26,1.48,0);sh.add(seg(.052,.046,.3,coat));const el=new T.Group();el.position.y=-.3;sh.add(el);
-    el.add(seg(.044,.038,.28,coat));const hand=new T.Mesh(new T.SphereGeometry(.045,10,8),skin);hand.position.y=-.31;el.add(hand);body.add(sh);
+    const hip=new T.Group();hip.position.set(sx*.095,.9,0);hip.add(ball(.075,joint),tube(.078,.058,.44,limb));const knee=new T.Group();knee.position.y=-.44;hip.add(knee);
+    knee.add(ball(.058,joint),tube(.057,.042,.41,limb));const ft=ball(.05,limb,-.42);ft.scale.set(.9,.62,2.1);ft.position.z=-.05;knee.add(ft);body.add(hip);
+    const sh=new T.Group();sh.position.set(sx*.235,1.47,0);sh.add(ball(.062,joint),tube(.054,.044,.29,limb));const el=new T.Group();el.position.y=-.29;sh.add(el);
+    el.add(ball(.044,joint),tube(.043,.034,.27,limb));const hand=ball(.04,limb,-.3);hand.scale.set(.8,1.5,.55);el.add(hand);body.add(sh);
     P['hip'+n]=hip;P['knee'+n]=knee;P['sh'+n]=sh;P['el'+n]=el});
   g.add(contactShadow(.45,LIGHT?.5:.22));
-  if(!LIGHT)g.traverse(o=>{if(o.isMesh&&o.material!==shadowT&&!o.material.transparent)o.castShadow=true});
+  if(!LIGHT)g.traverse(c=>{if(c.isMesh&&!c.material.transparent)c.castShadow=true});
   g.userData.p=P;return g}
-function animatePerson(g,dt,moving,rate){const P=g.userData.p;P.m+=((moving?1:0)-P.m)*Math.min(1,dt*6);const m=P.m;P.phase+=dt*rate*7.2;const s=Math.sin(P.phase);
-  P.hipL.rotation.x=s*.5*m;P.hipR.rotation.x=-s*.5*m;
-  P.kneeL.rotation.x=-(Math.max(0,-s)*.85*m+.04);P.kneeR.rotation.x=-(Math.max(0,s)*.85*m+.04);   // a knee bends as its leg swings back
-  P.shL.rotation.x=-s*.45*m;P.shR.rotation.x=s*.45*m;
-  P.elL.rotation.x=(.15+.4*Math.max(0,-s))*m+.08;P.elR.rotation.x=(.15+.4*Math.max(0,s))*m+.08;      // elbows bend on the forward swing
-  P.body.position.y=Math.abs(Math.cos(P.phase))*.035*m}
-/* clothes and skin tones for the other visitors */
-const OTHER_LOOKS=[
-  {coat:0x5a3a2a,trousers:0x2a2420,skin:0x8d5524,hair:0x120d0a},{coat:0x2f4a3a,trousers:0x1d2324,skin:0xf1c27d,hair:0x6b4a2b},
-  {coat:0x6b2b2b,trousers:0x22252b,skin:0xc68642,hair:0x1a1410,long:true},{coat:0x7a6a50,trousers:0x2f3a46,skin:0xe0ac69,hair:0x3b2a1e},
-  {coat:0x3a3a3a,trousers:0x1a1a1c,skin:0x5c3a21,hair:0x0d0b0a},{coat:0x4a5a72,trousers:0x2a2a30,skin:0xffdbac,hair:0xa67b4f,long:true},
-  {coat:0x584060,trousers:0x1f1c24,skin:0xa16e4b,hair:0x2a1c14}];
+function animatePerson(g,dt,moving,rate){const P=g.userData.p;P.m+=((moving?1:0)-P.m)*Math.min(1,dt*6);const m=P.m*(1-P.sit);P.phase+=dt*rate*7.2;const s=Math.sin(P.phase),q=P.sit;
+  P.hipL.rotation.x=s*.5*m+q*Math.PI/2;P.hipR.rotation.x=-s*.5*m+q*Math.PI/2;
+  P.kneeL.rotation.x=-(Math.max(0,-s)*.85*m+.04)-q*Math.PI/2;P.kneeR.rotation.x=-(Math.max(0,s)*.85*m+.04)-q*Math.PI/2;   // a knee bends as its leg swings back
+  P.shL.rotation.x=-s*.45*m+q*.38;P.shR.rotation.x=s*.45*m+q*.38;
+  P.elL.rotation.x=(.15+.4*Math.max(0,-s))*m+.08+q*.85;P.elR.rotation.x=(.15+.4*Math.max(0,s))*m+.08+q*.85;      // elbows bend on the forward swing; hands on the lap when seated
+  P.body.position.y=Math.abs(Math.cos(P.phase))*.035*m-q*.4}
+/* standing or seated figures idle slowly: breathing, a small weight shift, looking around; talkers turn to each other and gesture.
+   Frozen with reduced motion. */
+function idlePerson(f,t){const P=f.g.userData.p,k=f.seed;if(REDUCED)return;
+  P.body.position.y=-P.sit*.4+Math.sin(t*1.1+k)*.004;P.body.rotation.z=(1-P.sit)*Math.sin(t*.32+k)*.014;
+  if(f.kind==='talk'){P.head.rotation.y=Math.sin(t*.45+k)*.12;P.head.rotation.x=Math.max(0,Math.sin(t*1.6+k))*.06;const g2=Math.max(0,Math.sin(t*.7+k));P.shR.rotation.x=.12+g2*.45;P.elR.rotation.x=.3+g2*.7}
+  else P.head.rotation.y=Math.sin(t*.35+k)*(f.kind==='guard'?.3:.45)}
+/* clothes for the other visitors: CSP neutrals only (paper, sand, line, muted, ink-soft, text) */
+const OTHER_LOOKS=[{body:0xefe8da,limbs:0x5d6570},{body:0xe3e1db,limbs:0x22384f},{body:0x5d6570,limbs:0x2b3138},{body:0xf6f5f1,limbs:0x5d6570},
+  {body:0x22384f,limbs:0xe3e1db},{body:0x2b3138,limbs:0xefe8da},{body:0xe3e1db,limbs:0x2b3138}];
+const GUARD_LOOK={body:0x14263a,limbs:0x14263a,joints:0x22384f,badge:true};
+const people=[];   // guards, seated visitors, talkers: {g,x,z,r,seed,kind}
 
 /* ================= THE VISITOR ================= */
-const avatar=makePerson({coat:0x22384f,trousers:0x101c2b,skin:0xd9c3a5,hair:0x1d1a17,scarf:true});
+const avatar=makePerson({body:0x22384f,limbs:0x22384f,joints:0x14263a,scarf:true});
 function animateBody(dt,moving,rate){animatePerson(avatar,dt,moving,rate);avatar.position.y=avatar.userData.baseY||0}
 
 /* ================= STATE ================= */
@@ -1158,7 +1173,7 @@ function collide(p){
   busts.forEach(b=>{const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<b.r){p.x=b.x+dx/d*b.r;p.z=b.z+dz/d*b.r}});
   blockers.forEach(b=>{const r=.3;if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r){const o=[p.x-(b.x0-r),(b.x1+r)-p.x,p.z-(b.z0-r),(b.z1+r)-p.z];const m=Math.min(...o);
     if(m===o[0])p.x=b.x0-r;else if(m===o[1])p.x=b.x1+r;else if(m===o[2])p.z=b.z0-r;else p.z=b.z1+r}});
-  others.forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,r=o.r||.6;if(d<r){p.x=o.x+dx/d*r;p.z=o.z+dz/d*r}})}
+  others.concat(people).forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,r=o.r||.6;if(d<r){p.x=o.x+dx/d*r;p.z=o.z+dz/d*r}})}
 function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
   if(!(st.where==='intro'&&intro&&intro.paused))stepDoors(dt);   // a paused tour freezes the doors mid-swing
   if(st.where==='intro'&&intro){const I=intro,a=avatar.position,P=DOORS;
@@ -1215,7 +1230,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
     // the floor mirror sits under the visitor's hall; that hall's floor turns slightly see-through over it
     if(floorMirror){floorMirror.visible=st.hall>=0;if(st.hall>=0&&floorMirror.userData.h!==st.hall){floorMirror.userData.h=st.hall;floorMirror.position.set(0,hallLevel(st.hall)-.002,-st.hall*L-L/2);
       hallFloors.forEach((m,i)=>{const on=i===st.hall;m.transparent=on;m.opacity=on?.86:1;m.needsUpdate=true})}}
-    others.forEach(o=>{o.g.userData.p.head.rotation.y=Math.sin(now*.00035+o.seed)*.45});   // slowly looking around
+    const tt=now*.001;others.forEach(o=>idlePerson({g:o.g,seed:o.seed,kind:'stand'},tt));people.forEach(f=>idlePerson(f,tt));   // everyone idles slowly
     if(dust){const d=dust.geometry.attributes.position,arr=d.array,tt=now*.001;
       for(let i=0;i<arr.length;i+=3){arr[i+1]+=(.02+(i%7)*.004)*dt;arr[i]+=Math.sin(tt+i)*.03*dt;arr[i+2]+=Math.cos(tt*.7+i)*.03*dt;
         if(arr[i+1]>6.4)arr[i+1]=.3;if(arr[i]-a.x>6)arr[i]-=12;else if(arr[i]-a.x<-6)arr[i]+=12;if(arr[i+2]-a.z>8)arr[i+2]-=16;else if(arr[i+2]-a.z<-8)arr[i+2]+=16}
@@ -1250,7 +1265,7 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    shafts:lightShafts.length,dust:!!dust,others:others.length,exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
     goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
       const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h,{instant:true});syncButtons();camSnap=true;wake();return true},

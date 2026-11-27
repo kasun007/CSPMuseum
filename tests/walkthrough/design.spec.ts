@@ -146,3 +146,25 @@ test('reduced motion: no hall title animation, no glides, Lightweight works', as
   await page.waitForTimeout(400)
   expect(((await walk(page)) as unknown as { settled: boolean }).settled).toBe(true)
 })
+
+test('people: mannequins, a guard by every doorway, bench sitters, talking pairs; they block the way', async ({ page }) => {
+  await inside(page)
+  const s = (await walk(page)) as unknown as { people: string[]; others: number }
+  const count = (k: string) => s.people.filter((p) => p === k).length
+  expect(count('guard')).toBe(8)
+  expect(count('sit')).toBe(4)
+  expect(count('talk')).toBe(6)
+  expect(s.others).toBe(14)
+  // Hall 1: the talking pair by the windows and the visitor on the bench
+  await place(page, 1.2, -4.5, 0.35, false, 3000)
+  await shot(page, 'people-hall-1')
+  // walking into the guard beside Hall 2's doorway stops short of them
+  await place(page, -2.95, -L - 3.2, Math.PI, false, 600)
+  await page.locator('canvas').click({ position: { x: 700, y: 120 } })
+  await page.keyboard.down('w')
+  await page.waitForTimeout(2500)
+  await page.keyboard.up('w')
+  const a = (await walk(page)) as unknown as { avatar: { x: number; z: number } }
+  expect(Math.hypot(a.avatar.x + 2.95, a.avatar.z - (-L - 1.05))).toBeGreaterThan(0.5)
+  expect(a.avatar.z).toBeLessThan(-L - 1.4)
+})
