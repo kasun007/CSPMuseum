@@ -892,7 +892,11 @@ async function buildLibrary(){const g=new T.Group();scene.add(g);const {x0,x1,z0
   for(let x=x0+2;x<x1-.5;x+=2)wbox(g,wood,.18,.25,d,x,H-.12,cz);
   // the sign over the east wall
   {const c=document.createElement('canvas');c.width=1400;c.height=260;const x=c.getContext('2d');x.textAlign='center';x.fillStyle='#a8834a';x.font='500 120px "Work Sans"';x.fillText('CSP Library',700,150);x.fillStyle='#efe8da';x.font='400 46px "Work Sans"';x.fillText('Books published by the Colombo School of Philosophy',700,225);
-    const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sg=new T.Mesh(new T.PlaneGeometry(5.4,1),new T.MeshBasicMaterial({map:t,transparent:true}));sg.position.set(x1-.14,4.4,cz);sg.rotation.y=-Math.PI/2;g.add(sg)}
+    const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;const sg=new T.Mesh(new T.PlaneGeometry(5.4,1),new T.MeshBasicMaterial({map:t,transparent:true}));sg.position.set(x1-.14,3.75,cz);sg.rotation.y=-Math.PI/2;g.add(sg)}
+  // the CSP owl medallion above the sign, ringed in gold like the one in the portico pediment
+  {const oc=document.createElement('canvas');oc.width=oc.height=512;oc.getContext('2d').drawImage(await loadImg('assets/logo-owl.jpg'),0,0,512,512);const ot=new T.CanvasTexture(oc);ot.encoding=T.sRGBEncoding;
+    const owl=new T.Mesh(new T.CircleGeometry(.62,48),new T.MeshStandardMaterial({map:ot,roughness:.5,emissive:0xffffff,emissiveMap:ot,emissiveIntensity:.2}));owl.position.set(x1-.15,5.05,cz);owl.rotation.y=-Math.PI/2;g.add(owl);
+    const rg=new T.Mesh(new T.TorusGeometry(.66,.05,12,64),GOLD);rg.position.copy(owl.position);rg.rotation.y=-Math.PI/2;g.add(rg)}
   // six bookcases, three on each long wall: each holds one CSP book face-out at eye level, with copies of it spine-out
   const slots=[];[-1,1].forEach(f=>[0,1,2].forEach(i=>slots.push({x:x0+2.4+i*3.6,z:f<0?z0+.35:z1-.35,f})));
   for(let i=0;i<PUBLICATIONS.length;i++){const pub=PUBLICATIONS[i],sl=slots[i];const bc=new T.Group();bc.position.set(sl.x,0,sl.z);bc.rotation.y=sl.f<0?0:Math.PI;g.add(bc);
