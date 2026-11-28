@@ -228,3 +228,17 @@ All in `design/walkthrough/` (the design prototype), in five commits.
 - **Supplied photos:**
   - Socrates and Aristotle (supplied 2026-11-26) hang in their Hall 1 niches in place of the stand-in bust. Their credit and licence are still to be confirmed.
   - Three test photos supplied on 2026-11-27 hang in the Descartes, Foucault and Butler frames. Every label and card says "Test image — not a portrait of this philosopher". **Replace them before launch.**
+
+### Walkthrough: grander CSP Library (2026-11-28)
+- **Room:**
+  - Walnut panelling with raised panels and a gold chair rail, navy silk walls, and a walnut cornice.
+  - The ceiling is 7 m with cream coffers in a walnut grid.
+  - A brass chandelier hangs over the reading table.
+- **East wall:** a marble fireplace. The CSP owl hangs above it in a gilt overmantel, with the "CSP Library" sign in gold over that.
+- **Furnishings:**
+  - Bookcases have cornices, plinths and brass picture lamps over each face-out book.
+  - A navy-and-oxblood rug sits under the reading table, which has a baize top, leather chairs and green banker's lamps.
+  - Two leather club chairs face the fire; there is a globe with only a plain grid and no map, a library ladder on a brass rail, and brass sconces on the walls.
+- **Light:** the room is warm and dim (lower ambient light and follow spots, exposure 0.92).
+  - Lightweight mode keeps everything except the fire light and the second ceiling light.
+- **Content:** the library still holds only the six CSP books.
