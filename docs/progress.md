@@ -242,3 +242,10 @@ All in `design/walkthrough/` (the design prototype), in five commits.
 - **Light:** the room is warm and dim (lower ambient light and follow spots, exposure 0.92).
   - Lightweight mode keeps everything except the fire light and the second ceiling light.
 - **Content:** the library still holds only the six CSP books.
+
+### Walkthrough: cartoon visitor (2026-11-28)
+- The visitor you follow is now a cartoon person, made by `makeCartoon`.
+  - Look: a big round head, a simple smiling face, dark hair, a navy shirt with the gold scarf, dark trousers and shoes.
+  - Shading: toon shading, with an outline in full quality.
+- It uses the same joints as the mannequins, so walking, sitting and idling are unchanged.
+- Guards and other visitors stay faceless mannequins.

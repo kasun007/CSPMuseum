@@ -207,7 +207,12 @@ A round, domed hall between the entrance vestibule and Hall 1. Guided tours star
 
 ### People
 
-- **Mannequins.** Every figure, the visitor included, is a smooth, faceless mannequin: rounded torso, tapered limbs with ball joints, an egg-shaped head. Material is soft and matte in CSP neutrals (paper, sand, line, muted, ink-soft, text).
+- **Mannequins.** Every other figure (guards, sitters, talkers) is a smooth, faceless mannequin: rounded torso, tapered limbs with ball joints, an egg-shaped head. Material is soft and matte in CSP neutrals (paper, sand, line, muted, ink-soft, text).
+- **The visitor (2026-11-28).** The visitor you follow is a cartoon person, so it stands apart from the crowd.
+  - Look: a big round head with a simple face (eyes, brows, nose, smile) and dark hair, a navy shirt with the gold scarf, dark trousers and shoes.
+  - Shading: three-step toon shading, with a dark outline in full quality.
+  - Joints: the same as the mannequins, so walking and sitting are unchanged.
+  - It is a generic character, not a portrait of anyone (`makeCartoon` in `design/walkthrough/index.html`).
   - Faces stay featureless, and no figure depicts a real person.
   - The visitor wears navy with a gold scarf; guards wear navy with a small gold badge.
 - **Who is there.**

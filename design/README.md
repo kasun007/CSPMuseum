@@ -48,7 +48,8 @@ Click **Take a guided tour** and a visitor walks up the steps, through the bronz
   - A gold pointer ring names what it is over.
   - Transitions fade to navy with the destination's name.
 - **People.**
-  - Smooth, faceless mannequins in CSP neutrals.
+  - The visitor you follow is a cartoon person: big round head, simple smiling face, hair, a navy shirt with the gold scarf.
+  - Everyone else is a smooth, faceless mannequin in CSP neutrals.
   - A guard by every doorway, visitors sitting on benches, pairs talking.
   - All of them idle slowly and block the way in Walk myself.
 - **Textures.** CC0 sets in `walkthrough/assets/textures/`, with sources and licences in `CREDITS.md`. If a set is missing, the walkthrough falls back to drawn textures.

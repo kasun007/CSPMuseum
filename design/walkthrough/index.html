@@ -1167,7 +1167,47 @@ const GUARD_LOOK={body:0x14263a,limbs:0x14263a,joints:0x22384f,badge:true};
 const people=[];   // guards, seated visitors, talkers: {g,x,z,r,seed,kind}
 
 /* ================= THE VISITOR ================= */
-const avatar=makePerson({body:0x22384f,limbs:0x22384f,joints:0x14263a,scarf:true});
+/* makeCartoon: the visitor as a friendly cartoon person — big round head with a simple face and hair, a shirt, trousers and shoes,
+   toon shading with a dark outline (full quality). Same joints as makePerson, so walking, sitting and idling work unchanged. */
+function makeCartoon(o){
+  const seg=LIGHT?12:22;
+  // three-step toon ramp: shade, mid, lit
+  const ramp=new T.DataTexture(new Uint8Array([45,105,190]),3,1,T.LuminanceFormat);ramp.minFilter=ramp.magFilter=T.NearestFilter;ramp.generateMipmaps=false;ramp.needsUpdate=true;
+  const M=c=>new T.MeshToonMaterial({color:new T.Color(c).multiplyScalar(.7),gradientMap:ramp});
+  const skin=M(o.skin),shirt=M(o.shirt),pants=M(o.pants),shoe=M(o.shoes),hairM=M(o.hair),white=new T.MeshBasicMaterial({color:0xfbf8f2}),ink=new T.MeshBasicMaterial({color:0x14110e});
+  const line=LIGHT?null:new T.MeshBasicMaterial({color:0x14110e,side:T.BackSide});
+  const outline=(m,s=1.06)=>{if(!line)return m;const o2=new T.Mesh(m.geometry,line);o2.scale.setScalar(s);m.add(o2);return m};
+  const g=new T.Group(),body=new T.Group();g.add(body);
+  const tube=(r1,r2,len,mat)=>{const m=new T.Mesh(new T.CylinderGeometry(r1,r2,len,seg),mat);m.position.y=-len/2;return outline(m,1.08)};
+  const ball=(r,mat,y=0)=>{const m=new T.Mesh(new T.SphereGeometry(r,seg,Math.max(8,seg*.6)),mat);m.position.y=y;return m};
+  // hips and a rounded shirt torso
+  const pel=outline(ball(.18,pants,.92));pel.scale.set(1.08,.75,.82);body.add(pel);
+  const prof=[[0,0],[.17,0],[.19,.1],[.185,.28],[.2,.42],[.19,.52],[.12,.58],[0,.6]].map(([x,y])=>new T.Vector2(x,y));
+  const torso=outline(new T.Mesh(new T.LatheGeometry(prof,seg+4),shirt),1.04);torso.position.y=.92;torso.scale.z=.8;body.add(torso);
+  const neck=new T.Mesh(new T.CylinderGeometry(.05,.06,.1,seg),skin);neck.position.y=1.55;body.add(neck);
+  if(o.scarf){const sc=new T.Mesh(new T.TorusGeometry(.09,.032,8,20),GOLD);sc.rotation.x=Math.PI/2;sc.position.y=1.53;body.add(sc)}
+  // the head: big and round, hair cap, ears, eyes, brows, nose and a smile (forward is −z)
+  const head=new T.Group();head.position.y=1.58;body.add(head);
+  const hd=outline(ball(.165,skin,.17),1.04);hd.scale.set(1,1.02,.96);head.add(hd);
+  const hair=new T.Mesh(new T.SphereGeometry(.175,seg,seg*.6,0,Math.PI*2,0,Math.PI*.52),hairM);hair.position.y=.18;hair.rotation.x=.38;head.add(hair);
+  const fringe=new T.Mesh(new T.SphereGeometry(.09,seg,8),hairM);fringe.scale.set(1.5,.45,.7);fringe.position.set(.04,.3,-.1);fringe.rotation.z=-.25;head.add(fringe);
+  [-1,1].forEach(s=>{const ear=ball(.035,skin,.16);ear.position.x=s*.163;ear.scale.z=.6;head.add(ear);
+    const eye=ball(.036,white,.19);eye.position.set(s*.058,.19,-.142);eye.scale.set(.9,1.15,.5);head.add(eye);
+    const pu=ball(.019,ink,.185);pu.position.set(s*.058,.185,-.162);pu.scale.z=.5;head.add(pu);
+    const br=new T.Mesh(new T.BoxGeometry(.055,.012,.012),hairM);br.position.set(s*.06,.245,-.148);br.rotation.z=s*-.15;head.add(br)});
+  const nose=ball(.024,skin,.145);nose.position.z=-.165;head.add(nose);
+  const smile=new T.Mesh(new T.TorusGeometry(.045,.008,6,18,Math.PI),ink);smile.rotation.z=Math.PI;smile.position.set(0,.105,-.15);head.add(smile);
+  const P={body,head,phase:Math.random()*6,m:0,sit:0};
+  [['L',-1],['R',1]].forEach(([n,sx])=>{
+    const hip=new T.Group();hip.position.set(sx*.1,.9,0);hip.add(tube(.085,.07,.44,pants));const knee=new T.Group();knee.position.y=-.44;hip.add(knee);
+    knee.add(ball(.068,pants),tube(.068,.06,.38,pants));const ft=outline(ball(.07,shoe,-.42));ft.scale.set(1,.62,1.7);ft.position.z=-.05;knee.add(ft);body.add(hip);
+    const sh=new T.Group();sh.position.set(sx*.23,1.44,0);sh.add(ball(.07,shirt),tube(.065,.055,.28,shirt));const el=new T.Group();el.position.y=-.28;sh.add(el);
+    el.add(ball(.052,shirt),tube(.05,.045,.24,shirt));const hand=outline(ball(.058,skin,-.29));el.add(hand);body.add(sh);
+    P['hip'+n]=hip;P['knee'+n]=knee;P['sh'+n]=sh;P['el'+n]=el});
+  g.add(contactShadow(.45,LIGHT?.5:.22));
+  if(!LIGHT)g.traverse(c=>{if(c.isMesh&&!c.material.transparent&&c.material!==line)c.castShadow=true});
+  g.userData.p=P;return g}
+const avatar=makeCartoon({skin:0xc58c62,hair:0x1c1612,shirt:0x22384f,pants:0x2b3138,shoes:0x3a2516,scarf:true});
 function animateBody(dt,moving,rate){animatePerson(avatar,dt,moving,rate);avatar.position.y=avatar.userData.baseY||0}
 
 /* ================= STATE ================= */
