@@ -260,6 +260,7 @@ function bust3D(pos,s=1){const g=new T.Group();g.position.copy(pos);g.scale.setS
   const add=(geo,y,sx=1,sy=1,sz=1,z=0)=>{const m=new T.Mesh(geo,MARBLE);m.position.set(0,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m)};
   add(new T.BoxGeometry(1.1,2.6,1.1),1.3);add(new T.BoxGeometry(1.3,.16,1.3),2.68);
   add(new T.LatheGeometry(prof,32),2.76,1.2,1,.62);add(new T.CylinderGeometry(.14,.17,.34,16),3.68);add(new T.SphereGeometry(.31,32,24),4.06,.92,1.12,1,.02);add(new T.SphereGeometry(.2,20,14),3.8,1,1.1,.8,.12);
+  {const d=dntSign();d.scale.setScalar(1/s);d.position.set(0,1.9,.553);g.add(d)}
   scene.add(g);return g}
 
 
@@ -351,6 +352,7 @@ async function displayCase(b,z,pp){const x=-pp.side*3.4,s=.55,lv=hallLevel(pp.ha
   const obj=caseObject(['inkpot','candle','quill','watch','inkpot','quill','watch'][pp.hall]);obj.position.set(-.62,3.3,.6);grp.add(obj);
   const stand=lec;
   const vit=new T.Mesh(new T.BoxGeometry(2.2,2.4,2.2),glassM);vit.position.y=4.45;grp.add(vit);
+  {const d=dntSign();d.scale.setScalar(1/s);d.position.set(0,2.75,1.204);grp.add(d)}
   const ve=new T.LineSegments(new T.EdgesGeometry(new T.BoxGeometry(2.2,2.4,2.2)),new T.LineBasicMaterial({color:0xa8834a,transparent:true,opacity:.8}));ve.position.y=4.45;grp.add(ve);
   const csh=contactShadow(1.05,.55);csh.position.set(x,lv+.014,z);scene.add(csh);
   if(!LIGHT)grp.traverse(o=>{if(o.isMesh&&o.material!==glassM)o.castShadow=true});
@@ -581,6 +583,92 @@ function crackTex(){if(crackT)return crackT;const c=document.createElement('canv
   const walk=(x,y,a,len,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x,y);for(let i=0;i<len;i++){a+=(r()-.5)*.7;x+=Math.cos(a)*6;y+=Math.sin(a)*6;g.lineTo(x,y);if(r()<.05&&w>.6){g.stroke();walk(x,y,a+(r()<.5?.9:-.9),len*.4,w*.6);g.beginPath();g.moveTo(x,y)}}g.stroke()};
   g.strokeStyle='rgba(38,32,26,.7)';g.lineCap='round';walk(30,250,0,80,1.6);walk(260,40,1.6,60,1.2);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return crackT=t}
+
+/* ================= MUSEUM FITTINGS =================
+   Small repeated fittings (sprinklers, vents, sockets, track-light heads) are collected as matrices while the halls are
+   built and drawn as one InstancedMesh each. Signs use generic museum wording only.
+   Tiers: light keeps the signs, extinguishers, plaques and track lights; simplified adds sprinklers and vents;
+   full adds sockets, thermostats and security cameras. */
+function mergeGeos(list){let n=0;const parts=list.map(([g,m])=>{const gg=g.index?g.toNonIndexed():g.clone();if(m)gg.applyMatrix4(m);n+=gg.attributes.position.count;return gg});
+  const pos=new Float32Array(n*3),nor=new Float32Array(n*3),uv=new Float32Array(n*2);let o=0;
+  parts.forEach(g=>{pos.set(g.attributes.position.array,o*3);nor.set(g.attributes.normal.array,o*3);if(g.attributes.uv)uv.set(g.attributes.uv.array,o*2);o+=g.attributes.position.count});
+  const out=new T.BufferGeometry();out.setAttribute('position',new T.BufferAttribute(pos,3));out.setAttribute('normal',new T.BufferAttribute(nor,3));out.setAttribute('uv',new T.BufferAttribute(uv,2));return out}
+function M4(x,y,z,rx=0,ry=0,rz=0,sx=1,sy=sx,sz=sx){return new T.Matrix4().compose(new T.Vector3(x,y,z),new T.Quaternion().setFromEuler(new T.Euler(rx,ry,rz)),new T.Vector3(sx,sy,sz))}
+const INST={};function inst(name,m){(INST[name]=INST[name]||[]).push(m)}
+const FITM={};
+function fitMats(){if(FITM.chrome)return FITM;const env=GOLD.envMap;
+  FITM.chrome=new T.MeshStandardMaterial({color:0xc9ccd0,metalness:.9,roughness:.28,envMap:env});
+  FITM.black=new T.MeshStandardMaterial({color:0x121315,metalness:.45,roughness:.42,envMap:env});
+  FITM.lens=new T.MeshBasicMaterial({color:0xfff1d6});
+  FITM.white=new T.MeshStandardMaterial({color:0xece9e2,roughness:.6});
+  FITM.red=new T.MeshStandardMaterial({color:0xa8231a,roughness:.32,metalness:.15,envMap:env});
+  FITM.smoke=new T.MeshStandardMaterial({color:0x0c0d10,roughness:.08,metalness:.3,envMap:env});
+  const vc=document.createElement('canvas');vc.width=128;vc.height=64;const v=vc.getContext('2d');v.fillStyle='#d8d5ce';v.fillRect(0,0,128,64);v.fillStyle='#55585c';for(let x=10;x<120;x+=8)v.fillRect(x,8,4,48);v.strokeStyle='#9a978f';v.lineWidth=4;v.strokeRect(2,2,124,60);
+  FITM.vent=new T.MeshStandardMaterial({map:new T.CanvasTexture(vc),roughness:.7,metalness:.2});
+  return FITM}
+/* a sign face drawn on a canvas: draw(g,w,h) */
+function signTex(w,h,draw){const c=document.createElement('canvas');c.width=w;c.height=h;const g=c.getContext('2d');draw(g,w,h);const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
+/* a running figure and door, as on standard green exit signs */
+function exitFigure(g,x,y,s){g.save();g.translate(x,y);g.scale(s,s);g.fillStyle='#fff';g.strokeStyle='#fff';g.lineCap='round';g.lineJoin='round';
+  g.beginPath();g.arc(14,-30,6,0,Math.PI*2);g.fill();g.lineWidth=7;g.beginPath();g.moveTo(10,-20);g.lineTo(4,2);g.lineTo(16,18);g.moveTo(4,2);g.lineTo(-8,14);g.moveTo(8,-14);g.lineTo(22,-6);g.moveTo(8,-14);g.lineTo(-6,-8);g.stroke();
+  g.lineWidth=4;g.strokeRect(30,-38,26,56);g.restore()}
+let exitSignT=null,plaqueCache={},dntM=null;
+function exitSign(){if(!exitSignT)exitSignT=signTex(256,116,(g,w,h)=>{g.fillStyle='#1f8a4c';g.fillRect(0,0,w,h);g.strokeStyle='#e9f5ec';g.lineWidth=5;g.strokeRect(6,6,w-12,h-12);exitFigure(g,40,74,1.05);
+  g.fillStyle='#fff';g.font='600 46px "Work Sans"';g.textBaseline='middle';g.fillText('EXIT',112,60);g.beginPath();g.moveTo(222,60);g.lineTo(204,46);g.lineTo(204,74);g.closePath();g.fill()});
+  const side=new T.MeshStandardMaterial({color:0xd8d8d4,roughness:.5});const face=new T.MeshBasicMaterial({map:exitSignT});
+  return new T.Mesh(new T.BoxGeometry(.44,.2,.05),[side,side,side,side,face,side])}
+/* a brass plaque set into the floor at a doorway, with the hall number */
+function floorPlaque(text){const t=plaqueCache[text]||(plaqueCache[text]=signTex(512,184,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,h);gr.addColorStop(0,'#c19a5e');gr.addColorStop(.5,'#a8834a');gr.addColorStop(1,'#8a6a38');g.fillStyle=gr;g.fillRect(0,0,w,h);
+  g.strokeStyle='#5f4723';g.lineWidth=6;g.strokeRect(14,14,w-28,h-28);g.fillStyle='#3b2d18';g.font='600 86px "Work Sans"';g.textAlign='center';g.textBaseline='middle';g.fillText(text,w/2,h/2+4)}));
+  const m=new T.Mesh(new T.PlaneGeometry(.56,.2),new T.MeshStandardMaterial({map:t,metalness:.65,roughness:.35,envMap:GOLD.envMap,polygonOffset:true,polygonOffsetFactor:-2}));m.rotation.x=-Math.PI/2;return m}
+/* "Please do not touch": a small acrylic card for cases, plinths and bookcases */
+function dntSign(){if(!dntM){const t=signTex(512,160,(g,w,h)=>{g.fillStyle='#f6f5f1';g.fillRect(0,0,w,h);g.fillStyle='#14263a';g.font='500 50px "Work Sans"';g.textAlign='center';g.textBaseline='middle';g.fillText('Please do not touch',w/2,h/2+2)});
+  dntM=new T.MeshStandardMaterial({map:t,roughness:.3,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.22})}
+  return new T.Mesh(new T.PlaneGeometry(.2,.0625),dntM)}
+/* a stand sign on a brass post: the closed doorway to Halls 8–11 */
+function prepSign(){const g=new T.Group();const t=signTex(620,440,(c,w,h)=>{c.fillStyle='#f6f5f1';c.fillRect(0,0,w,h);c.fillStyle='#a8834a';c.fillRect(44,64,60,4);
+    c.fillStyle='#14263a';c.font='500 50px "Work Sans"';c.fillText('Gallery being',44,150);c.fillText('prepared',44,210);
+    c.fillStyle='#2b3138';c.font='400 32px "Work Sans"';['Indian, Buddhist, Chinese','and Islamic philosophy'].forEach((l,i)=>c.fillText(l,44,290+i*44))});
+  const post=new T.Mesh(new T.CylinderGeometry(.025,.025,1.05,10),GOLD);post.position.y=.52;g.add(post);
+  const base=new T.Mesh(new T.CylinderGeometry(.2,.22,.03,20),GOLD);base.position.y=.015;g.add(base);
+  const bd=new T.Group();bd.position.y=1.14;bd.rotation.x=-.5;g.add(bd);
+  const back=new T.Mesh(new T.BoxGeometry(.66,.48,.02),FITM.black||new T.MeshStandardMaterial({color:0x121315}));bd.add(back);
+  const face=new T.Mesh(new T.PlaneGeometry(.62,.44),new T.MeshStandardMaterial({map:t,roughness:.6,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.25}));face.position.z=.011;bd.add(face);
+  return g}
+/* stanchion posts with a rope between them (for closed doorways) */
+function ropeBarrier(w){const g=new T.Group();[-1,1].forEach(s=>{const p=new T.Mesh(new T.CylinderGeometry(.04,.06,.95,10),GOLD);p.position.set(s*w/2,.48,0);g.add(p);
+    const b=new T.Mesh(new T.SphereGeometry(.075,14,10),GOLD);b.position.set(s*w/2,1,0);g.add(b);const bs=new T.Mesh(new T.CylinderGeometry(.17,.19,.04,20),GOLD);bs.position.set(s*w/2,.02,0);g.add(bs)});
+  g.add(new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(-w/2,.92,0),new T.Vector3(0,.6,0),new T.Vector3(w/2,.92,0)),20,.024,8,false),VELVET));return g}
+/* each hall's fittings: sprinklers and vents in a grid under the ceiling, sockets, a thermostat, a dome camera,
+   an extinguisher cabinet in a recess near the far doorway, and two black ceiling tracks for the picture lights */
+function hallFittings(h,hg,z0,lv,S){const F=fitMats();
+  // sprinklers and vents: midway between the cross beams, clear of the skylight and the long beams
+  if(!LIGHT){let k=0;for(let z=z0-5.5;z>z0-L+2;z-=5,k++)[-5.6,-2.2,2.2,5.6].forEach(x=>{if(Math.abs(x)<3&&k%2===0)inst('vent',M4(x,lv+HH-.013,z));else inst('sprinkler',M4(x,lv+HH,z))})}
+  // sockets (on the dado, 0.45 m up), a thermostat by the entrance and a dome camera under the cornice
+  if(FULL){const dx=S.trim==='panelling'?HW-.265:HW-.36;[[-1,z0-11],[1,z0-20],[-1,z0-33]].forEach(([sd,z])=>inst('socket',M4(sd*dx,lv+.45,z)));
+    const th=wbox(hg,F.white,.03,.12,.09,-(HW-.265),1.5,z0-4.4);const dsp=new T.Mesh(new T.PlaneGeometry(.05,.025),new T.MeshBasicMaterial({color:0x5e7a6a}));dsp.rotation.y=Math.PI/2;dsp.position.set(-(HW-.282),1.52,z0-4.4);hg.add(dsp);
+    const ring=new T.Mesh(new T.CylinderGeometry(.11,.11,.03,20),F.white);ring.position.set(HW-.9,HH-.515,z0-1.3);hg.add(ring);
+    const dome=new T.Mesh(new T.SphereGeometry(.085,18,10,0,Math.PI*2,Math.PI/2,Math.PI/2),F.smoke);dome.position.set(HW-.9,HH-.53,z0-1.3);hg.add(dome)}
+  // extinguisher cabinet in a recess (left wall, near the far doorway), with its sign above
+  {const z=z0-L+2.3,x=-(HW-.25),cab=new T.Group();cab.position.set(x,1.35,z);hg.add(cab);
+    const back=new T.Mesh(new T.BoxGeometry(.04,.8,.46),new T.MeshStandardMaterial({color:0x1b1c1f,roughness:.8}));back.position.x=.02;cab.add(back);
+    [[0,.4],[0,-.4]].forEach(([_,y])=>{const b=new T.Mesh(new T.BoxGeometry(.24,.03,.48),F.chrome);b.position.set(.12,y,0);cab.add(b)});
+    [-1,1].forEach(f=>{const b=new T.Mesh(new T.BoxGeometry(.24,.8,.03),F.chrome);b.position.set(.12,0,f*.23);cab.add(b)});
+    const ext=new T.Mesh(new T.CylinderGeometry(.075,.075,.5,16),F.red);ext.position.set(.12,-.08,0);cab.add(ext);
+    const top=new T.Mesh(new T.CylinderGeometry(.03,.05,.1,10),F.black);top.position.set(.12,.22,0);cab.add(top);
+    const hose=new T.Mesh(new T.TorusGeometry(.06,.012,6,12,Math.PI),F.black);hose.position.set(.17,.15,.06);hose.rotation.y=Math.PI/2;cab.add(hose);
+    const gl=new T.Mesh(new T.PlaneGeometry(.44,.76),glassM);gl.rotation.y=Math.PI/2;gl.position.x=.245;cab.add(gl);
+    const st=signTex(128,128,(g,w,h)=>{g.fillStyle='#a8231a';g.fillRect(0,0,w,h);g.fillStyle='#fff';g.beginPath();g.moveTo(64,22);g.bezierCurveTo(96,58,92,98,64,106);g.bezierCurveTo(36,98,32,58,64,22);g.fill();g.fillStyle='#a8231a';g.beginPath();g.arc(64,86,14,0,Math.PI*2);g.fill()});
+    const sg=new T.Mesh(new T.PlaneGeometry(.18,.18),new T.MeshBasicMaterial({map:st}));sg.rotation.y=Math.PI/2;sg.position.set(.005,.58,0);cab.add(sg)}
+  // ceiling tracks for the picture lights (the heads are added once the exhibits are placed)
+  [-1,1].forEach(s=>{wbox(hg,F.black,.05,.035,L-2,s*4.6,HH-.42,z0-L/2);for(let z=z0-3;z>z0-L+1;z-=5)wbox(hg,F.black,.012,.05,.012,s*4.6,HH-.38,z)})}
+/* after every hall is built: one InstancedMesh per fitting */
+function buildInstances(){const F=fitMats();
+  const head=mergeGeos([[new T.CylinderGeometry(.06,.07,.2,14),M4(0,0,0,Math.PI/2)],[new T.CylinderGeometry(.05,.05,.03,14),M4(0,0,-.11,Math.PI/2)],[new T.BoxGeometry(.016,.11,.016),M4(0,.07,-.02)],[new T.BoxGeometry(.06,.016,.05),M4(0,.12,-.02)]]);
+  const defs={sprinkler:[mergeGeos([[new T.CylinderGeometry(.016,.02,.06,10),M4(0,-.03,0)],[new T.CylinderGeometry(.038,.038,.006,14),M4(0,-.068,0)]]),F.chrome],
+    vent:[new T.BoxGeometry(.62,.025,.32),F.vent],socket:[new T.BoxGeometry(.012,.085,.085),F.white],
+    trackHead:[head,F.black],trackLens:[new T.CircleGeometry(.052,16).translate(0,0,.101),F.lens]};
+  for(const [k,[geo,mat]] of Object.entries(defs)){const list=INST[k];if(!list||!list.length)continue;const im=new T.InstancedMesh(geo,mat,list.length);list.forEach((m,i)=>im.setMatrixAt(i,m));im.instanceMatrix.needsUpdate=true;im.frustumCulled=false;museumScene.add(im)}}
 /* world-space UVs for an axis-aligned box or plane (positions + offset, divided by the tile size in metres) */
 function boxUV(geo,ox,oy,oz,tile){const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv;
   for(let i=0;i<p.count;i++){const x=p.getX(i)+ox,y=p.getY(i)+oy,z=p.getZ(i)+oz,ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
@@ -672,7 +760,10 @@ async function buildMuseum(){
   spots=[];for(let i=0;i<(LIGHT?2:5);i++){const sp=new T.SpotLight(0xffe3b8,14,9,.5,.6,1.6);const t=new T.Object3D();scene.add(t);sp.target=t;scene.add(sp);spots.push(sp)}
   const bl=new T.PointLight(0xfff0d8,1.2,14,1.6);bl.position.set(0,6,0);scene.add(bl);bustLight=bl;
   // what the few follow spots light: portraits and niches, and each hall's alcove
-  spotTargets=portraits.map(p=>({side:p.side,x:p.side*(HW-.3),y:p.y,z:p.z})).concat(alcoves.map(a=>({side:1,x:HW+.55,y:hallLevel(a.hall)+1.9,z:a.z})));
+  spotTargets=portraits.map(p=>({side:p.side,hall:p.hall,x:p.side*(HW-.3),y:p.y,z:p.z})).concat(alcoves.map(a=>({side:1,hall:a.hall,x:HW+.55,y:hallLevel(a.hall)+1.9,z:a.z})));
+  // a black track-light head on the ceiling track for each of them; the few real spotlights move to these heads
+  {const o=new T.Object3D();spotTargets.forEach(t=>{t.head=new T.Vector3(t.side*4.6,hallLevel(t.hall)+HH-.5,t.z);o.position.copy(t.head);o.lookAt(t.x,t.y,t.z);o.updateMatrix();inst('trackHead',o.matrix.clone());inst('trackLens',o.matrix.clone())})}
+  buildInstances();
   scene.add(avatar);
 }
 let spotTargets=[];
@@ -689,7 +780,11 @@ function crossWall(z,n,crossM){
   // the threshold: a marble sill as high as the higher floor
   const sillH=Math.max(hallLevel(prev),next>=0?hallLevel(next):0)+.004;
   const sill=wbox(g,MARBLE,ow,sillH,.76,0,sillH/2,0,1.2);sill.receiveShadow=true;
-  if(next<0){const d=new T.Mesh(new T.PlaneGeometry(ow,oh),new T.MeshBasicMaterial({color:0x5d6570,side:T.DoubleSide}));d.position.set(0,oh/2,-.26);g.add(d)}   // greyed: Halls 8–11 to come
+  if(next<0){const d=new T.Mesh(new T.PlaneGeometry(ow,oh),new T.MeshBasicMaterial({color:0x5d6570,side:T.DoubleSide}));d.position.set(0,oh/2,-.26);g.add(d);   // greyed: Halls 8–11 to come
+    const rb=ropeBarrier(3.2);rb.position.set(0,hallLevel(prev),.9);g.add(rb);const ps=prepSign();ps.position.set(1.15,hallLevel(prev),1.7);ps.rotation.y=-.25;g.add(ps)}
+  // green exit signs beside the lintel on both faces, and a brass plaque with the hall number in the floor just inside
+  [1,-1].forEach(f=>{const e=exitSign();e.position.set(ow/2+1.1,6.55,f*.28);if(f<0)e.rotation.y=Math.PI;g.add(e)});
+  if(next>=0){const pq=floorPlaque(`HALL ${next+1}`);pq.position.set(0,hallLevel(next)+.006,-.75);g.add(pq)}
   // arches for the medieval hall's doorways
   if(prev===1||next===1){[-1,1].forEach(f=>{const a=archRing(g,MARBLE,ow/2,.32,.2,0,oh,f*.36,false);a.scale.set(1,.55,1)})}
   // carved lintel blocks with gold lettering, one on each face
@@ -771,6 +866,7 @@ async function buildHall(h,M){
     if(!S.dado&&S.trim!=='panelling'){}else wbox(hg,MARBLE,.08,.08,a.w+.3,x-.24,a.y1+.04,a.zc);
     const id=KEY_THINKER[h];const pp=hall.ps.find(p=>(p.id||p.name.toLowerCase())===id||p.name.toLowerCase().includes(id))||{name:id,dates:'',line:''};
     const ped=wbox(hg,MARBLE,.9,1.2,.9,x+.55,.6,a.zc);ped.castShadow=true;
+    {const d=dntSign();d.position.set(x+.098,.95,a.zc);d.rotation.y=-Math.PI/2;hg.add(d)}
     const b=bustOnly(new T.Vector3(x+.55,1.2,a.zc),.95);b.rotation.y=-Math.PI/2;hg.add(b);
     const lab=wallLabel(pp,{bust:true});lab.position.set(x-.26,1.45,a.zc-a.w/2-.38);lab.rotation.y=-Math.PI/2;hg.add(lab);
     alcoves.push({hall:h,z:a.zc,p:pp,hits:[ped,...b.children]})}
@@ -792,6 +888,7 @@ async function buildHall(h,M){
     blockers.push({x0:HW-.3-3.6-.3,x1:HW,z0:z-.3,z1:z+.3})}
   // the hall's framed introduction panel at the entrance (left wall)
   hallPanel(h,z0,hg);
+  hallFittings(h,hg,z0,lv,S);
   // portraits (frames, or niches with busts in Hall 1), pilasters or Hall 3 bookshelves opposite, two other visitors
   const pTex=await standInTex(h);
   const glowM=new T.MeshBasicMaterial({map:glowTex(),transparent:true,blending:T.AdditiveBlending,depthWrite:false});
@@ -888,6 +985,48 @@ function coffersTex(){const c=document.createElement('canvas');c.width=1024;c.he
   for(let row=0;row<6;row++)for(let col=0;col<24;col++){const x=col*1024/24,y=row*512/6,w=1024/24,h=512/6;g.fillStyle='#b9ad98';g.fillRect(x+w*.14,y+h*.14,w*.72,h*.72);g.fillStyle='#9d917c';g.fillRect(x+w*.26,y+h*.26,w*.48,h*.48);g.fillStyle='#a8834a';g.fillRect(x+w*.47,y+h*.47,w*.06,h*.06)}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
 let rotundaShaft=null;
+/* between the vestibule and Hall 1: an information desk (wood and marble) with a member of staff, a cloakroom counter,
+   a door to the toilets with its sign, and a donor wall headed "With thanks" with blank engraved plates (no names).
+   Positions are angles round the drum (0 = the entrance, π = Hall 1), clear of the doorways and pilasters. */
+function rotundaFittings(g){const F=fitMats(),R=ROT.R;const wood=new T.MeshStandardMaterial({color:0x5b3d24,roughness:.5}),woodD=new T.MeshStandardMaterial({color:0x3b2a1c,roughness:.55});
+  patchMat(wood,{obj:1,tint:.03});
+  const at=(t,r,y=0)=>new T.Vector3(Math.sin(t)*r,y,Math.cos(t)*r);
+  const plaque=(text,w)=>{const t=signTex(512,128,(c,W,H)=>{c.fillStyle='#f6f5f1';c.fillRect(0,0,W,H);c.fillStyle='#14263a';c.font='500 56px "Work Sans"';c.textAlign='center';c.textBaseline='middle';c.fillText(text,W/2,H/2+2);c.fillStyle='#a8834a';c.fillRect(W/2-30,H-16,60,4)});
+    return new T.Mesh(new T.PlaneGeometry(w,w/4),new T.MeshStandardMaterial({map:t,roughness:.6,emissive:0xffffff,emissiveMap:t,emissiveIntensity:.2}))};
+  const counter=(t,r,w)=>{const c=new T.Group();c.position.copy(at(t,r));c.rotation.y=t+Math.PI;g.add(c);   // local +z faces the centre of the rotunda
+    const body=wbox(c,wood,w,1.0,.66,0,.5,0,1.2);body.castShadow=!LIGHT;wbox(c,woodD,w+.04,.08,.7,0,.04,0);
+    for(let x=-w/2+.35;x<w/2-.2;x+=.7)wbox(c,woodD,.5,.62,.02,x,.52,.335);   // raised panels on the front
+    wbox(c,GOLD,w,.02,.02,0,.9,.341);const top=wbox(c,MARBLE,w+.2,.06,.86,0,1.03,.04,1.2);top.castShadow=!LIGHT;return c};
+  // the information desk, with a member of staff behind it
+  {const t=.62,r=6.4,c=counter(t,r,2.8);const p=plaque('Information',.8);p.position.set(0,.66,.343);c.add(p);
+    const mon=new T.Mesh(new T.BoxGeometry(.5,.32,.03),F.black);mon.position.set(.7,1.27,-.15);mon.rotation.x=-.1;c.add(mon);
+    const st=new T.Mesh(new T.BoxGeometry(.06,.18,.06),F.black);st.position.set(.7,1.12,-.17);c.add(st);
+    const br=new T.Group();br.position.set(-.8,1.06,.18);c.add(br);[0,1,2].forEach(i=>{const b=new T.Mesh(new T.BoxGeometry(.16,.22,.012),new T.MeshStandardMaterial({color:[0xefe8da,0xe3e1db,0xf6f5f1][i],roughness:.8}));b.position.set(i*.19-.19,.11,0);b.rotation.x=-.25;br.add(b)});
+    const wp=at(t,r+.8);const staff=makePerson({body:0x22384f,limbs:0x2b3138,joints:0x14263a,badge:true});staff.position.set(wp.x,0,wp.z+ROT.cz);staff.rotation.y=t;scene.add(staff);
+    people.push({g:staff,x:wp.x,z:wp.z+ROT.cz,r:.5,seed:4.4,kind:'staff'});const cp=at(t,r+.3);busts.push({x:cp.x,z:cp.z+ROT.cz,r:1.75})}
+  // the cloakroom: a counter and a rail of coats behind it
+  {const t=-.62,r=6.6,c=counter(t,r,2.4);const p=plaque('Cloakroom',.8);p.position.set(0,.66,.343);c.add(p);
+    [-1,1].forEach(s=>{const post=new T.Mesh(new T.CylinderGeometry(.025,.025,1.9,8),GOLD);post.position.set(s*1.1,.95,-.95);c.add(post)});
+    const rail=new T.Mesh(new T.CylinderGeometry(.015,.015,2.2,8),GOLD);rail.rotation.z=Math.PI/2;rail.position.set(0,1.88,-.95);c.add(rail);
+    const cols=[0x22384f,0x5d6570,0xefe8da,0x2b3138,0x8a6a4a,0x14263a];cols.forEach((col,i)=>{const coat=new T.Mesh(new T.BoxGeometry(.48,.95,.12),new T.MeshStandardMaterial({color:col,roughness:.95}));coat.position.set(-.85+i*.34,1.36,-.95);coat.rotation.y=(i%2?.18:-.14);c.add(coat)});
+    const cp=at(t,r+.3);busts.push({x:cp.x,z:cp.z+ROT.cz,r:1.6})}
+  // a door to the toilets, and the sign above it
+  {const t=5.3;const d=new T.Group();d.position.copy(at(t,R-.08));d.rotation.y=t+Math.PI;g.add(d);
+    wbox(d,woodD,1.24,2.34,.08,0,1.17,0);const leaf=wbox(d,wood,1.04,2.2,.06,0,1.1,.05);const knob=new T.Mesh(new T.SphereGeometry(.035,10,8),GOLD);knob.position.set(.38,1.02,.1);d.add(knob);
+    const ts=signTex(512,200,(c,W,H)=>{c.fillStyle='#f6f5f1';c.fillRect(0,0,W,H);c.fillStyle='#14263a';const fig=(x,dress)=>{c.beginPath();c.arc(x,52,14,0,Math.PI*2);c.fill();
+        if(dress){c.beginPath();c.moveTo(x-10,72);c.lineTo(x+10,72);c.lineTo(x+22,128);c.lineTo(x-22,128);c.closePath();c.fill();c.fillRect(x-10,128,7,34);c.fillRect(x+3,128,7,34)}else{c.fillRect(x-14,72,28,58);c.fillRect(x-12,130,10,34);c.fillRect(x+2,130,10,34)}};
+      fig(70,false);fig(150,true);c.lineWidth=9;c.strokeStyle='#14263a';c.beginPath();c.arc(236,122,30,.3,Math.PI*1.75);c.stroke();c.beginPath();c.arc(236,48,12,0,Math.PI*2);c.fill();c.fillRect(230,62,12,48);
+      c.font='500 54px "Work Sans"';c.textBaseline='middle';c.fillText('Toilets',292,100)});
+    const sg=new T.Mesh(new T.PlaneGeometry(1.1,.43),new T.MeshStandardMaterial({map:ts,roughness:.6,emissive:0xffffff,emissiveMap:ts,emissiveIntensity:.25}));sg.position.set(0,2.72,.06);d.add(sg)}
+  // the donor wall: "With thanks" and three columns of blank engraved brass plates
+  {const t=3.73;const d=new T.Group();d.position.copy(at(t,R-.32));d.rotation.y=t+Math.PI;g.add(d);
+    wbox(d,new T.MeshStandardMaterial({color:0x2b2823,roughness:.7}),2.5,2.5,.08,0,2.15,0);wbox(d,GOLD,2.58,.04,.1,0,3.42,0);wbox(d,GOLD,2.58,.04,.1,0,.88,0);
+    const ht=signTex(1024,160,(c,W,H)=>{c.fillStyle='#a8834a';c.font='500 92px "Work Sans"';c.textAlign='center';c.textBaseline='middle';c.fillText('With thanks',W/2,H/2)});
+    const hd=new T.Mesh(new T.PlaneGeometry(2.2,.34),new T.MeshStandardMaterial({map:ht,transparent:true,metalness:.6,roughness:.35,emissive:0x5a4318,emissiveMap:ht,emissiveIntensity:.8}));hd.position.set(0,3.12,.045);d.add(hd);
+    const pt=signTex(256,72,(c,W,H)=>{const gr=c.createLinearGradient(0,0,W,H);gr.addColorStop(0,'#c19a5e');gr.addColorStop(1,'#8a6a38');c.fillStyle=gr;c.fillRect(0,0,W,H);c.strokeStyle='#5f4723';c.lineWidth=3;c.strokeRect(8,8,W-16,H-16)});
+    const pm=new T.MeshStandardMaterial({map:pt,metalness:.7,roughness:.32,envMap:GOLD.envMap});
+    for(let row=0;row<6;row++)for(let col=0;col<3;col++){const pl=new T.Mesh(new T.BoxGeometry(.64,.17,.012),[pm,pm,pm,pm,pm,pm]);pl.position.set((col-1)*.76,2.78-row*.3,.046);d.add(pl)}
+    if(!LIGHT){const pl=new T.SpotLight(0xffe3b8,4,6,.6,.7,1.6);pl.position.set(0,4.4,1.4);pl.target.position.set(0,2.2,0);d.add(pl);d.add(pl.target)}}}
 async function buildRotunda(){const g=new T.Group();g.position.z=ROT.cz;scene.add(g);const R=ROT.R,H=ROT.H,dw=ROT.door/2,da=Math.asin((dw+.35)/R);
   const wm=setMat('stone',0xd9d0bf,{roughness:.9,side:T.DoubleSide});
   // floor: the mosaic disc on a stone ring
@@ -920,9 +1059,8 @@ async function buildRotunda(){const g=new T.Group();g.position.z=ROT.cz;scene.ad
     const back=new T.Mesh(new T.PlaneGeometry(ROT.door,6),new T.MeshStandardMaterial({color:0x5d6570,roughness:1}));back.position.set(0,3,-.6);wg.add(back);
     [-1,1].forEach(s=>{const p=new T.Mesh(new T.CylinderGeometry(.04,.06,.95,10),GOLD);p.position.set(s*1.5,.48,.4);wg.add(p)});
     const rope=new T.Mesh(new T.TubeGeometry(new T.QuadraticBezierCurve3(new T.Vector3(-1.5,.92,.4),new T.Vector3(0,.6,.4),new T.Vector3(1.5,.92,.4)),20,.024,8,false),VELVET);wg.add(rope);
-    const c=document.createElement('canvas');c.width=640;c.height=320;const x=c.getContext('2d');x.fillStyle='#f6f5f1';x.fillRect(0,0,640,320);x.fillStyle='#7d5f2c';x.font='500 30px "Work Sans"';x.fillText('HALLS 8–11',40,70);
-    x.fillStyle='#14263a';x.font='500 40px "Work Sans"';x.fillText('Indian, Buddhist, Chinese',40,140);x.fillText('and Islamic philosophy',40,188);x.fillStyle='#5d6570';x.font='400 30px "Work Sans"';x.fillText('To be curated',40,256);
-    const tt=new T.CanvasTexture(c);tt.encoding=T.sRGBEncoding;const sign=new T.Mesh(new T.PlaneGeometry(1.3,.65),new T.MeshStandardMaterial({map:tt,roughness:.7,emissive:0xffffff,emissiveMap:tt,emissiveIntensity:.2}));sign.position.set(0,1.6,-.5);wg.add(sign)}
+    const ps=prepSign();ps.position.set(1.0,0,1.05);ps.rotation.y=-.3;wg.add(ps)}   // "Gallery being prepared"
+  rotundaFittings(g);
   // passage walls from the drum to Hall 1's doorway wall
   const pz=ROT.cz-R;[-1,1].forEach(s=>wbox(scene,wm,.4,HH,Math.max(.2,pz-.25+.4),s*(dw+.5),HH/2,(pz+.25)/2,2));
   wbox(scene,new T.MeshStandardMaterial({color:0x2b2823,roughness:.9}),ROT.door+1.4,.3,pz-.25+.6,0,6.3,(pz+.25)/2);
@@ -1014,6 +1152,7 @@ async function buildLibrary(){const g=new T.Group();scene.add(g);const {x0,x1,z0
     // the face-out copy on its stand, at eye level, under a brass picture lamp
     const book=part(new T.BoxGeometry(.42,.6,.05),[spineM,spineM,spineM,spineM,new T.MeshStandardMaterial({map:ct,roughness:.6,emissive:0xffffff,emissiveMap:ct,emissiveIntensity:.25}),spineM],0,1.42+.32,bd/2+.05);book.rotation.x=-.08;
     part(new T.BoxGeometry(.6,.03,.1),GOLD,0,1.42+.02,bd/2+.12);
+    {const d=dntSign();d.scale.setScalar(.8);d.position.set(.78,1.47,bd/2+.1);d.rotation.x=-.25;bc.add(d)}
     const lamp=part(new T.CylinderGeometry(.03,.03,.5,12),GOLD,0,2.2,bd/2+.16);lamp.rotation.z=Math.PI/2;part(new T.BoxGeometry(.46,.012,.03),bulbM,0,2.17,bd/2+.16);
     part(new T.BoxGeometry(.03,.03,.2),GOLD,0,2.2,bd/2+.06);
     part(new T.BoxGeometry(bw-.2,.02,.03),bulbM,0,bh-.12,bd-.05);
@@ -1143,6 +1282,7 @@ async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
       pic=new T.Mesh(new T.PlaneGeometry(1.3,1.74),new T.MeshStandardMaterial({map:ph,roughness:.55,emissive:0xffffff,emissiveMap:ph,emissiveIntensity:.3}));pic.position.set(0,ym+.1,-.89);g.add(pic);
       frame=back;hits=[back,pic,pf]}
     else{const plinth=new T.Mesh(new T.BoxGeometry(.66,.78,.56),MARBLE);plinth.position.set(0,1.2-cy+.39,-.48);plinth.castShadow=true;g.add(plinth);
+    {const d=dntSign();d.position.set(0,1.2-cy+.6,-.195);g.add(d)}
     const bust=bustOnly(new T.Vector3(0,1.2-cy+.78,-.48),1.12);g.add(bust);
     frame=back;hits=[back,plinth,...bust.children]}
 }
@@ -1508,7 +1648,7 @@ function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;DUST.value=sc
     const k=camSnap||(REDUCED&&st.read)?1:Math.min(1,dt*(st.eye&&!st.read?10:3));cam.position.lerp(cp,k);camLook.lerp(lt,camSnap?1:Math.min(1,dt*5));cam.lookAt(camLook);camSnap=false;
     // move the few real spotlights to the portraits nearest the visitor
     spotTimer-=dt;if(spotTimer<=0){spotTimer=.25;const near=spotTargets.map(p=>({p,d:Math.abs(p.z-a.z)})).sort((x,y)=>x.d-y.d).slice(0,spots.length);
-      near.forEach(({p},i)=>{const s=spots[i];s.position.set(p.side*(HW-2.6),p.y+2.6,p.z);s.target.position.set(p.x,p.y,p.z);s.target.updateMatrixWorld()})}
+      near.forEach(({p},i)=>{const s=spots[i];s.position.copy(p.head);s.target.position.set(p.x,p.y,p.z);s.target.updateMatrixWorld()})}
     const hh=Math.max(0,st.hall);bustLight.position.set(0,6+hallLevel(hh),-hh*L-L+3.2);
     eraLight(dt);if(sun){sun.position.set(a.x+1.6,by+11,a.z+3.2);sun.target.position.set(a.x,by,a.z);sun.target.updateMatrixWorld()}
     // the floor mirror sits under the visitor's hall; that hall's floor turns slightly see-through over it
@@ -1552,7 +1692,7 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    quality:QUALITY,patched:patched.length,shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    quality:QUALITY,patched:patched.length,fittings:Object.fromEntries(Object.entries(INST).map(([k,v])=>[k,v.length])),shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
     goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
       const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h,{instant:true});syncButtons();camSnap=true;wake();return true},
