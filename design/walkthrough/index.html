@@ -187,8 +187,14 @@ const BOOKS=[
 ];
 let MEDIA={portraits:{},books:{}};
 const T=THREE;
-let LIGHT=matchMedia('(max-width:760px)').matches;
-try{const v=localStorage.getItem('csp-light');if(v!==null)LIGHT=v==='1';if(localStorage.getItem('csp:lightweight')==='on')LIGHT=true}catch(e){}   // the site's Lightweight mode applies here too
+/* quality tiers: full (everything), simplified (no post-processing, fewer props), light (no heavy effects).
+   Light is the default under 760 px and follows the site's Lightweight mode; ?quality=full|simplified|light picks one. */
+let QUALITY=matchMedia('(max-width:760px)').matches?'light':'full';
+try{const v=localStorage.getItem('csp-light');if(v!==null)QUALITY=v==='1'?'light':'full';if(localStorage.getItem('csp:lightweight')==='on')QUALITY='light'}catch(e){}   // the site's Lightweight mode applies here too
+{const q=new URLSearchParams(location.search).get('quality');if(['full','simplified','light'].includes(q))QUALITY=q}
+const LIGHT=QUALITY==='light',FULL=QUALITY==='full';
+/* a small seeded random generator, so every imperfection is the same on every visit (and in screenshots) */
+function rng(seed){let s=(Math.imul(seed|0,2654435761)>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
 // reduced motion: the device setting, the site's own toggle (localStorage, shared with the app) or ?reduced=1
 const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches||(()=>{try{return (localStorage.getItem('csp:reduced-motion')||'').replace(/"/g,'')==='on'||localStorage.getItem('csp-reduced')==='1'}catch(e){return false}})()||new URLSearchParams(location.search).get('reduced')==='1';
 let SOUND=false;try{SOUND=localStorage.getItem('csp-sound')==='1'}catch(e){}
@@ -514,6 +520,67 @@ function texSet(name){if(TEXSETS[name])return TEXSETS[name];
   return TEXSETS[name]=set}
 /* a standard material on a texture set; colour multiplies the map */
 function setMat(name,color=0xffffff,o={}){const s=texSet(name);return new T.MeshStandardMaterial(Object.assign({color,map:s.map,normalMap:s.normalMap,roughnessMap:s.roughnessMap,roughness:1,metalness:0,normalScale:new T.Vector2(.6,.6)},o))}
+
+/* ================= WEAR AND IMPERFECTION =================
+   patchMat adds small shader changes to a standard material. Full and simplified tiers only; the light tier keeps plain materials.
+   grid:[gx,gy] — tiles or panels of gx × gy metres (tile = the material's texture tile in metres): each gets its own texture
+                  offset (unless fixed) and a tint of ±`tint`, with darker grout lines (`grout`) between them
+   obj          — per-object variation (marble blocks, panels): texture offset and tint from the object's position
+   wear:[z0,z1] — a hall floor: a more polished band down the walking line, grime along the skirting and in the corners
+   dust         — a faint dust layer on top-facing surfaces above 0.9 m (frames, plinths, lintels), inside the museum only
+   wet:[[x,z,r]]— outside paving: glossier and more mirror-like around the lamp posts and in a few puddles */
+const DUST={value:1};
+const GLSL_HASH=`float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+`;
+const patched=[];
+function patchMat(mat,o){if(LIGHT||!mat||mat.userData.patch)return mat;mat.userData.patch=1;patched.push(mat);
+  const key='csp'+JSON.stringify(o);mat.customProgramCacheKey=()=>key;
+  mat.onBeforeCompile=sh=>{
+    sh.uniforms.uDust=DUST;if(o.wear)sh.uniforms.uHall={value:new T.Vector2(o.wear[0],o.wear[1])};
+    // per-object randoms are hashed in the vertex shader (identical at every vertex), never from an interpolated varying
+    sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvarying vec3 vOR;\n'+GLSL_HASH)
+      .replace('#include <fog_vertex>','#include <fog_vertex>\nvec4 wp4=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwp4=instanceMatrix*wp4;\n#endif\nvWP=(modelMatrix*wp4).xyz;vec3 op=(modelMatrix*vec4(0.,0.,0.,1.)).xyz;vOR=vec3(h21(op.xz*.37+op.y),h21(op.zy*.53+1.7),h21(op.xy*.71+3.1));');
+    const hasMap=!!mat.map,uvOK=hasMap&&(o.grid||o.obj);
+    const gx=o.grid?o.grid[0]/o.tile:1,gy=o.grid?o.grid[1]/o.tile:1;
+    // rnd: three randoms for this tile (grid) or object (obj): texture offset (x,y) and tint (z)
+    const rnd=o.grid&&hasMap?`vec2 cellId=floor(vUv/vec2(${gx.toFixed(4)},${gy.toFixed(4)}));vec3 rnd=vec3(h21(cellId+.13),h21(cellId+7.1),h21(cellId+3.3));`:o.obj?'vec3 rnd=vOR;':'vec3 rnd=vec3(.5);';
+    const tuv=uvOK&&!o.fixed?'vec2 tUv=vUv+rnd.xy;':'vec2 tUv=vUv;';
+    let pre='float grout=0.;'+rnd+'\n'+(hasMap?tuv:'')+'\n';
+    let mapC=hasMap?T.ShaderChunk.map_fragment.replace(/vUv/g,'tUv'):T.ShaderChunk.map_fragment;
+    let post='';
+    if(o.tint&&((o.grid&&hasMap)||o.obj))post+=`diffuseColor.rgb*=1.+(rnd.z-.5)*${(2*o.tint).toFixed(3)};\n`;
+    if(o.grout&&o.grid&&hasMap)post+=`{vec2 gf=fract(vUv/vec2(${gx.toFixed(4)},${gy.toFixed(4)}));vec2 gd=min(gf,1.-gf)*vec2(${o.grid[0].toFixed(3)},${o.grid[1].toFixed(3)});grout=1.-smoothstep(.003,.012,min(gd.x,gd.y));diffuseColor.rgb*=1.-${o.grout.toFixed(2)}*grout;}\n`;
+    let rough=(hasMap&&uvOK?T.ShaderChunk.roughnessmap_fragment.replace(/vUv/g,'tUv'):T.ShaderChunk.roughnessmap_fragment)+'\nroughnessFactor=mix(roughnessFactor,1.,grout*.8);\n';
+    if(o.wear)rough+=`{float band=exp(-pow(vWP.x/1.15,2.));roughnessFactor*=1.-.5*band;
+      float dw=${(HW-.4).toFixed(2)}-abs(vWP.x),dz=min(uHall.x-vWP.z,vWP.z-uHall.y)-.3;
+      float ex=1.-smoothstep(0.,.9,dw),ez=1.-smoothstep(0.,1.2,dz);
+      float gr=clamp(ex*.65+ez*.45+ex*ez*.6,0.,1.)*(.7+.6*vn(vWP.xz*1.7));
+      roughnessFactor=mix(roughnessFactor,1.,gr*.6);diffuseColor.rgb*=1.-.3*gr;}\n`;
+    if(o.wet){rough+='{float wet=0.;';o.wet.forEach(([x,z,r])=>{rough+=`wet+=exp(-dot(vWP.xz-vec2(${x.toFixed(1)},${z.toFixed(1)}),vWP.xz-vec2(${x.toFixed(1)},${z.toFixed(1)}))/${(r*r).toFixed(1)});`});
+      rough+='wet+=smoothstep(.6,.74,vn(vWP.xz*.21))*.85;wet=clamp(wet,0.,1.);roughnessFactor*=1.-.75*wet;diffuseColor.rgb*=1.-.35*wet;diffuseColor.a*=1.-.5*wet;}\n'}
+    let norm=hasMap&&uvOK?T.ShaderChunk.normal_fragment_maps.replace(/vUv/g,'tUv'):T.ShaderChunk.normal_fragment_maps;
+    if(o.dust)norm+=`\n{vec3 wN=inverseTransformDirection(normal,viewMatrix);float du=smoothstep(.55,.92,wN.y)*step(.9,vWP.y)*uDust*${o.dust.toFixed(2)}*(.7+.6*vn(vWP.xz*9.));
+      diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.4,.37),du);roughnessFactor=mix(roughnessFactor,1.,du);metalnessFactor*=1.-du;}\n`;
+    let f=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vWP;\nvarying vec3 vOR;\nuniform float uDust;\n'+(o.wear?'uniform vec2 uHall;\n':'')+GLSL_HASH);
+    f=f.replace('#include <map_fragment>',pre+mapC+'\n'+post).replace('#include <roughnessmap_fragment>',rough).replace('#include <normal_fragment_maps>',norm);
+    sh.fragmentShader=f};
+  return mat}
+/* grout and tile sizes for each floor texture set (metres) */
+const FLOOR_WEAR={travertine:{grid:[1.2,1.2],grout:.35},stone:{grid:[.9,.9],grout:.4},marble:{grid:[1.3,1.3],grout:.25},concrete:{grid:[3,3],grout:.5},parquet:{}};
+/* fingerprints and smudges for the glass cases: one map raises the opacity, the other the roughness, in the same places */
+function smudgeMaps(){const mk=(base,peak)=>{const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');g.fillStyle=`rgb(${base},${base},${base})`;g.fillRect(0,0,512,512);const r=rng(5);
+    for(let i=0;i<28;i++){const x=40+r()*432,y=r()<.25?60+r()*120:250+r()*230,rx=7+r()*6,ry=rx*1.35,a=r()*Math.PI;   // fingerprints, mostly at hand height
+      for(let k=1;k<6;k++){g.strokeStyle=`rgba(${peak},${peak},${peak},${.2+r()*.22})`;g.lineWidth=1.3;g.beginPath();g.ellipse(x,y,rx*k/5,ry*k/5,a,0,Math.PI*2);g.stroke()}}
+    g.filter='blur(7px)';for(let i=0;i<6;i++){g.fillStyle=`rgba(${peak},${peak},${peak},${.12+r()*.14})`;g.beginPath();g.ellipse(70+r()*370,290+r()*180,40+r()*70,9+r()*12,r()*.6-.3,0,Math.PI*2);g.fill()}g.filter='none';   // wiped smears
+    return new T.CanvasTexture(c)};
+  return {alpha:mk(100,235),rough:mk(14,150)}}
+/* hairline cracks (dark, branching, on a transparent canvas) for the older halls' floors */
+let crackT=null;
+function crackTex(){if(crackT)return crackT;const c=document.createElement('canvas');c.width=c.height=512;const g=c.getContext('2d');const r=rng(23);
+  const walk=(x,y,a,len,w)=>{g.lineWidth=w;g.beginPath();g.moveTo(x,y);for(let i=0;i<len;i++){a+=(r()-.5)*.7;x+=Math.cos(a)*6;y+=Math.sin(a)*6;g.lineTo(x,y);if(r()<.05&&w>.6){g.stroke();walk(x,y,a+(r()<.5?.9:-.9),len*.4,w*.6);g.beginPath();g.moveTo(x,y)}}g.stroke()};
+  g.strokeStyle='rgba(38,32,26,.7)';g.lineCap='round';walk(30,250,0,80,1.6);walk(260,40,1.6,60,1.2);
+  const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return crackT=t}
 /* world-space UVs for an axis-aligned box or plane (positions + offset, divided by the tile size in metres) */
 function boxUV(geo,ox,oy,oz,tile){const p=geo.attributes.position,n=geo.attributes.normal,uv=geo.attributes.uv;
   for(let i=0;i<p.count;i++){const x=p.getX(i)+ox,y=p.getY(i)+oy,z=p.getZ(i)+oz,ax=Math.abs(n.getX(i)),ay=Math.abs(n.getY(i)),az=Math.abs(n.getZ(i));
@@ -645,11 +712,15 @@ async function buildHall(h,M){
   const hg=new T.Group();hg.position.y=lv;scene.add(hg);hallGroups[h]=hg;
   // floor slab (world UVs), a fine grid in Hall 6
   const fm=setMat(S.floor,S.floorTint,{roughness:.9});hallFloors[h]=fm;
+  patchMat(fm,Object.assign({tile:S.floorTile,tint:.03,wear:[z0,z0-L]},FLOOR_WEAR[S.floor]));
   const fl=wbox(hg,fm,HW*2,.3,L,0,-.15,zc,S.floorTile);fl.receiveShadow=true;
   if(S.grid){const gm=new T.LineBasicMaterial({color:0x2b3138,transparent:true,opacity:.7});const pts=[];
     for(let x=-HW;x<=HW+.01;x+=S.grid)pts.push(new T.Vector3(x,.006,z0),new T.Vector3(x,.006,z0-L));
     for(let z=z0;z>=z0-L-.01;z-=S.grid)pts.push(new T.Vector3(-HW,.006,z),new T.Vector3(HW,.006,z));
     hg.add(new T.LineSegments(new T.BufferGeometry().setFromPoints(pts),gm))}
+  // a few hairline cracks in the older halls' floors (Halls 1–2)
+  if(h<2&&!LIGHT){const cm=new T.MeshStandardMaterial({map:crackTex(),transparent:true,depthWrite:false,roughness:1,polygonOffset:true,polygonOffsetFactor:-2});const r=rng(h*13+5);
+    for(let i=0;i<5;i++){const m=new T.Mesh(new T.PlaneGeometry(1.2+r()*1.2,1.2+r()*1.2),cm);m.rotation.set(-Math.PI/2,0,r()*Math.PI*2);m.position.set((r()-.5)*9.5,.012,z0-4-r()*(L-8));m.renderOrder=1;hg.add(m)}}
   // openings: windows on the left wall (opposite the right-hand portraits), the alcove on the right wall,
   // niches for ancient thinkers in Hall 1
   const W0=S.window,left=[],right=[];
@@ -658,12 +729,16 @@ async function buildHall(h,M){
     if(S.frame==='niche')(side<0?left:right).push({zc:z,w:1.9,y0:1.2,y1:4.7,kind:'niche'})});
   const alcove={zc:z0-2.8,w:3.0,y0:0,y1:4.8,kind:'alcove'};right.push(alcove);
   const wallM=S.wallTex?setMat(S.wallTex,S.wall,{roughness:.95,normalScale:new T.Vector2(.8,.8)}):new T.MeshStandardMaterial({color:S.wall,roughness:.92});
+  // wall panels: fabric widths in Hall 4, formwork panels in Hall 7; the stone halls vary in tint only (their blocks keep their courses)
+  if(S.wallTex==='fabric')patchMat(wallM,{tile:S.wallTile,grid:[.9,40],tint:.03});
+  else if(S.wallTex==='concrete')patchMat(wallM,{tile:S.wallTile,grid:[2.4,1.2],tint:.03,grout:.3});
+  else if(S.wallTex)patchMat(wallM,{tile:S.wallTile,grid:[S.wallTile,S.wallTile],tint:.03,fixed:1});
   longWall(hg,-1,z0,z0-L,left,wallM,S.wallTile||2);longWall(hg,1,z0,z0-L,right,wallM,S.wallTile||2);
   // trim
   const dadoM=S.dado==='stone'?setMat('stone',0x8a7f70,{roughness:.9}):S.dado==='marble'?MARBLE:new T.MeshStandardMaterial({color:S.wall,roughness:.9});
   [[-1,left],[1,right]].forEach(([s,ops])=>{
     if(S.trim==='panelling'){   // oak panelling to 2.4 m, with raised panels
-      const pm=new T.MeshStandardMaterial({color:S.panel,roughness:.6});const pm2=new T.MeshStandardMaterial({color:0x6b4a2e,roughness:.55});
+      const pm=new T.MeshStandardMaterial({color:S.panel,roughness:.6});const pm2=patchMat(new T.MeshStandardMaterial({color:0x6b4a2e,roughness:.55}),{obj:1,tint:.03,dust:.3});
       band(hg,s,z0,z0-L,ops,pm,.12,2.4,1.2,.2);band(hg,s,z0,z0-L,ops,pm2,.16,.08,2.42,.2);
       for(let z=z0-1;z>z0-L+.5;z-=1.2){if(ops.some(o=>Math.abs(o.zc-z)<o.w/2+.6&&o.y0<2.3))continue;wbox(hg,pm2,.04,1.5,.9,s*(HW-.28),1.25,z)}}
     else{band(hg,s,z0,z0-L,ops,dadoM,.6,1.1,.55,.05,1.2);
@@ -692,7 +767,7 @@ async function buildHall(h,M){
   {const a=alcove,x=HW,am=S.wallTex?wallM:new T.MeshStandardMaterial({color:S.wall,roughness:.9}),dep=1.3;
     wbox(hg,am,.2,a.y1,a.w,x+dep,a.y1/2,a.zc);[-1,1].forEach(f=>wbox(hg,am,dep,a.y1,.2,x+dep/2,a.y1/2,a.zc+f*(a.w/2+.1)));
     wbox(hg,am,dep,.2,a.w,x+dep/2,a.y1+.1,a.zc);
-    const af=setMat(S.floor,S.floorTint,{roughness:.9});wbox(hg,af,dep+.4,.3,a.w,x+dep/2,-.15,a.zc,S.floorTile);
+    const af=setMat(S.floor,S.floorTint,{roughness:.9});patchMat(af,Object.assign({tile:S.floorTile,tint:.03},FLOOR_WEAR[S.floor]));wbox(hg,af,dep+.4,.3,a.w,x+dep/2,-.15,a.zc,S.floorTile);
     if(!S.dado&&S.trim!=='panelling'){}else wbox(hg,MARBLE,.08,.08,a.w+.3,x-.24,a.y1+.04,a.zc);
     const id=KEY_THINKER[h];const pp=hall.ps.find(p=>(p.id||p.name.toLowerCase())===id||p.name.toLowerCase().includes(id))||{name:id,dates:'',line:''};
     const ped=wbox(hg,MARBLE,.9,1.2,.9,x+.55,.6,a.zc);ped.castShadow=true;
@@ -744,12 +819,12 @@ async function buildHall(h,M){
   // two busts flanking the far doorway
   [-1,1].forEach(s=>{const b=bust3D(new T.Vector3(s*4.3,0,z0-L+3.2),.62);scene.remove(b);hg.add(b);busts.push({x:s*4.3,z:z0-L+3.2,r:.9});const sh=contactShadow(.75,LIGHT?.55:.25);sh.position.set(s*4.3,.014,z0-L+3.2);hg.add(sh)});
   // stanchions: gold ball tops, round bases, navy velvet ropes that sag between posts
-  const postZ=[];for(let z=z0-4;z>z0-L+6;z-=6)postZ.push(z);
+  const postZ=[];for(let z=z0-4;z>z0-L+6;z-=6)postZ.push(z);const sag=rng(h*7+3);
   [-1,1].forEach(s=>{postZ.forEach((z,i)=>{const x=s*5.6;
     const p=new T.Mesh(new T.CylinderGeometry(.04,.06,.95,10),GOLD);p.position.set(x,.48,z);hg.add(p);
     const ball=new T.Mesh(new T.SphereGeometry(.075,14,10),GOLD);ball.position.set(x,1.0,z);hg.add(ball);
     const base=new T.Mesh(new T.CylinderGeometry(.17,.19,.04,20),GOLD);base.position.set(x,.02,z);hg.add(base);
-    if(i<postZ.length-1){const z2=postZ[i+1];const curve=new T.QuadraticBezierCurve3(new T.Vector3(x,.92,z-.08),new T.Vector3(x,.6,(z+z2)/2),new T.Vector3(x,.92,z2+.08));
+    if(i<postZ.length-1){const z2=postZ[i+1];const curve=new T.QuadraticBezierCurve3(new T.Vector3(x,.92,z-.08),new T.Vector3(x,.6+(sag()-.5)*.14,(z+z2)/2),new T.Vector3(x,.92,z2+.08));   // each rope sags a little differently
       hg.add(new T.Mesh(new T.TubeGeometry(curve,24,.024,8,false),VELVET))}})});
 }
 const alcoves=[],skyPanes=[],benchHits=[];
@@ -1036,7 +1111,7 @@ function carvedTex(){if(carvedT)return carvedT;const c=document.createElement('c
   g.fillStyle='#f2dca8';g.fillRect(0,2,256,4);g.fillRect(0,58,256,4);
   const t=new T.CanvasTexture(c);t.wrapS=t.wrapT=T.RepeatWrapping;t.encoding=T.sRGBEncoding;t.anisotropy=8;return carvedT=t}
 let carvedM=null;
-function carvedGold(){if(carvedM)return carvedM;carvedM=GOLD.clone();carvedM.map=carvedTex();carvedM.bumpMap=carvedTex();carvedM.bumpScale=.035;carvedM.color.set(0xd8b878);carvedM.roughness=.38;return carvedM}
+function carvedGold(){if(carvedM)return carvedM;carvedM=GOLD.clone();carvedM.userData={};carvedM.map=carvedTex();carvedM.bumpMap=carvedTex();carvedM.bumpScale=.035;carvedM.color.set(0xd8b878);carvedM.roughness=.38;patchMat(carvedM,{dust:.35});return carvedM}
 /* one bar of a frame, length along x, with the ornament repeated every `rep` metres */
 function frameBar(len,wid,dep,mat,rep){const g=new T.BoxGeometry(len,wid,dep);if(rep){const uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setX(i,uv.getX(i)*len/rep)}return new T.Mesh(g,mat)}
 /* a rectangular frame around (0,0): four bars, mitre-free, in the group's plane */
@@ -1076,7 +1151,7 @@ async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
     let iw=fw,ih=fh;
     if(black){// paper mat (passe-partout) with the picture inset, thin black frame
       const mat=new T.Mesh(new T.BoxGeometry(fw+.44,fh+.44,.03),new T.MeshStandardMaterial({color:0xf6f5f1,roughness:.9}));mat.position.z=.035;g.add(mat);
-      const bm=new T.MeshStandardMaterial({color:0x111214,roughness:.45,metalness:.2});frame4(g,fw+.44,fh+.44,.045,.07,bm,.04).forEach(b=>hits.push(b));frame=mat;half=fw/2+.27}
+      const bm=patchMat(new T.MeshStandardMaterial({color:0x111214,roughness:.45,metalness:.2}),{dust:.55});frame4(g,fw+.44,fh+.44,.045,.07,bm,.04).forEach(b=>hits.push(b));frame=mat;half=fw/2+.27}
     else{const bw=heavy?.34:.2,dep=heavy?.22:.14;
       const inner=new T.Mesh(new T.BoxGeometry(fw+.1,fh+.1,.12),new T.MeshStandardMaterial({color:0x1a1814,roughness:.6}));g.add(inner);
       frame4(g,fw+.06,fh+.06,bw,dep,carvedGold(),.02,.24).forEach(b=>hits.push(b));
@@ -1096,6 +1171,8 @@ async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
     if(!LIGHT){lampHalo=lampHalo||new T.MeshBasicMaterial({map:glowTex(),transparent:true,blending:T.AdditiveBlending,depthWrite:false,opacity:.75,color:0xffe2b0});
       const halo=new T.Mesh(new T.PlaneGeometry(fw*.95,.7),lampHalo);halo.position.set(0,top-.05,.45);g.add(halo)}}
   hits.forEach(o=>{o.userData.pi=pi});
+  // hung by hand: a tiny tilt (at most 0.3°) and height offset (at most 1 cm) for each framed picture
+  if(style!=='niche'){const r=rng(pi*31+7);g.rotateZ((r()-.5)*2*.3*Math.PI/180);g.position.y+=(r()-.5)*.02}
   // the wall label, to the right of the exhibit at reading height (1.55 m)
   const lab=wallLabel(p);const lx=half+.42,ly=1.55-cy,lz=.01;lab.position.set(lx,ly,lz);g.add(lab);lab.children.forEach(o=>{o.userData.pi=pi});hits.push(...lab.children);
   return {group:g,pic:pic||frame,frame,hits,cy,label:[lx,ly,lz]}}
@@ -1378,7 +1455,7 @@ function collide(p){
   blockers.forEach(b=>{const r=.3;if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r){const o=[p.x-(b.x0-r),(b.x1+r)-p.x,p.z-(b.z0-r),(b.z1+r)-p.z];const m=Math.min(...o);
     if(m===o[0])p.x=b.x0-r;else if(m===o[1])p.x=b.x1+r;else if(m===o[2])p.z=b.z0-r;else p.z=b.z1+r}});
   others.concat(people).forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,r=o.r||.6;if(d<r){p.x=o.x+dx/d*r;p.z=o.z+dz/d*r}})}
-function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+function tick(now){const dt=Math.min(.05,(now-last)/1000);last=now;DUST.value=scene===museumScene?1:0;
   // reduced motion: while the doors are shown open nothing moves, so the still frame is drawn once (timers stay punctual)
   if(st.where==='intro'&&intro&&intro.phase==='reduced'){if(intro.drawn){requestAnimationFrame(tick);return}intro.drawn=true}
   if(!(st.where==='intro'&&intro&&intro.paused))stepDoors(dt);   // a paused tour freezes the doors mid-swing
@@ -1454,6 +1531,9 @@ const cfgY=2.75;
   setSize();
   try{const r=await fetch('media.json',{cache:'no-store'});if(r.ok){const j=await r.json();MEDIA={portraits:j.portraits||{},books:j.books||{}}}}catch(e){}
   {const ms=texSet('marble');MARBLE.map=ms.map;MARBLE.color.set(0xf3efe7);if(!LIGHT){MARBLE.normalMap=ms.normalMap;MARBLE.roughnessMap=ms.roughnessMap;MARBLE.roughness=.6;MARBLE.normalScale=new T.Vector2(.4,.4)}MARBLE.needsUpdate=true}
+  // every marble block its own cut of the stone and a slightly different tint; faint dust on tops (frames, plinths, lintels)
+  patchMat(MARBLE,{obj:1,tint:.03,dust:.3});patchMat(GOLD,{dust:.22});
+  if(!LIGHT){const sm=smudgeMaps();glassM.alphaMap=sm.alpha;glassM.roughnessMap=sm.rough;glassM.roughness=1;glassM.opacity=.3;glassM.needsUpdate=true}
   buildEnv();
   { const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d');const im=g.createImageData(160,160);for(let i=0;i<im.data.length;i+=4){const v=Math.random()*255;im.data[i]=im.data[i+1]=im.data[i+2]=v;im.data[i+3]=255}g.putImageData(im,0,0);
     $('fx').style.setProperty('--grain',`url(${c.toDataURL()})`) }
@@ -1472,7 +1552,7 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    quality:QUALITY,patched:patched.length,shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
     goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
       const h=z>.25?-1:Math.max(0,Math.min(NH-1,Math.floor(-z/L)));setHall(h,{instant:true});syncButtons();camSnap=true;wake();return true},
