@@ -203,7 +203,7 @@ const T=THREE;
 /* quality tiers: full (everything), simplified (no post-processing, fewer props), light (no heavy effects).
    Light is the default under 760 px and follows the site's Lightweight mode; ?quality=full|simplified|light picks one. */
 let QUALITY=matchMedia('(max-width:760px)').matches?'light':'full';
-try{const v=localStorage.getItem('csp-light');if(v!==null)QUALITY=v==='1'?'light':'full';if(localStorage.getItem('csp:lightweight')==='on')QUALITY='light'}catch(e){}   // the site's Lightweight mode applies here too
+try{const v=localStorage.getItem('csp-light');if(v!==null)QUALITY=v==='1'?'light':'full'}catch(e){}   // the walkthrough's own Lightweight button (the old site's setting is no longer read)
 {const q=new URLSearchParams(location.search).get('quality');if(['full','simplified','light'].includes(q))QUALITY=q}
 const LIGHT=QUALITY==='light',FULL=QUALITY==='full';
 /* ================= BLENDER MODELS =================
@@ -218,8 +218,10 @@ async function loadModels(){if(LIGHT||!T.GLTFLoader)return;const ld=new T.GLTFLo
 function gm(name,mat){return new T.Mesh(GEO[name],mat)}
 /* a small seeded random generator, so every imperfection is the same on every visit (and in screenshots) */
 function rng(seed){let s=(Math.imul(seed|0,2654435761)>>>0)||1;return()=>{s^=s<<13;s>>>=0;s^=s>>>17;s^=s<<5;s>>>=0;return s/4294967296}}
-// reduced motion: the device setting, the site's own toggle (localStorage, shared with the app) or ?reduced=1
-const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches||(()=>{try{return (localStorage.getItem('csp:reduced-motion')||'').replace(/"/g,'')==='on'||localStorage.getItem('csp-reduced')==='1'}catch(e){return false}})()||new URLSearchParams(location.search).get('reduced')==='1';
+// reduced motion: the device setting or ?reduced=1. The old site's saved toggle is no longer read (that site page is gone, so
+// it could not be turned off again); stale values are cleared.
+try{['csp:reduced-motion','csp-reduced','csp:lightweight'].forEach(k=>localStorage.removeItem(k))}catch(e){}
+const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches||new URLSearchParams(location.search).get('reduced')==='1';
 let SOUND=false;   // sound is always off until the Sound pill is used
 const renderer=new T.WebGLRenderer({antialias:true});
 renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.1;
@@ -412,7 +414,7 @@ function setDoorOpen(f){if(!DOORS)return;DOORS.open=f;DOORS.L.rotation.y=f*DOOR_
   [DOORS.light,DOORS.glow,DOORS.back].forEach(l=>{if(l)l.intensity=l.userData.dim+(l.userData.full-l.userData.dim)*f})}
 function setDoorTarget(t){if(!DOORS||DOORS.target===t)return;if(SOUND&&!REDUCED)doorSound(1.8,t<DOORS.open);DOORS.target=t}
 /* ease DOORS.open toward DOORS.target */
-function stepDoors(dt){if(!DOORS)return;const d=DOORS.target-DOORS.open;if(Math.abs(d)<.0008){if(d)setDoorOpen(DOORS.target);return}setDoorOpen(DOORS.open+d*Math.min(1,dt*1.8))}
+function stepDoors(dt){if(!DOORS)return;const d=DOORS.target-DOORS.open;if(Math.abs(d)<.0008){if(d)setDoorOpen(DOORS.target);return}setDoorOpen(DOORS.open+d*Math.min(1,dt*(DOORS.rate||1.8)))}
 function doorSound(dur,closing){if(!AUD.ctx)return;try{const actx=AUD.ctx;const n=actx.sampleRate*dur,b=actx.createBuffer(1,n,actx.sampleRate),d=b.getChannelData(0);
   for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*(1-i/n);const src=actx.createBufferSource();src.buffer=b;const bp=actx.createBiquadFilter();bp.type='bandpass';bp.frequency.value=closing?160:220;bp.Q.value=.8;
   const g=actx.createGain();const t0=actx.currentTime;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(.035,t0+.25);g.gain.linearRampToValueAtTime(0,t0+dur);src.connect(bp).connect(g);g.connect(AUD.bus);g.connect(AUD.send);src.start()}catch(e){}}
@@ -2080,22 +2082,25 @@ function pointer(dt){ringT-=dt;if(ringT>0)return;ringT=.15;$('ring').style.visib
 
 /* ---------- outside-in entry: forecourt → steps → doors → vestibule → Hall 1 ---------- */
 let intro=null;   // {mode:'tour'|'enter', phase, paused, v, wait}
-const SUBS={approach:'The Colombo School of Philosophy — the virtual museum of philosophy.',climb:'Enter the history of thought.'};
-const STOPS={approach:'Stop 1 of 3 · The forecourt',climb:'Stop 2 of 3 · The steps',doors:'Stop 3 of 3 · The doors'};
+const SUBS={climb:'The Colombo School of Philosophy — the virtual museum of philosophy.',doors:'Enter the history of thought.'};
+const STOPS={climb:'Stop 1 of 2 · The steps',doors:'Stop 2 of 2 · The doors'};
 function narr(phase){if(!intro||intro.mode!=='tour')return;if(STOPS[phase])$('nStop').textContent=STOPS[phase];if(SUBS[phase])$('nSub').textContent=SUBS[phase]}
 function startIntro(mode){
   if(st.where!=='entrance'||st.busy)return;st.busy=true;
   $('hero').style.opacity=0;$('hero').style.pointerEvents='none';
-  intro={mode,phase:'approach',paused:false,v:mode==='enter'?4.2:2.8,wait:0};   // "Enter" walks 1.5× faster
-  st.eye=false;entranceScene.add(avatar);avatar.visible=true;avatar.position.set(0,0,22);avatar.userData.baseY=0;st.yaw=0;avatar.rotation.y=0;
+  // a short start: the visitor is already at the top of the steps and the doors begin to open at once (inside in about 5 s)
+  intro={mode,phase:'climb',paused:false,v:mode==='enter'?4.2:2.8,wait:0,t:0};   // "Enter" walks 1.5× faster
+  DOORS.rate=.95;   // the doors open slowly enough to watch (about 1.7 s to 80%)
+  st.eye=false;entranceScene.add(avatar);avatar.visible=true;avatar.position.set(0,2.5,-21.9);avatar.userData.baseY=2.5;st.yaw=0;avatar.rotation.y=0;
   DOORS.target=0;setDoorOpen(0);
   if(mode==='tour'){$('narr').classList.add('on');$('introPause').textContent='Pause tour';$('introPause').setAttribute('aria-pressed','false')}
   st.where='intro';
   if(REDUCED){   // no walking or camera glide: the doors are shown open for 1 s, then a cut into Hall 1
     avatar.visible=false;DOORS.target=1;setDoorOpen(1);intro.phase='reduced';narr('climb');setTimeout(finishIntro,1000);return}
-  narr('approach');
+  cam.position.set(0,2.5+3.2,-21.9+6.5);camLook.set(0,2.5+1.8,-21.9-8);cam.lookAt(camLook);   // (not with reduced motion: the camera stays put)
+  narr('climb');
 }
-function finishIntro(){if(!intro||intro.phase==='fading')return;const auto=intro.mode==='tour';intro.phase='fading';DOORS.target=1;setDoorOpen(1);goInside(auto)}
+function finishIntro(){if(!intro||intro.phase==='fading')return;DOORS.rate=1.8;const auto=intro.mode==='tour';intro.phase='fading';DOORS.target=1;setDoorOpen(1);goInside(auto)}
 function skipIntro(){if(st.where==='intro')finishIntro()}
 function toggleIntroPause(){if(!intro||intro.phase==='fading'||intro.phase==='reduced')return;intro.paused=!intro.paused;
   $('introPause').textContent=intro.paused?'Resume tour':'Pause tour';$('introPause').setAttribute('aria-pressed',intro.paused)}
@@ -2192,7 +2197,7 @@ function tick(now){const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);l
     if(!I.paused&&I.phase!=='reduced'&&I.phase!=='fading'){
       const walkTo=zt=>{const step=I.v*dt;if(a.z-zt<=step){a.z=zt;return true}a.z-=step;return false};
       let moving=false;
-      if(a.z<-17)setDoorTarget(1);   // the doors start to open as the visitor climbs
+      I.t+=dt;if(I.t>1.2)setDoorTarget(1);   // the closed doors are seen first (the start screen has faded), then they open
       if(I.phase==='approach'){moving=true;if(walkTo(-15.4)){I.phase='climb';narr('climb')}}                  // to the foot of the steps
       else if(I.phase==='climb'){moving=true;if(walkTo(-24.4)){I.phase='wait';narr('doors')}}                 // up the steps
       else if(I.phase==='wait'){if(P.open>=.8)I.phase='through'}                                              // wait until the doors are 80% open

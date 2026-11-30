@@ -28,7 +28,7 @@ Add `&clean=1` to any scene URL to hide the interface and see only the 3D design
 
 `walkthrough/index.html` is a playable version. Serve it the same way: `http://localhost:8080/walkthrough/`. Use it as the reference for Phase 5 (movement, camera, hall layout) and Phase 6 (tours).
 
-Click **Take a guided tour** and a visitor walks up the steps, through the bronze doors, into the domed **rotunda** with its timeline mosaic, and on through all seven halls. They stop at each portrait to read its wall label. **Enter the museum** makes the same walk faster, then hands over to **Walk myself** (W A S D, drag to look, click a portrait, E to open it).
+Click **Take a guided tour** and a visitor starts at the top of the steps. The bronze doors swing open (about 3 s) and the visitor walks through them into the domed **rotunda** with its timeline mosaic, and on through all seven halls. They stop at each portrait to read its wall label. **Enter the museum** makes the same walk faster, then hands over to **Walk myself** (W A S D, drag to look, click a portrait, E to open it).
 
 ### What the walkthrough shows (2026-11-27)
 

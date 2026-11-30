@@ -311,3 +311,12 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - The locale layout, and a simple 404 page that links back to the museum.
 - **Tests:** a new `tests/e2e/site.spec.ts` checks the redirect and the 404. `pnpm check` passes with 20 unit tests.
 - **To restore a page:** everything removed is in git history before this commit.
+
+### Walkthrough: a short, visible entrance (2026-12-01)
+- **Shorter start.** The guided tour and Enter the museum now start at the top of the steps, not across the forecourt.
+  - The closed bronze doors are seen for about a second, then open slowly (about 1.7 s to 80%) while the visitor waits, and the visitor is inside in about 5 s.
+  - With reduced motion the camera stays put and the scene cuts, as before.
+- **Fix: Chrome skipped the doors.** Chrome still held the old site's saved reduced-motion setting (`csp:reduced-motion`), and the page that could switch it off had been removed.
+  - The walkthrough no longer reads the old site's saved settings (`csp:reduced-motion`, `csp:lightweight`) and clears them on load.
+  - Reduced motion now comes from the device setting or `?reduced=1`; Lightweight from the walkthrough's own button. This replaces the 2026-11-27 "shared settings" note.
+- **Tests.** The entrance test runs in the simplified tier with the tour inside at 8×, because software rendering is now about 1 frame per second at full quality.

@@ -47,13 +47,13 @@ async function open(page: Page, query = '') {
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 30_000 })
 }
 
-test('guided tour starts outside, the doors open before the visitor reaches them, then the walk continues through the rotunda into Hall 1', async ({ page }) => {
+test('guided tour starts at the top of the steps, the doors open before the visitor reaches them, then the walk continues through the rotunda into Hall 1', async ({ page }) => {
   test.setTimeout(480_000)
-  await open(page)
+  await open(page, '?quality=simplified&speed=8') // software rendering is slow: no post-processing, and the tour inside runs at 8× (the entrance is not sped up)
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   const first = await state(page)
   expect(first.where).toBe('intro')
-  expect(first.avatar.z).toBeGreaterThan(15)
+  expect(first.avatar.z).toBeLessThan(-20) // a short start: already at the top of the steps
   await expect(page.locator('#narr')).toBeVisible()
   await expect(page.locator('#nSub')).toHaveText('The Colombo School of Philosophy — the virtual museum of philosophy.')
 
@@ -61,16 +61,16 @@ test('guided tour starts outside, the doors open before the visitor reaches them
   let maxDoorBeforeDoorway = 0
   let s = first
   const started = Date.now()
-  while (s.where !== 'inside' && Date.now() - started < 200_000) {
+  while (s.where !== 'inside' && s.phase !== 'fading' && Date.now() - started < 200_000) {
     s = await state(page)
     // the visitor never passes through a closed leaf
     // the visitor never passes a leaf that is still in the way: at least 80% open (~80°) in the doorway
     if (s.avatar.z < s.doorZ + 0.4) expect(Math.min(s.door, s.doorR), `door at z=${s.avatar.z}`).toBeGreaterThan(79)
     if (s.avatar.z > s.doorZ + 0.5) maxDoorBeforeDoorway = Math.max(maxDoorBeforeDoorway, s.door)
-    if (!shots.foot && s.phase === 'climb') {
+    if (!shots.foot && s.phase === 'wait') {
       shots.foot = true
       await expect(page.locator('#nSub')).toHaveText('Enter the history of thought.')
-      await shot(page, '1-foot-of-steps')
+      await shot(page, '1-top-of-steps')
     }
     if (!shots.half && s.door > 40 && s.door < 65) {
       shots.half = true
@@ -87,7 +87,8 @@ test('guided tour starts outside, the doors open before the visitor reaches them
   expect(maxDoorBeforeDoorway).toBeGreaterThan(79)
   expect(maxDoorBeforeDoorway).toBeLessThan(101)
 
-  await expect.poll(async () => (await state(page)).where).toBe('inside')
+  // (the cut into the rotunda can take ~40 s under software rendering while the museum's first frame is prepared)
+  await expect.poll(async () => (await state(page)).where, { timeout: 90_000 }).toBe('inside')
   await expect(page.locator('#hud')).toHaveClass(/show/)
   await expect(page.locator('#hTag')).toHaveText('Rotunda')
   await expect(page.locator('#narr')).toBeHidden()
@@ -134,9 +135,7 @@ test('Enter the museum: same walk without narration, faster, then Walk myself', 
   await page.getByRole('button', { name: /Enter the museum/ }).click()
   await expect(page.locator('#narr')).toBeHidden()
   const a = await state(page)
-  await page.waitForTimeout(1000)
-  const b = await state(page)
-  expect(a.avatar.z - b.avatar.z).toBeGreaterThan(0)
+  await expect.poll(async () => (await state(page)).avatar.z, { timeout: 60_000 }).toBeLessThan(a.avatar.z) // walking toward the doors
   await expect.poll(async () => (await state(page)).where, { timeout: 180_000 }).toBe('inside')
   await expect(page.locator('#hud')).toHaveClass(/show/)
   await expect(page.locator('#hTag')).toHaveText('Rotunda')
