@@ -26,7 +26,7 @@ Add `&clean=1` to any scene URL to hide the interface and see only the 3D design
 
 ## The museum (design/museum)
 
-The Blender-built CSP museum as a three.js kit (r187, Draco glTF) with a first-person page, `index.html`.
+The Blender-built CSP museum as a three.js kit (r187, Draco glTF). `index.html` is the walkthrough in it: guided tour with the rigged visitor and narration, free walk in eye or visitor view, media.json portraits and covers.
 The site's home opens it at `/museum/index.html`. The kit's own notes are in `design/museum/README.md`; tests are in
 `tests/walkthrough/museum.spec.ts`.
 

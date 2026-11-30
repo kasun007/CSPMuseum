@@ -355,3 +355,20 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - the visitor figure, other visitors and sound;
   - time of day;
   - the media.json portraits and covers.
+
+### The walkthrough in the Blender museum (2026-11-30)
+- **What moved in.** `design/museum/index.html` now carries the walkthrough's main features into the Blender-built building:
+  - **Guided tour, 63 stops:** the steps, the rotunda, the CSP Library, then each hall's title, 41 portraits and 12 book cases in walking order, then the end card.
+    - At the steps the visitor waits until the doors are seen to open.
+    - Routes are planned (A* on a 0.5 m grid of the kit's walkable floor, then smoothed), so the visitor walks round benches, cases and walls.
+    - Controls: Pause or Resume (Space), Next and Previous (→ and ←), Walk myself, and Esc to skip the entrance.
+  - **Visitor:** the supplied rigged visitor (`design/walkthrough/assets/models/visitor.glb`) with Walk, Idle and Look. A third-person camera frames each exhibit over the visitor's shoulder.
+  - **Free walk:** Eye view or Visitor view, the Go to menu, and click any exhibit for its card.
+  - **Text:** `design/museum/data.js` is the walkthrough's HALLS and BOOKS text (from `data/seed`). Profiles not in the data show "Profile to be added".
+  - **Media:** portraits and covers come from `design/walkthrough/media.json`.
+    - Entered portraits replace the stand-in on the canvas, in grayscale and cropped to fit.
+    - Their credit or test-image note shows in the panel.
+    - After Finitude shows the CSP Sinhala-edition cover.
+  - **Reduced motion:** the tour cuts between stops, and the doors are shown open.
+- **Not carried over (yet):** other visitors, sound, time of day and weather.
+- **The earlier walkthrough** (`/walkthrough/index.html`) stays, linked from the start card as "The earlier walkthrough".

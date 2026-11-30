@@ -11,13 +11,14 @@ export default defineConfig({
   workers: 1,
   timeout: 240_000,
   reporter: 'list',
-  use: { baseURL: `http://localhost:${PORT}`, trace: 'retain-on-failure' },
+  use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
   projects: [
     { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 }, ...gl } },
     { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2, ...gl } },
   ],
   webServer: {
-    command: `python3 -m http.server ${PORT} --directory design`,
+    // python's http.server, with a longer connection queue (the default of 5 drops some of the museum's ~40 parallel requests)
+    command: `python3 -c "import http.server as h, functools; h.ThreadingHTTPServer.request_queue_size = 128; h.test(HandlerClass=functools.partial(h.SimpleHTTPRequestHandler, directory='design'), ServerClass=h.ThreadingHTTPServer, port=${PORT}, bind='127.0.0.1')"`,
     port: PORT,
     reuseExistingServer: true,
     timeout: 30_000,

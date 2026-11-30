@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 const jobs = [
   { from: 'walkthrough', files: ['index.html', 'media.json', 'assets', 'portraits', 'covers'] },
-  { from: 'museum', files: ['index.html', 'assets', 'src', 'vendor', 'museum'], skip: (p) => /museum[\\/][^\\/]+\.json$/.test(p) },
+  { from: 'museum', files: ['index.html', 'data.js', 'assets', 'src', 'vendor', 'museum'], skip: (p) => /museum[\\/][^\\/]+\.json$/.test(p) },
 ]
 for (const { from, files, skip } of jobs) {
   const src = join(process.cwd(), 'design', from)
