@@ -249,3 +249,53 @@ All in `design/walkthrough/` (the design prototype), in five commits.
   - Shading: toon shading, with an outline in full quality.
 - It uses the same joints as the mannequins, so walking, sitting and idling are unchanged.
 - Guards and other visitors stay faceless mannequins.
+
+### Walkthrough realism pass (2026-11-29 – 2026-11-30)
+Work in `design/walkthrough/`, one commit per group; the rules are in `docs/design.md` → *Realism*.
+
+1. **Wear and imperfection.**
+   - Quality tiers: full, simplified and light.
+   - A small shader add-on: per-tile texture offset and tint with grout, a polished walking band and grime on the hall floors, and dust on top surfaces.
+   - Smudged case glass, cracks in Halls 1–2, hand-hung frames and uneven rope sag.
+2. **Fittings.**
+   - In every hall: exit signs, floor plaques, extinguishers, sprinklers and vents (instanced), sockets, thermostats, cameras, and track lights holding the real spotlights.
+   - In the rotunda: the information desk with staff, the cloakroom, toilets and the donor wall (blank plates).
+   - "Please do not touch" cards, and the Halls 8–11 stand sign.
+3. **Sri Lankan setting.**
+   - The courtyard between Hall 3 and Hall 4, with a new layout model (`Z0`, `hallAt`, `DOORWALLS`). The tour walks the veranda.
+   - Forecourt palms and frangipani, the laterite wall, wet paving, the road and tuk-tuk, the skyline and haze.
+   - A night sky over both scenes.
+4. **Camera and lens.**
+   - EffectComposer in the full tier only: SAO, depth of field, bloom and a grade. This works around an r128 SAOPass bug.
+   - Eye adaptation, head bob, distance culling (about 8,000 → 1,500 draw calls in a hall) and the `?debug=1` overlay.
+5. **Paintings and objects.**
+   - Canvas weave, craquelure and varnish in Halls 1–4; glass in Halls 5–7.
+   - Page edges, a ribbon marker and aged paper on the books.
+6. **Sound.**
+   - Generated with Web Audio and off by default, with a volume popover.
+   - Room tone and reverb per space, floor-matched footsteps and ambient layers.
+   - `assets/audio/CREDITS.md`.
+7. **Visitors.**
+   - A school group, a couple, a sketcher, a student with a phone and patrolling guards.
+   - More people in Halls 1 and 3, fewer in Halls 6–7.
+   - People step aside and turn their heads.
+8. **Time and weather.**
+   - Five times following Asia/Colombo, and a Time card.
+   - Monsoon rain: particles (not in the light tier), skylight streaks, pool ripples, a wet courtyard and rain sound.
+
+**Tests.**
+- New `tests/walkthrough/realism.spec.ts`.
+- `design.spec.ts` and `intro.spec.ts` updated for the courtyard (halls placed with `__walk.hallZ`), the new crowd and a fixed time of day (night).
+- The full guided-tour test runs in the simplified tier at speed 16, to keep software rendering manageable.
+
+**Performance note.** Frame times measured in Playwright come from SwiftShader (software rendering on the CPU), so they say nothing about a laptop GPU. Draw calls are the useful number here. Check frame time on real hardware with `?debug=1`.
+
+**Open:** the information desk, cloakroom and toilets are design dressing only; the donor wall stays blank until CSP supplies names it may publish.
+
+### Walkthrough: Blender models (2026-12-01)
+- `design/walkthrough/blender/make_models.py` builds 31 models in Blender 5.3, headless, into four files in `assets/models/` (about 5.5 MB): architecture, furniture, people and trees.
+- The walkthrough loads them with three.js r128's GLTFLoader (`assets/GLTFLoader.js`, MIT) in the full and simplified tiers. Each replaces the drawn shape at the same size, so the tour, collisions and animation are unchanged. The light tier keeps the drawn geometry.
+- Fixes along the way:
+  - Organic shapes are fused with a voxel remesh.
+  - The frames are double-sided.
+  - The visitor's head is swapped in once the models arrive, because the visitor exists before they load.

@@ -57,4 +57,30 @@ Click **Take a guided tour** and a visitor walks up the steps, through the bronz
   - Lightweight mode (the default under 760 px) drops shadows, reflections, light shafts and normal maps.
   - Reduced motion replaces glides with cuts, skips the hall-title animation and the doorway fade, and stills the figures.
 
-Screenshots of each hall, the rotunda, a wall label and an open exhibit, at 1440 × 900 and 390 × 844, are in `walkthrough/screens/`. Playwright tests: `pnpm test:walkthrough`.
+### Realism pass (2026-11-30)
+
+The full rules are in `docs/design.md` → *Realism*.
+
+- **Quality tiers.** Full (desktop), simplified (`?quality=simplified`: no post-processing, fewer props) and light (phones and Lightweight mode: none of the heavy effects).
+- **Wear.**
+  - Floor tiles each with their own cut and tint, darker grout, a polished walking band and grime at the skirting.
+  - Cracks in Halls 1–2, dust on top surfaces and fingerprints on the case glass.
+  - Frames hung slightly by hand.
+- **Fittings.**
+  - In the halls: exit signs, floor plaques, extinguishers, sprinklers, vents, sockets, thermostats, security cameras and black track lights aimed at the portraits.
+  - In the rotunda: an information desk with staff, a cloakroom, toilets and a "With thanks" donor wall (blank plates).
+  - "Please do not touch" cards, and a stand sign closing Halls 8–11.
+- **Colombo.**
+  - Outside: palms and frangipani, a laterite wall, wet paving, a passing tuk-tuk, a night skyline and a warm haze.
+  - An open courtyard between Hall 3 and Hall 4, with verandas, terracotta roofs, a reflecting pool and the sky.
+- **Lens (full tier).** Soft contact shading, depth of field when you stop at an exhibit, low bloom and a warm/cool grade. Eye adaptation between spaces, and a small head bob in Eye view.
+- **Sound.** Off until the Sound pill is used; all generated in the page (see `walkthrough/assets/audio/CREDITS.md`). It includes room tone and reverb per space, footsteps matched to the floor, murmurs, crickets and traffic outside, and rain.
+- **Visitors.** A school group, a couple, a sketcher, a student with a phone and patrolling guards. People step aside as you pass.
+- **Time and weather.**
+  - Light follows the time in Colombo, or pick one with **Time**.
+  - Monsoon rain from the same card.
+  - `?time=morning|midday|golden|evening|night` and `?rain=1` work in the URL.
+- **Debugging.** `?debug=1` shows frame time and draw calls.
+- **Blender models.** Columns, pilasters, the coffered dome, cornices, frames, benches, busts, people and trees are modelled in Blender (`walkthrough/blender/make_models.py` → `walkthrough/assets/models/`), in the full and simplified tiers.
+
+Screenshots of each hall, the rotunda, a wall label, an open exhibit, the forecourt, the information desk, a worn floor, the courtyard at night, a portrait in focus, the school group, golden hour and the rain, at 1440 × 900 and 390 × 844, are in `walkthrough/screens/`. Playwright tests: `pnpm test:walkthrough`.

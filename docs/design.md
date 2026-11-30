@@ -215,12 +215,14 @@ A round, domed hall between the entrance vestibule and Hall 1. Guided tours star
   - It is a generic character, not a portrait of anyone (`makeCartoon` in `design/walkthrough/index.html`).
   - Faces stay featureless, and no figure depicts a real person.
   - The visitor wears navy with a gold scarf; guards wear navy with a small gold badge.
-- **Who is there.**
-  - A guard by each doorway.
-  - A visitor on a bench in Halls 1, 3, 5 and 7.
-  - Two visitors facing each other as if talking in Halls 1, 4 and 7.
-  - Two visitors looking at portraits in every hall.
-- **Behaviour.** All of them idle slowly: breathing, a small weight shift, looking around. With reduced motion they are still. In Walk myself mode they block the visitor's way.
+- **Who is there** (2026-11-30). More people in Halls 1 and 3, fewer in Halls 6–7.
+  - A guard posted by each doorway, and a guard walking a slow loop in every hall (Halls 1–4 only in the light tier).
+  - A member of staff behind the information desk in the rotunda.
+  - A school group (a teacher and five students in white and navy, four in the light tier) moving slowly through Halls 1–2 and stopping at portraits.
+  - A couple walking side by side round Hall 3.
+  - In Hall 1, a student photographing a portrait with a phone, and someone sketching in a notebook on a bench.
+  - A visitor on a bench in Halls 1, 3 and 5; two visitors talking in Halls 1, 3 and 4; visitors looking at portraits in every hall.
+- **Behaviour.** See *Realism → Visitor behaviour*.
 
 ### Hall layout
 
@@ -228,6 +230,143 @@ A round, domed hall between the entrance vestibule and Hall 1. Guided tours star
 - Velvet-rope stanchions keep a clear walking line down the centre.
 - Each hall's entrance wall shows the hall name and dates; the far doorway leads to the next hall in study order.
 - Halls 8–11 (Indian, Buddhist, Chinese, Islamic) form a wing of their own, reached directly from the entrance like the main loop, not appended after Hall 7, so they don't read as an afterthought. **Open question:** CSP to confirm the wing placement.
+
+## Realism
+
+The walkthrough prototype (`design/walkthrough/`) adds the small imperfections, fittings, place, light and sound that make a real museum. Each item works in the three quality tiers and with reduced motion. All text added in this pass is generic museum wording.
+
+### Quality tiers
+
+| Tier | Who gets it | What it adds or drops |
+| --- | --- | --- |
+| Full | Desktop by default | Everything: post-processing, shadows, reflections, wear shaders, all props, rain particles, head bob |
+| Simplified | `?quality=simplified` | No post-processing; fewer props (no sockets, thermostats or security cameras); otherwise as full |
+| Light | Under 760 px, the site's Lightweight mode, or `?quality=light` | None of the heavy effects: no post-processing, shadows, reflections, wear shaders, normal maps, rain particles, picture glass or craquelure, no sprinklers or vents; the tuk-tuk is parked; fewer walkers |
+
+### Wear rules
+
+- **Floors.** Each tile has its own cut of the stone and a tint within ±3%, with darker grout between tiles.
+  - A more polished band runs down each hall's walking line, and grime gathers along the skirting and in the corners.
+  - Halls 1–2 have a few hairline cracks.
+- **Dust.** A faint dust layer sits on top-facing surfaces above 0.9 m (frame tops, plinths, lintels), inside the museum only.
+- **Glass.** The cases carry fingerprints and smudges, mostly at hand height.
+- **Variation.**
+  - Every marble block and wall panel varies slightly in texture position and tint.
+  - Frames hang with tilts of at most 0.3° and height offsets of at most 1 cm.
+  - Each rope sags a little differently.
+  - All variation is seeded, so it is the same on every visit.
+
+### Museum fittings
+
+- **In every hall:**
+  - a green exit sign beside each doorway lintel;
+  - a brass floor plaque with the hall number inside each doorway;
+  - an extinguisher cabinet in a recess;
+  - sprinklers and air vents in a regular grid between the beams;
+  - sockets, a thermostat and one dome security camera;
+  - black ceiling tracks with a head aimed at every portrait (the real spotlights sit at those heads).
+- **In the rotunda** (between the vestibule and Hall 1):
+  - an information desk in wood and marble, with a member of staff;
+  - a cloakroom counter;
+  - a door with a toilets sign;
+  - a donor wall headed "With thanks", with blank engraved plates and no names.
+- **On cases and plinths:** "Please do not touch" cards on every case, plinth and library bookcase.
+- **Closed doorways:** the doorways to Halls 8–11 are closed with a rope and a stand sign: "Gallery being prepared" and "Indian, Buddhist, Chinese and Islamic philosophy".
+
+### The Sri Lankan setting
+
+- **Forecourt:**
+  - wet granite paving that mirrors the lamps, more strongly near the lamp posts;
+  - a low laterite wall with a gate;
+  - stylised coconut palms and frangipani;
+  - a road beyond the east wall where a tuk-tuk passes every 40–60 s (parked in the light tier and with reduced motion);
+  - a distant night skyline with lit windows;
+  - a warm, humid haze.
+- **Courtyard.** An open court of 24 m lies between Hall 3 and Hall 4, so Halls 4–7 start 24 m further on.
+  - Deep verandas on slim columns sit under terracotta tile roofs, with red-oxide cement floors.
+  - The open court has granite paving, a long reflecting pool, a frangipani in a planter, lanterns and benches, and the sky above.
+  - The guided tour walks along the west veranda.
+- **Sky.** Over the forecourt and courtyard: a gradient dome, stars, a moon and a few slow clouds (still with reduced motion).
+
+### Camera and lens (post-processing per tier)
+
+- **Full tier only.** The post-processing scripts load only in the full tier. The chain runs:
+  1. Soft contact shading (SAO) at half resolution, from a depth-only pass.
+  2. Depth of field: off while walking, easing in over 0.6 s when the visitor stops at a portrait or case, focused on it; never with reduced motion.
+  3. Low bloom for lamps, skylights and doorways.
+  4. A colour grade: slightly warm highlights, slightly cool shadows.
+- **Eye adaptation.** Each space has its own exposure, and the eye eases toward it over about 1.5 s.
+- **Head bob.** In Eye view while walking, at most 2 cm up and down and 1.2 cm to the side. It is off with reduced motion and in the light tier.
+
+### Sound
+
+- **Generated in the page.** All sound uses Web Audio, with no audio files (`design/walkthrough/assets/audio/CREDITS.md`).
+- **Off by default.** The Sound pill turns it on and opens a small card with a volume slider. Sound mutes while the tab is hidden.
+- **Room tone and reverb per space:** long in the rotunda and vestibule, medium in the halls, short in Hall 3, the library and the courtyard, and open outside.
+- **Footsteps** match the floor (stone, wood, carpet, wet paving) and follow the walk cycle and its speed.
+- **Ambient layers:**
+  - murmurs where other visitors are;
+  - a distant door now and then;
+  - a guard's footsteps;
+  - outside, crickets, traffic and the passing tuk-tuk, fading as the doors close behind the visitor;
+  - rain when it rains.
+
+### Visitor behaviour
+
+- **Walkers.** Walkers move between stops beside the portraits, 3.6 m from the centre line and off the tour's walking line.
+  - Students keep their places behind the teacher, and the teacher turns to them at each stop.
+  - The couple walks side by side.
+- **Making way.** Everyone standing or walking steps aside when the visitor comes within 1.2 m and stays clear until the visitor passes. Some turn their heads as the visitor passes.
+- **People who stay put.** Seated people and posted guards stay where they are; posted guards still block the way in Walk myself.
+- **The guided tour** never collides with anyone.
+- **Reduced motion.** Walkers stand still.
+
+### Time-of-day rules
+
+- **Following Colombo.** Light follows the time in Colombo (Asia/Colombo):
+
+  | Time | From |
+  | --- | --- |
+  | Morning | 05:30 |
+  | Midday | 09:30 |
+  | Golden afternoon | 14:30 |
+  | Evening (lamps on) | 17:45 |
+  | Night | 19:30 |
+
+- **The Time control** (on the entrance and in the bar) offers "Now in Colombo" and the five times; `?time=` picks one.
+- **What each time sets:**
+  - the sky, outside light, haze, lamps and skyline windows;
+  - the halls' skylights, light shafts and window views;
+  - the courtyard's light and lanterns;
+  - the exposure.
+- **Transitions** ease over about 2.5 s and cut with reduced motion.
+- **Monsoon rain** (the Time card or `?rain=1`):
+  - a greyer, darker scene;
+  - rain outside and in the courtyard (not in the light tier);
+  - streaks on the skylights and ripples on the pool;
+  - a wet courtyard;
+  - rain sound.
+
+### Blender models (2026-12-01)
+
+- **What.** Detailed geometry is modelled in Blender by a script, `design/walkthrough/blender/make_models.py`, and exported to `design/walkthrough/assets/models/*.glb`.
+  - Architecture: fluted portico columns with Attic bases and Doric capitals; fluted pilasters in the rotunda and halls; the rotunda dome with recessed coffers; crown cornices with dentils; turned veranda columns; half-round roof tiles; moulded case pedestals; turned stanchions.
+  - Exhibits and furniture: carved gilt frames (lip, cove, bead, ogee, roll), oak, velvet (tufted) and stone benches, a generic stand-in bust and its pedestal.
+  - People: a fused mannequin torso, an egg head and capsule limbs; the cartoon visitor's round head and hair.
+  - Trees: a ringed palm trunk with real leaflets; a forking frangipani with leaf rosettes and five-petalled flowers.
+- **Rules.**
+  - The files hold geometry only; the walkthrough applies its own materials, wear shaders and lighting.
+  - Every model keeps the same size and joints as the drawn shape it replaces, so collisions, the tour and the animation are unchanged.
+  - Full and simplified tiers load the models; the light tier keeps the drawn geometry.
+  - If a file is missing, the drawn geometry stays.
+  - Nothing depicts a real person.
+- **Rebuilding.** Run `/Applications/Blender.app/Contents/MacOS/Blender -b --factory-startup -P design/walkthrough/blender/make_models.py -- design/walkthrough/assets/models`.
+
+### Performance
+
+- **Distance culling.** Museum objects more than about 60 m away along the halls are not drawn, which cuts a hall view from about 8,000 to about 1,500 draw calls.
+- **Instancing.** Repeated fittings and trees are instanced.
+- **Debug overlay.** `?debug=1` shows frame time, CPU time, draw calls, triangles and the tier.
 
 ## Components
 

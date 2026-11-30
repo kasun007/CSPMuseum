@@ -1,9 +1,10 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /* Design changes of 2026-11-27: era halls, rotunda, labels, quiet interface, people. Screenshots go to design/walkthrough/screens/. */
-type Walk = { library: () => string[]; openLib: (i: number) => void; find: (k: string) => number; view: (i: number) => void; exhibits: () => { key: string; hall: number; niche: boolean; label: boolean }[]; cases: () => { id: string; parts: number }[]; state: () => Record<string, unknown> & { where: string; hall: number; light: boolean; reduced: boolean }; goto: (x: number, z: number, yaw?: number, eye?: boolean) => boolean; pitch: (v: number) => void }
+type Walk = { hallZ: (h: number) => number; library: () => string[]; openLib: (i: number) => void; find: (k: string) => number; view: (i: number) => void; exhibits: () => { key: string; hall: number; niche: boolean; label: boolean }[]; cases: () => { id: string; parts: number }[]; state: () => Record<string, unknown> & { where: string; hall: number; light: boolean; reduced: boolean }; goto: (x: number, z: number, yaw?: number, eye?: boolean) => boolean; pitch: (v: number) => void }
 const walk = (page: Page) => page.evaluate(() => (window as unknown as { __walk: Walk }).__walk.state())
 const L = 44
+const hallZ = (page: Page, h: number) => page.evaluate((h) => (window as unknown as { __walk: Walk }).__walk.hallZ(h), h)
 const shot = (page: Page, name: string) => page.screenshot({ path: `design/walkthrough/screens/${test.info().project.name}-${name}.png` })
 
 let errors: string[] = []
@@ -19,7 +20,8 @@ test.afterEach(() => {
 })
 
 async function inside(page: Page, query = '') {
-  await page.goto(`/walkthrough/index.html${query}`)
+  const q = query.includes('time=') ? query : `${query ? query + '&' : '?'}time=night`
+  await page.goto(`/walkthrough/index.html${q}`)
   await page.waitForFunction(() => (window as unknown as { __walk?: unknown }).__walk, null, { timeout: 90_000 })
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 30_000 })
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
@@ -40,7 +42,7 @@ test('the rotunda, then each era hall', async ({ page }) => {
   await place(page, 0, 18.4, 0, false, 2500)
   await shot(page, 'rotunda')
   for (let h = 0; h < 7; h++) {
-    await place(page, 0, -h * L - 3.5, 0, false, 2500)
+    await place(page, 0, (await hallZ(page, h)) - 3.5, 0, false, 2500)
     expect((await walk(page)).hall).toBe(h)
     await shot(page, `hall-${h + 1}`)
   }
@@ -53,7 +55,7 @@ test('light and materials: era light per hall, CC0 texture sets, shadows only in
   await expect.poll(async () => Object.values(((await walk(page)) as unknown as { textures: Record<string, boolean> }).textures).every(Boolean), { timeout: 60_000 }).toBe(true)
   const hemi: string[] = []
   for (const h of [0, 1, 3, 6]) {
-    await place(page, 0, -h * L - 8, 0, false, 2500)
+    await place(page, 0, (await hallZ(page, h)) - 8, 0, false, 2500)
     hemi.push(((await walk(page)) as unknown as { hemi: string }).hemi)
   }
   expect(new Set(hemi).size).toBe(4) // each era has its own light colour
@@ -147,13 +149,18 @@ test('reduced motion: no hall title animation, no glides, Lightweight works', as
   expect(((await walk(page)) as unknown as { settled: boolean }).settled).toBe(true)
 })
 
-test('people: mannequins, a guard by every doorway, bench sitters, talking pairs; they block the way', async ({ page }) => {
+test('people: a guard by every doorway, bench sitters, talking pairs, patrols, a school group; posted guards block the way', async ({ page }) => {
   await inside(page)
-  const s = (await walk(page)) as unknown as { people: string[]; others: number }
+  const s = (await walk(page)) as unknown as { people: string[]; others: number; light: boolean }
   const count = (k: string) => s.people.filter((p) => p === k).length
   expect(count('guard')).toBe(8)
-  expect(count('sit')).toBe(4)
-  expect(count('talk')).toBe(6)
+  expect(count('sit')).toBe(3) // Halls 1, 3 and 5 (fewer people in Halls 6–7)
+  expect(count('talk')).toBe(6) // Halls 1, 3 and 4
+  expect(count('patrol')).toBe(s.light ? 4 : 7)
+  expect(count('teacher')).toBe(1)
+  expect(count('student')).toBe(s.light ? 4 : 5)
+  expect(count('couple')).toBe(2)
+  expect(count('photo') + count('sketch') + count('staff')).toBe(3)
   expect(s.others).toBe(14)
   // Hall 1: the talking pair by the windows and the visitor on the bench
   await place(page, 1.2, -4.5, 0.35, false, 3000)
@@ -181,7 +188,7 @@ test('Lightweight mode: the simpler version runs the same museum (no shadows, no
   expect(s.alcoves).toBe(7)
   await place(page, 0, 18.4, 0, false, 2500)
   await shot(page, 'lightweight-rotunda')
-  await place(page, 0, -3 * L - 3.5, 0, false, 2500)
+  await place(page, 0, (await hallZ(page, 3)) - 3.5, 0, false, 2500)
   await shot(page, 'lightweight-hall-4')
 })
 

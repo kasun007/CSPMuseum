@@ -40,7 +40,9 @@ test.afterEach(() => {
 })
 
 async function open(page: Page, query = '') {
-  await page.goto(`/walkthrough/index.html${query}`)
+  // a fixed time of day (night) unless a test asks for another, so runs do not depend on the clock in Colombo
+  const q = query.includes('time=') ? query : `${query ? query + '&' : '?'}time=night`
+  await page.goto(`/walkthrough/index.html${q}`)
   await page.waitForFunction(() => 'window' in globalThis && (window as unknown as { __walk?: unknown }).__walk, null, { timeout: 90_000 })
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 30_000 })
 }
@@ -209,15 +211,15 @@ test('Lightweight mode has no light shafts or dust; full mode has both', async (
   expect(s.others).toBe(14) // two other visitors in each of the 7 halls
 })
 
-test('the guided walk still runs through all seven halls to the end card', async ({ page }) => {
-  test.setTimeout(420_000)
-  await open(page, '?speed=16')
+test('the guided walk runs from outside, through the courtyard and all seven halls, to the end card', async ({ page }) => {
+  test.setTimeout(480_000)
+  await open(page, '?speed=16&quality=simplified')
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   await page.keyboard.press('Escape')
   await expect.poll(async () => (await state(page)).where).toBe('inside')
   const seen = new Set<number>()
   const started = Date.now()
-  while (Date.now() - started < 380_000) {
+  while (Date.now() - started < 440_000) {
     seen.add((await state(page)).hall)
     if (await page.locator('#end').isVisible()) break
     await page.waitForTimeout(250)
@@ -225,4 +227,5 @@ test('the guided walk still runs through all seven halls to the end card', async
   await expect(page.locator('#end')).toBeVisible()
   expect([...seen].filter((h) => h >= 0).sort()).toEqual([0, 1, 2, 3, 4, 5, 6])
   expect(seen.has(-1)).toBe(true) // the tour starts in the rotunda
+  expect(seen.has(-3)).toBe(true) // and walks along the courtyard's veranda between Hall 3 and Hall 4
 })
