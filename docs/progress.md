@@ -299,3 +299,15 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - Organic shapes are fused with a voxel remesh.
   - The frames are double-sided.
   - The visitor's head is swapped in once the models arrive, because the visitor exists before they load.
+
+### Site = the walkthrough only (2026-12-01)
+- **Home:** the home page (`/`, `/en`, `/si`) now redirects to the walkthrough (`/walkthrough/index.html`).
+- **Removed:**
+  - Pages: the React Three Fiber museum halls and their 2D gallery, the theatre, the library page, the timeline, the network, the syllabus, the philosopher and reading pages, the glossary and the styleguide.
+  - Code: their components (`src/components/museum|network|syllabus|timeline`, most of `src/components/csp`), `src/three/`, the content-store libraries and their e2e and unit tests.
+  - Packages: `three`, `@react-three/*`, `detect-gpu`, `minisearch` and `motion`.
+- **Kept:**
+  - Payload CMS (`/admin`, API) and `data/seed`, the seed and media-import scripts.
+  - The locale layout, and a simple 404 page that links back to the museum.
+- **Tests:** a new `tests/e2e/site.spec.ts` checks the redirect and the 404. `pnpm check` passes with 20 unit tests.
+- **To restore a page:** everything removed is in git history before this commit.

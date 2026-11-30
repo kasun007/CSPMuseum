@@ -9,4 +9,3 @@ export async function expectNoAxeViolations(page: Page, exclude: string[] = []) 
   expect(summary, summary.join('\n')).toEqual([])
 }
 
-export const MODULES = ['ancient', 'medieval', 'renaissance', 'early-modern', 'nineteenth', 'twentieth', 'contemporary']
