@@ -214,6 +214,25 @@ const LIGHT=QUALITY==='light',FULL=QUALITY==='full';
 const GEO={};
 async function loadModels(){if(LIGHT||!T.GLTFLoader)return;const ld=new T.GLTFLoader();
   await Promise.all(['arch','furniture','people','trees'].map(f=>new Promise(ok=>ld.load(`assets/models/${f}.glb`,g=>{g.scene.traverse(o=>{if(o.isMesh){o.geometry.computeBoundingSphere();GEO[o.name]=o.geometry}});ok()},undefined,()=>{console.warn(`Model ${f}.glb not loaded; using drawn geometry.`);ok()}))))}
+/* The visitor: a rigged character supplied as assets/models/visitor.glb (made in Blender; skeleton with Idle, Look and Walk
+   animations). It replaces the drawn cartoon visitor in every tier. Walk plays while moving, timed to the footsteps; Idle while
+   standing; Look while reading a label. With reduced motion the standing animations are still. If the file is missing, the
+   drawn visitor stays. The stray Icosphere in the file is not shown. */
+const VISITOR={on:false,mixer:null,walk:null,idle:null,look:null,lookW:0};
+async function loadVisitor(){if(!T.GLTFLoader)return;await new Promise(ok=>new T.GLTFLoader().load('assets/models/visitor.glb',g=>{
+    const model=g.scene;const ico=model.getObjectByName('Icosphere');if(ico)ico.parent.remove(ico);
+    model.rotation.y=Math.PI;   // modelled facing Blender's −Y (three's +z); the visitor walks toward −z
+    model.traverse(o=>{if(o.isMesh){o.castShadow=!LIGHT;o.frustumCulled=false;if(o.material&&o.material.isMeshStandardMaterial)o.material.envMap=GOLD.envMap}});
+    const P=avatar.userData.p;P.body.visible=false;avatar.add(model);
+    const mixer=new T.AnimationMixer(model),clip=n=>g.animations.find(a=>a.name===n),act=n=>{const c=clip(n);if(!c)return null;const a=mixer.clipAction(c);a.play();a.setEffectiveWeight(0);return a};
+    Object.assign(VISITOR,{on:true,mixer,walk:act('Walk'),idle:act('Idle'),look:act('Look'),model});ok()},undefined,()=>{console.warn('visitor.glb not loaded; using the drawn visitor.');ok()}))}
+/* drive the visitor's animations from the walk state (P.m: 0 standing … 1 walking; P.phase: the footstep cycle) */
+function visitorAnim(dt,rate){if(!VISITOR.on)return;const V=VISITOR,P=avatar.userData.p,m=P.m;
+  V.lookW+=((st.read&&!st.eye?1:0)-V.lookW)*Math.min(1,dt*3);
+  if(V.walk){V.walk.setEffectiveWeight(m);V.walk.timeScale=V.walk.getClip().duration*7.2*Math.max(.3,rate)/(Math.PI*2)}   // one clip = one full stride (two footsteps)
+  if(V.idle){V.idle.setEffectiveWeight((1-m)*(1-V.lookW));V.idle.timeScale=REDUCED?0:1}
+  if(V.look){V.look.setEffectiveWeight((1-m)*V.lookW);V.look.timeScale=REDUCED?0:1}
+  V.mixer.update(dt)}
 /* a mesh on a Blender geometry */
 function gm(name,mat){return new T.Mesh(GEO[name],mat)}
 /* a small seeded random generator, so every imperfection is the same on every visit (and in screenshots) */
@@ -1999,7 +2018,7 @@ function makeCartoon(o){
   if(!LIGHT)g.traverse(c=>{if(c.isMesh&&!c.material.transparent&&c.material!==line)c.castShadow=true});
   g.userData.p=P;return g}
 const avatar=makeCartoon({skin:0xc58c62,hair:0x1c1612,shirt:0x22384f,pants:0x2b3138,shoes:0x3a2516,scarf:true});
-function animateBody(dt,moving,rate){const P=avatar.userData.p,ph=P.phase;animatePerson(avatar,dt,moving,rate);avatar.position.y=avatar.userData.baseY||0;
+function animateBody(dt,moving,rate){const P=avatar.userData.p,ph=P.phase;animatePerson(avatar,dt,moving,rate);avatar.position.y=avatar.userData.baseY||0;visitorAnim(dt,rate);
   if(SOUND&&P.m>.35&&Math.floor(P.phase/Math.PI)!==Math.floor(ph/Math.PI))footstep(rate)}   // a footstep each time a foot comes down
 
 /* ================= STATE ================= */
@@ -2270,7 +2289,8 @@ const cfgY=2.75;
   try{await document.fonts.load('500 40px "Work Sans"');await document.fonts.load('400 20px "Noto Sans Sinhala"')}catch(e){}
   setSize();
   try{const r=await fetch('media.json',{cache:'no-store'});if(r.ok){const j=await r.json();MEDIA={portraits:j.portraits||{},books:j.books||{}}}}catch(e){}
-  await loadModels();if(GEO.c_head&&GEO.c_hair&&avatar.userData.p.head.userData.swap)avatar.userData.p.head.userData.swap();   // the visitor was made before the models arrived
+  await loadVisitor();
+  await loadModels();if(!VISITOR.on&&GEO.c_head&&GEO.c_hair&&avatar.userData.p.head.userData.swap)avatar.userData.p.head.userData.swap();   // the visitor was made before the models arrived
   {const ms=texSet('marble');MARBLE.map=ms.map;MARBLE.color.set(0xf3efe7);if(!LIGHT){MARBLE.normalMap=ms.normalMap;MARBLE.roughnessMap=ms.roughnessMap;MARBLE.roughness=.6;MARBLE.normalScale=new T.Vector2(.4,.4)}MARBLE.needsUpdate=true}
   // every marble block its own cut of the stone and a slightly different tint; faint dust on tops (frames, plinths, lintels)
   patchMat(MARBLE,{obj:1,tint:.03,dust:.3});patchMat(GOLD,{dust:.22});
@@ -2296,7 +2316,7 @@ const cfgY=2.75;
   window.__walk={state:()=>({where:st.where,phase:intro?intro.phase:exitPhase,introPaused:intro?intro.paused:false,auto:st.auto,paused:st.paused,hall:st.hall,viewing:st.viewing,light:LIGHT,reduced:REDUCED,
     avatar:{x:avatar.position.x,y:avatar.position.y,z:avatar.position.z,visible:avatar.visible},cam:{x:cam.position.x,y:cam.position.y,z:cam.position.z},
     door:DOORS?DOORS.L.rotation.y*180/Math.PI:0,doorR:DOORS?-DOORS.R.rotation.y*180/Math.PI:0,doorOpen:DOORS?DOORS.open:0,doorZ:DOORS?DOORS.doorZ:0,hallDoor:hallDoors?hallDoors.L.rotation.y*180/Math.PI:0,yaw:st.yaw,
-    quality:QUALITY,models:Object.keys(GEO).length,time:TIMESTATE.key,timeMode:TIMESTATE.mode,rain:WEATHER.rain,rainDrops:!!((ENT.rain&&ENT.rain.visible)||(MUS.rain&&MUS.rain.visible)),rainParticles:!!(ENT.rain||MUS.rain),sound:SOUND,audio:AUD.ctx?AUD.ctx.state:'none',soundSpace:AUD.space,post:POST.on,dof:POST.ap,bob:st.bob||0,patched:patched.length,trees:ENT.trees||0,tuk:TUK.g?{x:TUK.g.position.x,z:TUK.g.position.z,moving:TUK.moving,visible:TUK.g.visible}:null,pool:!!MUS.pool,poolRefl:!!MUS.poolRefl,fittings:Object.fromEntries(Object.entries(INST).map(([k,v])=>[k,v.length])),shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
+    quality:QUALITY,models:Object.keys(GEO).length,visitorModel:VISITOR.on,time:TIMESTATE.key,timeMode:TIMESTATE.mode,rain:WEATHER.rain,rainDrops:!!((ENT.rain&&ENT.rain.visible)||(MUS.rain&&MUS.rain.visible)),rainParticles:!!(ENT.rain||MUS.rain),sound:SOUND,audio:AUD.ctx?AUD.ctx.state:'none',soundSpace:AUD.space,post:POST.on,dof:POST.ap,bob:st.bob||0,patched:patched.length,trees:ENT.trees||0,tuk:TUK.g?{x:TUK.g.position.x,z:TUK.g.position.z,moving:TUK.moving,visible:TUK.g.visible}:null,pool:!!MUS.pool,poolRefl:!!MUS.poolRefl,fittings:Object.fromEntries(Object.entries(INST).map(([k,v])=>[k,v.length])),shafts:lightShafts.length,dust:!!dust,others:others.length,people:people.map(f=>f.kind),exposure:renderer.toneMappingExposure,benches:benches.length,alcoves:alcoves.length,quiet:$('hud').classList.contains('quiet'),ring:ringOn,settled:st.read?cam.position.distanceTo(st.read.cp)<.04:null,shadows:renderer.shadowMap.enabled,hemi:hemi?'#'+hemi.color.getHexString():null,textures:Object.fromEntries(Object.entries(TEXSETS).map(([k,v])=>[k,v.loaded])),baseY:avatar.userData.baseY||0,eye:st.eye}),
     // test hooks: place the visitor (Walk myself) and turn; used by the Playwright screenshots
     goto:(x,z,yaw=0,eye=false)=>{if(st.where!=='inside')return false;st.auto=false;st.queue=[];showPortrait(-1);st.read=null;avatar.position.set(x,0,z);avatar.userData.baseY=floorAt(z);st.yaw=yaw;st.dragYaw=0;st.pitch=0;st.eye=eye;avatar.visible=!eye;
       const h=z>.25?(x>ROT.R-.2?-2:-1):hallAt(z);setHall(h,{instant:true});syncButtons();camSnap=true;lightSnap=true;wake();return true},

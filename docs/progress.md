@@ -320,3 +320,11 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - The walkthrough no longer reads the old site's saved settings (`csp:reduced-motion`, `csp:lightweight`) and clears them on load.
   - Reduced motion now comes from the device setting or `?reduced=1`; Lightweight from the walkthrough's own button. This replaces the 2026-11-27 "shared settings" note.
 - **Tests.** The entrance test runs in the simplified tier with the tour inside at 8×, because software rendering is now about 1 frame per second at full quality.
+
+### Walkthrough: the supplied visitor (2026-12-01)
+- **Source.** `~/Documents/CSP Museum/visitor.glb` is copied to `design/walkthrough/assets/models/visitor.glb`. It is a rigged cartoon man (18 bones) with Idle, Look and Walk animations.
+- **Use.**
+  - It replaces the drawn visitor in every tier, turned 180° to face the way the visitor walks.
+  - An AnimationMixer blends Walk (timed to the footsteps), Idle and Look (while reading a label).
+  - The stray Icosphere in the file is not shown.
+  - The drawn visitor stays as a fallback if the file is missing.
