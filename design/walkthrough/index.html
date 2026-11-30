@@ -313,14 +313,14 @@ function shaftTex(){const c=document.createElement('canvas');c.width=128;c.heigh
   g.globalCompositeOperation='destination-in';const v=g.createLinearGradient(0,0,0,256);v.addColorStop(0,'rgba(0,0,0,.55)');v.addColorStop(.7,'rgba(0,0,0,.12)');v.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=v;g.fillRect(0,0,128,256);return new T.CanvasTexture(c)}
 const caseList=[];
 /* the title page of an open book: author, title and year, as in the book data */
-function titlePageTex(b){const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#efe8da';g.fillRect(0,0,512,700);
+function titlePageTex(b){const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#ebdcbf';g.fillRect(0,0,512,700);agePaper(g,512,700,b.title.length);
   g.textAlign='center';g.fillStyle='#5d6570';g.font='500 26px "Work Sans"';g.fillText(b.author.toUpperCase(),256,150);
   g.fillStyle='#14263a';g.font='500 44px "Work Sans"';const words=b.title.split(' ');let line='',y=290;const lines=[];words.forEach(w=>{if((line+' '+w).trim().length>16){lines.push(line.trim());line=w}else line+=' '+w});lines.push(line.trim());lines.forEach((l,i)=>g.fillText(l,256,y+i*54));
   g.fillStyle='#a8834a';g.fillRect(226,y+lines.length*54,60,3);g.fillStyle='#5d6570';g.font='400 26px "Work Sans"';g.fillText(b.year,256,600);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return t}
 /* a page of text as grey lines (no words are written) */
 const linesCache={};
-function linesTex(seed){if(linesCache[seed])return linesCache[seed];const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#efe8da';g.fillRect(0,0,512,700);
+function linesTex(seed){if(linesCache[seed])return linesCache[seed];const c=document.createElement('canvas');c.width=512;c.height=700;const g=c.getContext('2d');g.fillStyle='#ebdcbf';g.fillRect(0,0,512,700);agePaper(g,512,700,seed+30);
   let s=seed*97+13;const r=()=>((s=(s*16807)%2147483647)-1)/2147483646;g.fillStyle='rgba(43,49,56,.42)';
   for(let y=80;y<640;y+=24){const w=y%240<30?200:330+r()*60;if(r()<.08)continue;g.fillRect(64,y,w,6)}
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return linesCache[seed]=t}
@@ -338,13 +338,16 @@ async function displayCase(b,z,pp){const x=-pp.side*3.4,s=.55,lv=hallLevel(pp.ha
   const ped=new T.Mesh(new T.BoxGeometry(2.4,3.2,2.4),MARBLE);ped.position.y=1.6;grp.add(ped);
   const trim=new T.Mesh(new T.BoxGeometry(2.5,.08,2.5),GOLD);trim.position.y=3.22;grp.add(trim);
   // an open book on a gold lectern: the title page (author, title, year from the data) and a page of text lines
-  const paper=new T.MeshStandardMaterial({color:0xefe8da,roughness:.85}),edge=new T.MeshStandardMaterial({color:0xe2d8c4,roughness:.9});
+  const paper=new T.MeshStandardMaterial({color:0xebdcbf,roughness:.85}),edge=pageEdgeMat(false);
   const tp=new T.MeshStandardMaterial({map:titlePageTex(b),roughness:.85,emissive:0xffffff,emissiveIntensity:.18}),lp=new T.MeshStandardMaterial({map:linesTex(1),roughness:.85,emissive:0xffffff,emissiveIntensity:.15});tp.emissiveMap=tp.map;lp.emissiveMap=lp.map;
   const lec=new T.Mesh(new T.BoxGeometry(1.5,.1,1.05),GOLD);lec.position.set(0,3.36,.05);lec.rotation.x=.32;grp.add(lec);
   const book=new T.Group();book.position.set(0,3.46,.05);book.rotation.x=.32;grp.add(book);
   const cover=new T.Mesh(new T.BoxGeometry(1.46,.03,1.0),new T.MeshStandardMaterial({color:new T.Color(b.color||'#3a3a3a'),roughness:.7}));book.add(cover);
   [[-1,tp],[1,lp]].forEach(([f,mat])=>{const pg=new T.Mesh(new T.BoxGeometry(.7,.06,.94),[edge,edge,mat,edge,edge,edge]);pg.position.set(f*.36,.045,0);pg.rotation.z=-f*.06;book.add(pg)});
   const bm=book.children[1];
+  // a cloth ribbon marker from the gutter, over the lower edge of the right-hand page
+  {const rib=new T.MeshStandardMaterial({color:0x6b1f25,roughness:.85});const a=new T.Mesh(new T.BoxGeometry(.035,.004,.86),rib);a.position.set(.1,.08,.02);a.rotation.y=-.06;book.add(a);
+    const b2=new T.Mesh(new T.BoxGeometry(.035,.3,.004),rib);b2.position.set(.12,-.07,.49);b2.rotation.x=-.25;book.add(b2)}
   // a loose page beside it
   const sheet=new T.Mesh(new T.BoxGeometry(.62,.008,.86),[edge,edge,new T.MeshStandardMaterial({map:linesTex(2),roughness:.9,color:0xf3ecdc}),edge,edge,edge]);sheet.position.set(.62,3.33,-.55);sheet.rotation.y=.5;grp.add(sheet);
   // the edition cover, propped at the back, where a real cover image exists (CSP's Sinhala After Finitude)
@@ -590,6 +593,33 @@ function crackTex(){if(crackT)return crackT;const c=document.createElement('canv
   g.strokeStyle='rgba(38,32,26,.7)';g.lineCap='round';walk(30,250,0,80,1.6);walk(260,40,1.6,60,1.2);
   const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;t.anisotropy=8;return crackT=t}
 
+/* ================= PAINTINGS AND BOOKS =================
+   Halls 1–4: a canvas weave (normal map), a fine craquelure overlay and a varnish sheen. Halls 5–7: glass in front of the
+   picture that faintly reflects the room. Books: page edges, a cloth ribbon marker and aged paper. The light tier keeps
+   the plain picture (no normal map, overlay or glass). */
+let weaveT=null,craqT=null,edgeT=null,edgeTV=null;
+function weaveTex(){if(weaveT)return weaveT;const N=1024,P=5,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),im=g.createImageData(N,N),hgt=new Float32Array(N*N);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const i=Math.floor(x/P),j=Math.floor(y/P),fx=(x%P)/P,fy=(y%P)/P;hgt[y*N+x]=((i+j)%2?Math.sin(fx*Math.PI):Math.sin(fy*Math.PI))*(.8+.2*Math.sin((i*7+j*13)%17))}
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){const dx=hgt[y*N+(x+1)%N]-hgt[y*N+(x+N-1)%N],dy=hgt[((y+1)%N)*N+x]-hgt[((y+N-1)%N)*N+x],k=(y*N+x)*4;
+    const nx=-dx*1.2,ny=dy*1.2,l=Math.hypot(nx,ny,1);im.data[k]=(nx/l*.5+.5)*255;im.data[k+1]=(ny/l*.5+.5)*255;im.data[k+2]=(1/l*.5+.5)*255;im.data[k+3]=255}
+  g.putImageData(im,0,0);return weaveT=new T.CanvasTexture(c)}
+function craqueTex(){if(craqT)return craqT;const N=1024,c=document.createElement('canvas');c.width=c.height=N;const g=c.getContext('2d'),r=rng(19);g.strokeStyle='rgba(18,14,10,.55)';g.lineCap='round';
+  for(let i=0;i<260;i++){let x=r()*N,y=r()*N,a=r()*Math.PI*2;g.lineWidth=.6+r()*.7;g.beginPath();g.moveTo(x,y);const n=4+r()*10;for(let k=0;k<n;k++){a+=(r()-.5)*1.6;x+=Math.cos(a)*(6+r()*10);y+=Math.sin(a)*(6+r()*10);g.lineTo(x,y)}g.stroke()}
+  const t=new T.CanvasTexture(c);t.anisotropy=8;return craqT=t}
+/* a picture's material: varnished canvas in Halls 1–4, matt paper behind glass in Halls 5–7 */
+function pictureMat(map,h,ei){const old=h<4;const m=new T.MeshStandardMaterial({map,roughness:old?.32:.6,emissive:0xffffff,emissiveMap:map,emissiveIntensity:ei,envMap:old?GOLD.envMap:null,envMapIntensity:.45});
+  if(old&&!LIGHT){m.normalMap=weaveTex();m.normalScale=new T.Vector2(.35,.35)}return m}
+/* the craquelure overlay (Halls 1–4) and the glass (Halls 5–7), placed just in front of a picture of w × h */
+function pictureSkin(h,w,hh){if(LIGHT)return null;
+  if(h<4)return new T.Mesh(new T.PlaneGeometry(w,hh),new T.MeshStandardMaterial({map:craqueTex(),transparent:true,depthWrite:false,roughness:.4,opacity:.55,polygonOffset:true,polygonOffsetFactor:-1}));
+  return new T.Mesh(new T.PlaneGeometry(w,hh),new T.MeshStandardMaterial({color:0xffffff,transparent:true,opacity:.07,roughness:.03,metalness:.6,envMap:GOLD.envMap,envMapIntensity:1.6,depthWrite:false}))}
+/* the edges of a book block: fine lines of paper (rows; edgeTV for faces where the pages run vertically) */
+function pageEdgeTex(vertical){const c=document.createElement('canvas');c.width=64;c.height=64;const g=c.getContext('2d'),r=rng(vertical?3:2);g.fillStyle='#e6d8b8';g.fillRect(0,0,64,64);
+  for(let i=0;i<64;i+=2){g.fillStyle=`rgba(120,95,60,${.08+r()*.18})`;if(vertical)g.fillRect(i,0,1,64);else g.fillRect(0,i,64,1)}const t=new T.CanvasTexture(c);t.encoding=T.sRGBEncoding;return t}
+function pageEdgeMat(vertical){if(vertical){edgeTV=edgeTV||pageEdgeTex(true);return new T.MeshStandardMaterial({map:edgeTV,roughness:.9})}edgeT=edgeT||pageEdgeTex(false);return new T.MeshStandardMaterial({map:edgeT,roughness:.9})}
+/* aged paper: a warm tone, darker toward the edges, and a little foxing */
+function agePaper(g,w,h,seed){const v=g.createRadialGradient(w/2,h/2,Math.min(w,h)*.3,w/2,h/2,Math.max(w,h)*.75);v.addColorStop(0,'rgba(120,90,40,0)');v.addColorStop(1,'rgba(120,90,40,.22)');g.fillStyle=v;g.fillRect(0,0,w,h);
+  const r=rng(seed);for(let i=0;i<40;i++){g.fillStyle=`rgba(140,95,50,${.05+r()*.12})`;g.beginPath();g.arc(r()*w,r()*h,1+r()*4,0,7);g.fill()}}
 /* ================= MUSEUM FITTINGS =================
    Small repeated fittings (sprinklers, vents, sockets, track-light heads) are collected as matrices while the halls are
    built and drawn as one InstancedMesh each. Signs use generic museum wording only.
@@ -1170,7 +1200,7 @@ async function buildLibrary(){const g=new T.Group();scene.add(g);const {x0,x1,z0
       if(sh===2)continue;   // the display shelf
       const n=sh%2?9:12;for(let k=0;k<n;k++)part(new T.BoxGeometry(.05,.44,.3),k%3===1?spineD:spineM,-bw/2+.25+k*.065,y+.24,bd/2)}
     // the face-out copy on its stand, at eye level, under a brass picture lamp
-    const book=part(new T.BoxGeometry(.42,.6,.05),[spineM,spineM,spineM,spineM,new T.MeshStandardMaterial({map:ct,roughness:.6,emissive:0xffffff,emissiveMap:ct,emissiveIntensity:.25}),spineM],0,1.42+.32,bd/2+.05);book.rotation.x=-.08;
+    const book=part(new T.BoxGeometry(.42,.6,.05),[pageEdgeMat(true),spineM,pageEdgeMat(false),pageEdgeMat(false),new T.MeshStandardMaterial({map:ct,roughness:.6,emissive:0xffffff,emissiveMap:ct,emissiveIntensity:.25}),spineM],0,1.42+.32,bd/2+.05);book.rotation.x=-.08;
     part(new T.BoxGeometry(.6,.03,.1),GOLD,0,1.42+.02,bd/2+.12);
     {const d=dntSign();d.scale.setScalar(.8);d.position.set(.78,1.47,bd/2+.1);d.rotation.x=-.25;bc.add(d)}
     const lamp=part(new T.CylinderGeometry(.03,.03,.5,12),GOLD,0,2.2,bd/2+.16);lamp.rotation.z=Math.PI/2;part(new T.BoxGeometry(.46,.012,.03),bulbM,0,2.17,bd/2+.16);
@@ -1564,7 +1594,8 @@ async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
     const key=new T.Mesh(new T.BoxGeometry(.22,.26,.1),GOLD);key.position.set(0,4.7-cy+.07,0);g.add(key);
     if(m){// a supplied photograph hangs in the niche (black and white, thin gold frame) instead of the stand-in bust
       const ph=await photoTex(m.src,true);const pf=new T.Mesh(new T.BoxGeometry(1.42,1.86,.05),GOLD);pf.position.set(0,ym+.1,-.92);g.add(pf);
-      pic=new T.Mesh(new T.PlaneGeometry(1.3,1.74),new T.MeshStandardMaterial({map:ph,roughness:.55,emissive:0xffffff,emissiveMap:ph,emissiveIntensity:.3}));pic.position.set(0,ym+.1,-.89);g.add(pic);
+      pic=new T.Mesh(new T.PlaneGeometry(1.3,1.74),pictureMat(ph,h,.3));pic.position.set(0,ym+.1,-.89);g.add(pic);
+      {const sk=pictureSkin(h,1.3,1.74);if(sk){sk.position.set(0,ym+.1,-.888);g.add(sk)}}
       frame=back;hits=[back,pic,pf]}
     else{const plinth=new T.Mesh(new T.BoxGeometry(.66,.78,.56),MARBLE);plinth.position.set(0,1.2-cy+.39,-.48);plinth.castShadow=true;g.add(plinth);
     {const d=dntSign();d.position.set(0,1.2-cy+.6,-.195);g.add(d)}
@@ -1586,7 +1617,8 @@ async function makeExhibit(h,k,p,side,z,pTex,glowM,wallM){
         [[-1,-1],[-1,1],[1,-1],[1,1]].forEach(([a,b])=>{const r=new T.Mesh(new T.CylinderGeometry(.11,.11,.08,20),GOLD);r.rotation.x=Math.PI/2;r.position.set(a*(fw/2+.06+bw/2),b*(fh/2+.06+bw/2),dep/2+.05);g.add(r)})}
       frame=hits[0];half=fw/2+bw+(heavy?.1:0)}
     const ptex=m?await photoTex(m.src,true):pTex;
-    pic=new T.Mesh(new T.PlaneGeometry(iw,ih),new T.MeshStandardMaterial({map:ptex,roughness:.55,emissive:0xffffff,emissiveMap:ptex,emissiveIntensity:.35}));pic.position.z=black?.055:.09;g.add(pic);hits.push(pic);
+    pic=new T.Mesh(new T.PlaneGeometry(iw,ih),pictureMat(ptex,h,.35));pic.position.z=black?.055:.09;g.add(pic);hits.push(pic);
+    {const sk=black?pictureSkin(h,fw+.4,fh+.4):pictureSkin(h,iw,ih);if(sk){sk.position.z=black?.078:.092;g.add(sk)}}
     const gl=new T.Mesh(new T.PlaneGeometry(4.6,6.4),glowM);gl.position.set(0,.6,-.05);g.add(gl);
     // picture lamp: brass in Halls 2–4, slim black in Halls 5–7
     const lm=black?new T.MeshStandardMaterial({color:0x151618,roughness:.4,metalness:.5}):GOLD;const top=fh/2+(black?.27:.25);
