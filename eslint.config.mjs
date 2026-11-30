@@ -16,6 +16,9 @@ const eslintConfig = defineConfig([
     "design/**",
     // generated copy of design/walkthrough (scripts/sync-walkthrough.mjs)
     "public/walkthrough/**",
+    // the museum kit (three.js r187 and the Draco decoder are vendored) and its generated copy
+    "design/museum/**",
+    "public/museum/**",
   ]),
 ]);
 

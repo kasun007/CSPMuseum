@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSP museum — three.js example</title>
+<style>
+  :root{--ink:#14263a;--paper:#f6f5f1;--accent:#a8834a;--tint:#efe8da}
+  html,body{margin:0;height:100%;overflow:hidden;background:#070a10;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--paper)}
+  canvas{display:block}
+  #start{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:rgba(7,10,16,.72);text-align:center;padding:20px}
+  #start h1{font-weight:500;font-size:clamp(28px,4vw,52px);margin:0;letter-spacing:-.02em}
+  #start h1 em{color:var(--accent);font-style:normal}
+  #start p{color:var(--tint);margin:0}
+  button{font:inherit;font-weight:500;padding:13px 24px;border-radius:100px;border:0;background:var(--paper);color:var(--ink);cursor:pointer}
+  button:disabled{opacity:.5;cursor:wait}
+  #hud{position:fixed;left:20px;top:18px;pointer-events:none}
+  #hud b{display:block;font-size:22px;font-weight:500}
+  #hud span{color:var(--tint);font-size:13px}
+  #card{position:fixed;right:20px;top:18px;width:min(320px,80vw);background:rgba(20,38,58,.94);border:1px solid var(--accent);border-radius:20px;padding:16px 18px;display:none}
+  #card h3{margin:2px 0;font-weight:500;font-size:22px}
+  #card div{color:var(--tint);font-size:13px}
+  #dot{position:fixed;left:50%;top:50%;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;border:2px solid var(--accent)}
+  #keys{position:fixed;left:20px;bottom:16px;color:var(--tint);font-size:13px}
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "../vendor/three/three.module.js",
+    "three/addons/": "../vendor/three/addons/"
+} }
+</script>
+</head>
+<body>
+<div id="hud"><b id="hall">Forecourt</b><span id="sub">Colombo School of Philosophy</span></div>
+<div id="card"><div id="cardKind"></div><h3 id="cardName"></h3><div id="cardLine"></div></div>
+<div id="dot"></div>
+<div id="keys">W A S D or arrows to walk · mouse to look · click a portrait or book · Esc to release the mouse</div>
+<div id="start">
+  <h1>The virtual museum of <em>philosophy</em></h1>
+  <p id="status">Loading the museum… 0%</p>
+  <button id="go" disabled>Enter the museum</button>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { PointerLockControls } from 'three/addons/controls/PointerLockControls.js';
+import { CSPMuseum, HALLS } from '../src/CSPMuseum.js';
+
+// ---- your scene ---------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+document.body.prepend(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1320);
+scene.fog = new THREE.Fog(0x0b1320, 60, 160);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
+
+// ---- the museum: three lines ---------------------------------------------
+const ext = new URLSearchParams(location.search).get('ext') || 'gltf';  // 'json' when gltf/bin cannot be served
+const museum = new CSPMuseum({ baseUrl: '../museum/', ext, dracoPath: '../vendor/three/addons/libs/draco/' });
+await museum.load(renderer, p => document.getElementById('status').textContent = `Loading the museum… ${Math.round(p * 100)}%`);
+scene.add(museum.group); museum.addLightsTo(scene);
+
+// ---- a simple first-person visitor ---------------------------------------
+const EYE = 1.7;
+const start = museum.spawn.forecourt;
+camera.position.set(start.x, start.y + EYE, start.z);
+camera.lookAt(0, 6, -4);
+const controls = new PointerLockControls(camera, document.body);
+const go = document.getElementById('go');
+document.getElementById('status').textContent = 'Walk up the steps — the doors open as you approach.';
+go.disabled = false;
+go.onclick = () => controls.lock();
+controls.addEventListener('lock', () => document.getElementById('start').style.display = 'none');
+controls.addEventListener('unlock', () => { document.getElementById('start').style.display = 'flex'; go.textContent = 'Continue'; });
+
+const keys = {};
+addEventListener('keydown', e => keys[e.code] = true);
+addEventListener('keyup', e => keys[e.code] = false);
+
+// click a portrait or a book to identify it
+const ray = new THREE.Raycaster(); ray.far = 12;
+const pick = museum.pickables;
+addEventListener('mousedown', () => {
+  if (!controls.isLocked) return;
+  ray.setFromCamera(new THREE.Vector2(0, 0), camera);
+  const hit = ray.intersectObjects(pick, false)[0];
+  const card = document.getElementById('card');
+  if (!hit) { card.style.display = 'none'; return; }
+  const p = hit.object.userData.portrait, b = hit.object.userData.book;
+  if (p) { cardKind.textContent = `Hall ${p.hall} · portrait (stand-in)`; cardName.textContent = p.name; cardLine.textContent = p.dates; }
+  else if (b) { cardKind.textContent = `Hall ${b.hall} · primary text`; cardName.textContent = b.title; cardLine.textContent = b.author; }
+  card.style.display = 'block';
+});
+
+window.csp = { museum, camera, scene, renderer };  // handy for debugging in the console
+const clock = new THREE.Clock();
+const dir = new THREE.Vector3(), side = new THREE.Vector3();
+let doors = 0, lastHall = -1;
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  // open the doors when the visitor is near them
+  const pos = camera.position;
+  const near = Math.abs(pos.x) < 8 && pos.z > -8 && pos.z < 10;
+  doors = THREE.MathUtils.damp(doors, near || pos.z < -4 ? 1 : 0, 2.5, dt);
+  museum.setDoors(doors);
+
+  if (controls.isLocked) {
+    const speed = (keys.ShiftLeft ? 5 : 2.6) * dt;
+    camera.getWorldDirection(dir); dir.y = 0; dir.normalize(); side.crossVectors(dir, camera.up);
+    const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    const s = (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    const step = dir.clone().multiplyScalar(f * speed).addScaledVector(side, s * speed);
+    // try the move, then each axis on its own so you slide along walls
+    for (const m of [step, new THREE.Vector3(step.x, 0, 0), new THREE.Vector3(0, 0, step.z)]) {
+      const nx = pos.x + m.x, nz = pos.z + m.z;
+      if (museum.isWalkable(nx, nz)) { pos.x = nx; pos.z = nz; break; }
+    }
+    pos.y = THREE.MathUtils.damp(pos.y, museum.floorHeight(pos.x, pos.z) + EYE, 12, dt);
+  }
+  const h = museum.hallAt(pos.z), lib = pos.x < -11 && pos.z < -14 && !h, key = h + (lib ? 'L' : '') + (pos.z > -4 ? 'F' : '');
+  if (key !== lastHall) {
+    lastHall = key;
+    document.getElementById('hall').textContent = h ? `Hall ${h} · ${HALLS[h - 1].title}` : lib ? 'The CSP Library' : (pos.z > -4 ? 'Forecourt' : 'Rotunda');
+    document.getElementById('sub').textContent = h ? HALLS[h - 1].range : 'Colombo School of Philosophy';
+  }
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>

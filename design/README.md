@@ -24,6 +24,12 @@ In Phases 4–6, tell Claude Code to read `design/museum-concept/scene.html` and
 
 Add `&clean=1` to any scene URL to hide the interface and see only the 3D design, e.g. `museum-concept/scene.html?s=hall&clean=1`.
 
+## The museum (design/museum)
+
+The Blender-built CSP museum as a three.js kit (r187, Draco glTF) with a first-person page, `index.html`.
+The site's home opens it at `/museum/index.html`. The kit's own notes are in `design/museum/README.md`; tests are in
+`tests/walkthrough/museum.spec.ts`.
+
 ## Walkthrough prototype
 
 `walkthrough/index.html` is a playable version. Serve it the same way: `http://localhost:8080/walkthrough/`. Use it as the reference for Phase 5 (movement, camera, hall layout) and Phase 6 (tours).

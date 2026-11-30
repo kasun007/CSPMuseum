@@ -36,3 +36,6 @@ next-env.d.ts
 
 # generated copy of design/walkthrough (scripts/sync-walkthrough.mjs)
 /public/walkthrough
+
+# generated copy of design/museum (scripts/sync-walkthrough.mjs)
+/public/museum

@@ -1,6 +1,7 @@
 import { redirect } from 'next/navigation'
 
-/** The site is the museum walkthrough (design/walkthrough, copied to public/walkthrough by scripts/sync-walkthrough.mjs). */
+/** The site is the museum (design/museum, copied to public/museum by scripts/sync-walkthrough.mjs).
+ *  The earlier guided walkthrough stays at /walkthrough/index.html. */
 export default function Home() {
-  redirect('/walkthrough/index.html')
+  redirect('/museum/index.html')
 }

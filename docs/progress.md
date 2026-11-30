@@ -328,3 +328,30 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - An AnimationMixer blends Walk (timed to the footsteps), Idle and Look (while reading a label).
   - The stray Icosphere in the file is not shown.
   - The drawn visitor stays as a fallback if the file is missing.
+
+### The museum: the Blender-built CSP museum kit (2026-11-30)
+- **Source.** `~/Desktop/csp-museum-threejs.zip` is unpacked unchanged into `design/museum/`:
+  - `museum/`: the entrance, rotunda, library and Halls 1–7 as Draco glTF;
+  - `src/CSPMuseum.js`;
+  - `vendor/three`: r187;
+  - Poly Haven CC0 textures.
+- **Data check.** The kit's 41 portrait names and dates match `data/seed/content.json`. Six thinkers without a profile show "Profile to be added". Every portrait is labelled "Stand-in — licensed portrait to come".
+- **Page.** `design/museum/index.html` is the visitor's walk through it:
+  - Look and feel: Work Sans, CSP tokens, pills and card-in-card.
+  - Moving: drag to look, W A S D or the arrow keys, and on-screen walk pills for touch.
+  - Go to menu: the rooms are reachable by keyboard.
+  - Portraits and books: click one to open its card.
+  - Doors: they open as you approach; with reduced motion they are simply shown open.
+  - Quality tiers: full, simplified and light. Light is the default under 760 px or with Lightweight mode; it uses the basic light set, pixel ratio 1 and no antialiasing.
+- **Site.** `/`, `/en` and `/si` now redirect to `/museum/index.html`.
+  - `scripts/sync-walkthrough.mjs` copies `design/museum` to `public/museum`. It leaves out the kit's duplicate `.json` areas and its example.
+  - The guided walkthrough stays at `/walkthrough/index.html`, linked from the museum's top bar.
+- **Tests.**
+  - `tests/walkthrough/museum.spec.ts`: 4 tests, passing at 1440×900 and 390×844.
+  - `tests/e2e/site.spec.ts`: updated, 9 passing.
+  - `pnpm check` passes.
+- **Not yet carried over from the walkthrough:**
+  - the guided tour and narration;
+  - the visitor figure, other visitors and sound;
+  - time of day;
+  - the media.json portraits and covers.

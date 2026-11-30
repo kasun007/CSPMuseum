@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The virtual museum of philosophy · Colombo School of Philosophy</title>
+<!--
+  The CSP museum, built in Blender and delivered as the three.js kit in this folder (museum/, src/CSPMuseum.js,
+  vendor/three r187). This page is the visitor's walk through it. Names, dates and book titles come from the kit,
+  which takes them from data/seed/content.json; portraits are labelled stand-ins.
+  Quality: ?quality=full|simplified|light (light by default under 760 px or with localStorage csp-light=1).
+  Reduced motion: no door swing, no glides (cuts instead).
+-->
+<style>
+@font-face{font-family:"Work Sans";src:url(assets/worksans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#14263a;--ink-soft:#22384f;--paper:#f6f5f1;--surface:#fff;--line:#e3e1db;--accent:#a8834a;--accent-deep:#7d5f2c;--tint:#efe8da;--muted:#5d6570}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070a10;font-family:"Work Sans",system-ui,sans-serif;color:var(--paper);-webkit-tap-highlight-color:transparent}
+canvas{display:block;touch-action:none;cursor:grab}
+canvas:active{cursor:grabbing}
+button,a.pill{font:inherit;font-weight:500;font-size:14px;line-height:1;padding:11px 18px;border-radius:100px;border:1px solid var(--ink-soft);background:rgba(20,38,58,.9);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+button:hover,a.pill:hover{background:var(--ink-soft)}
+button.light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+button.light:hover{background:var(--surface)}
+button[aria-pressed="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+button:disabled{opacity:.5;cursor:wait}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+
+#start{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(7,10,16,.6);padding:20px;z-index:20}
+#start .card{background:var(--ink);border:1px solid var(--ink-soft);border-radius:24px;padding:28px;max-width:560px;width:100%;text-align:left}
+#start .inner{background:rgba(255,255,255,.04);border:1px solid var(--ink-soft);border-radius:16px;padding:14px 16px;margin:18px 0;color:var(--tint);font-size:14px;line-height:1.5}
+#start .brand{display:flex;align-items:center;gap:12px;color:var(--tint);font-size:14px}
+#start .brand img{width:40px;height:40px;border-radius:50%}
+#start h1{font-weight:500;font-size:clamp(28px,4.2vw,44px);margin:16px 0 0;letter-spacing:-.02em;line-height:1.1}
+#start h1 em{color:var(--accent);font-style:normal}
+#start .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#bar{height:4px;border-radius:4px;background:var(--ink-soft);overflow:hidden;margin-top:8px}
+#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+#hud{position:fixed;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
+#hud .where{background:rgba(20,38,58,.86);border:1px solid var(--ink-soft);border-radius:100px;padding:9px 16px}
+#hud .where b{font-weight:500;font-size:15px}
+#hud .where span{color:var(--tint);font-size:13px;margin-left:8px}
+#hud .tools{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
+
+#go-menu{position:fixed;right:16px;top:64px;z-index:6;background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:12px;display:none;flex-direction:column;gap:6px;max-height:calc(100% - 140px);overflow:auto}
+#go-menu.open{display:flex}
+#go-menu button{justify-content:flex-start;background:transparent;border-color:transparent}
+#go-menu button:hover{background:var(--ink-soft)}
+#go-menu small{color:var(--tint);opacity:.8;margin-left:auto;padding-left:14px;font-size:12px}
+
+#card{position:fixed;left:16px;bottom:76px;width:min(340px,calc(100% - 32px));background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:16px;display:none;z-index:6}
+#card .kind{color:var(--tint);font-size:13px}
+#card h2{margin:6px 0 4px;font-weight:500;font-size:22px}
+#card .line{color:var(--tint);font-size:14px}
+#card .inner{margin-top:12px;background:rgba(255,255,255,.04);border:1px solid var(--ink-soft);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--tint)}
+#card .x{position:absolute;right:10px;top:10px;padding:7px 11px}
+
+#pad{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
+#pad button{min-width:46px;justify-content:center;padding:11px 14px}
+#keys{position:fixed;right:16px;bottom:22px;color:var(--tint);font-size:12px;z-index:4;text-shadow:0 1px 2px #000}
+@media (max-width:760px){#keys{display:none}#hud .where span{display:none}#card{bottom:72px}}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<div id="hud" hidden>
+  <div class="where" role="status" aria-live="polite"><b id="hall">Forecourt</b><span id="sub">Colombo School of Philosophy</span></div>
+  <div class="tools">
+    <button id="goBtn" aria-expanded="false" aria-controls="go-menu">Go to</button>
+    <a class="pill" href="/walkthrough/index.html">Guided walkthrough</a>
+  </div>
+</div>
+<nav id="go-menu" aria-label="Go to a room"></nav>
+
+<div id="card" role="dialog" aria-labelledby="cardName">
+  <button class="x" id="cardX" aria-label="Close">✕</button>
+  <div class="kind" id="cardKind"></div>
+  <h2 id="cardName"></h2>
+  <div class="line" id="cardLine"></div>
+  <div class="inner" id="cardNote"></div>
+</div>
+
+<div id="pad" hidden aria-label="Walk controls">
+  <button data-k="turnL" aria-label="Turn left">◀</button>
+  <button data-k="fwd" aria-label="Walk forward">▲</button>
+  <button data-k="back" aria-label="Walk back">▼</button>
+  <button data-k="turnR" aria-label="Turn right">▶</button>
+</div>
+<div id="keys" hidden>W A S D or arrows to walk · drag to look · click a portrait or book</div>
+
+<div id="start">
+  <div class="card">
+    <div class="brand"><img src="assets/logo-owl.jpg" alt="">Colombo School of Philosophy</div>
+    <h1>The virtual museum of <em>philosophy</em></h1>
+    <div class="inner">
+      <div id="status">Loading the museum… 0%</div>
+      <div id="bar" aria-hidden="true"><i></i></div>
+    </div>
+    <div class="row">
+      <button id="enter" class="light" disabled>Enter the museum</button>
+      <button id="lightBtn" aria-pressed="false">Lightweight mode</button>
+    </div>
+  </div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { CSPMuseum, HALLS } from './src/CSPMuseum.js';
+
+const Q = new URLSearchParams(location.search);
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.get('reduced') === '1';
+let stored = null; try { stored = localStorage.getItem('csp-light'); } catch (e) {}
+const QUALITY = ['full', 'simplified', 'light'].includes(Q.get('quality')) ? Q.get('quality')
+  : stored === '1' || innerWidth < 760 ? 'light' : 'full';
+const LIGHT = QUALITY === 'light';
+const $ = id => document.getElementById(id);
+$('lightBtn').setAttribute('aria-pressed', String(LIGHT));
+$('lightBtn').onclick = () => {
+  try { localStorage.setItem('csp-light', LIGHT ? '0' : '1'); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.delete('quality'); location.href = u.href;
+};
+
+// ---- renderer and scene ---------------------------------------------------------------
+const renderer = new THREE.WebGLRenderer({ antialias: !LIGHT, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, QUALITY === 'full' ? 1.5 : 1));
+renderer.setSize(innerWidth, innerHeight);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.prepend(renderer.domElement);
+renderer.domElement.setAttribute('aria-label', 'The museum in 3D. Use the Go to menu to move between rooms.');
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x0b1320);
+scene.fog = new THREE.Fog(0x0b1320, 60, LIGHT ? 120 : 170);
+const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
+camera.rotation.order = 'YXZ';
+
+const museum = new CSPMuseum({ baseUrl: 'museum/', dracoPath: 'vendor/three/addons/libs/draco/', lights: QUALITY === 'full' ? 'full' : 'basic' });
+await museum.load(renderer, p => { $('status').textContent = `Loading the museum… ${Math.round(p * 100)}%`; $('bar').firstElementChild.style.width = `${p * 100}%`; });
+scene.add(museum.group); museum.addLightsTo(scene);
+if (QUALITY !== 'full') scene.add(new THREE.AmbientLight(0xfff1df, 0.7)); // the basic light set has no hall lights
+if (QUALITY !== 'full') museum.group.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.envMap && m.metalness < 0.5) m.envMap = null; });
+
+// ---- the visitor: position, yaw, pitch ------------------------------------------------
+const EYE = 1.7;
+const me = { x: 0, z: 30, yaw: 0, pitch: 0.06 };
+const ROOMS = [
+  { key: 'forecourt', label: 'Forecourt', x: 0, z: 30, yaw: 0 },
+  { key: 'rotunda', label: 'Rotunda', x: 0, z: -16, yaw: 0 },
+  { key: 'library', label: 'The CSP Library', x: -13, z: -24, yaw: Math.PI / 2 },
+  ...HALLS.map((h, i) => ({ key: `hall-${i + 1}`, label: `Hall ${i + 1}`, note: h.title, x: 0, z: -37 - 44 * i - 2, yaw: 0 })),
+];
+const place = (r) => { me.x = r.x; me.z = r.z; me.yaw = r.yaw; me.pitch = 0.04; camera.position.y = museum.floorHeight(me.x, me.z) + EYE; };
+place(ROOMS[0]);
+
+// ---- doors: open as the visitor approaches (shown open at once with reduced motion) -------
+let doors = 0;
+
+// ---- input ------------------------------------------------------------------------------
+const keys = {};
+const typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
+addEventListener('keydown', e => { if (typing(e)) return; keys[e.code] = true; if (e.code === 'Escape') { closeMenu(); hideCard(); } if (/Arrow/.test(e.code) && e.target === document.body) e.preventDefault(); });
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const pad = {};
+document.querySelectorAll('#pad button').forEach(b => {
+  const k = b.dataset.k, on = e => { e.preventDefault(); pad[k] = true; }, off = () => { pad[k] = false; };
+  b.addEventListener('pointerdown', on); b.addEventListener('pointerup', off); b.addEventListener('pointerleave', off); b.addEventListener('pointercancel', off);
+  b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') on(e); });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') off(); });
+});
+
+// drag to look; a click (little movement) picks a portrait or book
+const cv = renderer.domElement;
+let drag = null;
+cv.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, moved: 0, id: e.pointerId }; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.id) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy); drag.x = e.clientX; drag.y = e.clientY;
+  me.yaw += dx * 0.0042; me.pitch = THREE.MathUtils.clamp(me.pitch + dy * 0.0035, -0.9, 0.9);
+});
+cv.addEventListener('pointerup', e => { if (drag && drag.moved < 6) pick(e.clientX, e.clientY); drag = null; });
+
+const ray = new THREE.Raycaster(); ray.far = 14;
+const pickables = museum.pickables;
+function pick(cx, cy) {
+  ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
+  const hit = ray.intersectObjects(pickables, false)[0];
+  if (!hit) { hideCard(); return; }
+  const p = hit.object.userData.portrait, b = hit.object.userData.book;
+  if (p) showCard(`Hall ${p.hall} · ${HALLS[p.hall - 1].title}`, p.name, p.dates, 'Stand-in — licensed portrait to come');
+  else if (b) showCard(`Hall ${b.hall} · primary text`, b.title, b.author, 'Book cover to be added');
+}
+function showCard(kind, name, line, note) { $('cardKind').textContent = kind; $('cardName').textContent = name; $('cardLine').textContent = line; $('cardNote').textContent = note; $('card').style.display = 'block'; }
+function hideCard() { $('card').style.display = 'none'; }
+$('cardX').onclick = hideCard;
+
+// Go to menu
+const menu = $('go-menu');
+for (const r of ROOMS) {
+  const b = document.createElement('button'); b.innerHTML = `<span></span>${r.note ? '<small></small>' : ''}`;
+  b.firstChild.textContent = r.label; if (r.note) b.lastChild.textContent = r.note;
+  b.onclick = () => { if (r.z < -4) doors = 1; place(r); closeMenu(); hideCard(); cv.focus?.(); };
+  menu.append(b);
+}
+function closeMenu() { menu.classList.remove('open'); $('goBtn').setAttribute('aria-expanded', 'false'); }
+$('goBtn').onclick = () => { const o = !menu.classList.contains('open'); menu.classList.toggle('open', o); $('goBtn').setAttribute('aria-expanded', String(o)); if (o) menu.querySelector('button').focus(); };
+
+// start
+$('status').textContent = 'Walk up the steps — the doors open as you approach.';
+$('enter').disabled = false;
+$('enter').onclick = () => { $('enter').blur(); $('start').remove(); $('hud').hidden = false; $('pad').hidden = false; $('keys').hidden = false; };
+
+// ---- loop -------------------------------------------------------------------------------
+const clock = new THREE.Clock();
+let lastKey = '';
+const tryMove = (dx, dz) => {
+  for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) if (museum.isWalkable(me.x + mx, me.z + mz)) { me.x += mx; me.z += mz; return; }
+};
+renderer.setAnimationLoop(() => {
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const near = Math.abs(me.x) < 8 && me.z > -8 && me.z < 12;
+  const want = near || me.z < -4 ? 1 : 0;
+  doors = REDUCED ? want : THREE.MathUtils.damp(doors, want, 2.2, dt);
+  museum.setDoors(doors);
+
+  if (!$('start')) {
+    const run = keys.ShiftLeft || keys.ShiftRight ? 2 : 1;
+    const turn = (keys.KeyQ || pad.turnL ? 1 : 0) - (keys.KeyE || pad.turnR ? 1 : 0) + (keys.ArrowLeft ? 1 : 0) - (keys.ArrowRight ? 1 : 0);
+    me.yaw += turn * 1.6 * dt;
+    const f = (keys.KeyW || keys.ArrowUp || pad.fwd ? 1 : 0) - (keys.KeyS || keys.ArrowDown || pad.back ? 1 : 0);
+    const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+    const sp = 2.6 * run * dt;
+    const fx = -Math.sin(me.yaw), fz = -Math.cos(me.yaw);
+    if (f || s) tryMove((fx * f - fz * s) * sp, (fz * f + fx * s) * sp);
+  }
+  const fh = museum.floorHeight(me.x, me.z) + EYE;
+  camera.position.x = me.x; camera.position.z = me.z;
+  camera.position.y = REDUCED ? fh : THREE.MathUtils.damp(camera.position.y, fh, 12, dt);
+  camera.rotation.set(-me.pitch, me.yaw, 0);
+
+  const h = museum.hallAt(me.z), lib = me.x < -11 && me.z < -14 && !h, key = h + (lib ? 'L' : '') + (me.z > -4 ? 'F' : '');
+  if (key !== lastKey) {
+    lastKey = key;
+    $('hall').textContent = h ? `Hall ${h} · ${HALLS[h - 1].title}` : lib ? 'The CSP Library' : me.z > -4 ? 'Forecourt' : 'Rotunda';
+    $('sub').textContent = h ? HALLS[h - 1].range : 'Colombo School of Philosophy';
+  }
+  renderer.render(scene, camera);
+});
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+// test and console hook
+window.__museum = {
+  museum, camera, quality: QUALITY, reduced: REDUCED,
+  state: () => ({ x: me.x, z: me.z, yaw: me.yaw, doors, hall: museum.hallAt(me.z), where: $('hall').textContent, portraits: museum.portraits.length, cases: museum.cases.length, started: !$('start') }),
+  goto: (x, z, yaw = 0, pitch = 0.04) => { me.x = x; me.z = z; me.yaw = yaw; me.pitch = pitch; },
+};
+</script>
+</body>
+</html>
