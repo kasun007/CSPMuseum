@@ -814,6 +814,7 @@ async function buildMuseum(){
   spotTargets=portraits.map(p=>({side:p.side,hall:p.hall,x:p.side*(HW-.3),y:p.y,z:p.z})).concat(alcoves.map(a=>({side:1,hall:a.hall,x:HW+.55,y:hallLevel(a.hall)+1.9,z:a.z})));
   // a black track-light head on the ceiling track for each of them; the few real spotlights move to these heads
   {const o=new T.Object3D();spotTargets.forEach(t=>{t.head=new T.Vector3(t.side*4.6,hallLevel(t.hall)+HH-.5,t.z);o.position.copy(t.head);o.lookAt(t.x,t.y,t.z);o.updateMatrix();inst('trackHead',o.matrix.clone());inst('trackLens',o.matrix.clone())})}
+  addWalkers();
   buildInstances();
   buildZones();
   scene.add(avatar);
@@ -951,18 +952,22 @@ async function buildHall(h,M){
       label:new T.Vector3(side*(HW-.3)-side*lz,lv+pr.cy+ly,z+side*lx)});
     // opposite: a pilaster (right wall) — on the left wall a window takes its place; Hall 3 has bookshelves
     if(side<0){if(S.trim==='panelling')bookcase(hg,HW,z);else if(S.trim!=='led'&&S.trim!=='plain'){const px=HW-.35,ph=HH-2.18;wbox(hg,MARBLE,.2,ph,.7,px,1.18+ph/2,z);wbox(hg,GOLD,.3,.16,.86,HW-.4,1.18+ph+.08,z)}}
-    if(k===2||k===4){const o=makePerson(OTHER_LOOKS[(h*2+(k===2?0:1))%OTHER_LOOKS.length]);const ox=side*4.35,oz=z+(k===2?1.15:-1.15);
-      o.position.set(ox,lv,oz);o.rotation.y=Math.atan2(-(side*(HW-.3)-ox),-(z-oz));scene.add(o);others.push({g:o,x:ox,z:oz,seed:h*3.1+k})}}
+    if(k===2||(k===4&&h<5)||(k===6&&(h===0||h===2))){const o=makePerson(OTHER_LOOKS[(h*2+(k===2?0:1))%OTHER_LOOKS.length]);const ox=side*4.35,oz=z+(k===2?1.15:-1.15);
+      o.position.set(ox,lv,oz);o.rotation.y=Math.atan2(-(side*(HW-.3)-ox),-(z-oz));scene.add(o);others.push({g:o,x:ox,z:oz,seed:h*3.1+k,kind:'stand'})}}
   for(const bk of BOOKS.filter(b=>b.hall===h)){const pp=portraits.find(q=>q.hall===h&&q.p.key===bk.after);if(!pp)continue;await displayCase(bk,pp.z,pp)}
   // two museum benches on the centre line, beside portraits (the guided route is then 2.3 m to the side)
   [1,Math.max(1,n-2)].filter((k,i,a)=>a.indexOf(k)===i).forEach(k=>{const z=portraitZ(h,k);const b=makeBench(S.bench);b.position.set(0,0,z);hg.add(b);
     benches.push({x:0,z,hall:h});b.traverse(o=>{if(o.isMesh)benchHits.push(o)});blockers.push({x0:-.42,x1:.42,z0:z-1.02,z1:z+1.02})});
   // life: a guard by the doorway into this hall, a visitor on a bench in every other hall, two talking in Halls 1, 4 and 7
   {const gx=(h%2?-1:1)*2.95,gz=z0-1.05;const gd=makePerson(GUARD_LOOK);gd.position.set(gx,lv,gz);gd.rotation.y=0;scene.add(gd);people.push({g:gd,x:gx,z:gz,r:.55,seed:h*1.7,kind:'guard'})}
-  if(h%2===0){const bz=portraitZ(h,1),side=1;const sp=makePerson(OTHER_LOOKS[(h+3)%OTHER_LOOKS.length]);sp.userData.p.sit=1;sp.position.set(-.06*side,lv,bz+.35);sp.rotation.y=-side*Math.PI/2;scene.add(sp);
+  if(h%2===0&&h<5){const bz=portraitZ(h,1),side=1;const sp=makePerson(OTHER_LOOKS[(h+3)%OTHER_LOOKS.length]);sp.userData.p.sit=1;sp.position.set(-.06*side,lv,bz+.35);sp.rotation.y=-side*Math.PI/2;scene.add(sp);
     animatePerson(sp,0,false,1);people.push({g:sp,x:.2,z:bz+.35,r:.5,seed:h*2.3+1,kind:'sit'})}
-  if(h===0||h===3||h===6){const wz=portraitZ(h,1);[[wz+.55,0],[wz-.55,Math.PI]].forEach(([pz,ry],i)=>{const tp=makePerson(OTHER_LOOKS[(h+i*2)%OTHER_LOOKS.length]);tp.position.set(-4.2,lv,pz);tp.rotation.y=ry;scene.add(tp);
+  if(h===0||h===2||h===3){const wz=portraitZ(h,1);[[wz+.55,0],[wz-.55,Math.PI]].forEach(([pz,ry],i)=>{const tp=makePerson(OTHER_LOOKS[(h+i*2)%OTHER_LOOKS.length]);tp.position.set(-4.2,lv,pz);tp.rotation.y=ry;scene.add(tp);
     people.push({g:tp,x:-4.2,z:pz,r:.5,seed:h*3.1+i*1.3,kind:'talk'})})}
+  // a guard walking a slow loop round the hall (Halls 1–4 only in the light tier)
+  if(!LIGHT||h<4)addWalker(GUARD_LOOK,'patrol',[{x:3.9,z:z0-7,dur:3},{x:3.9,z:z0-L+9,dur:4},{x:-3.9,z:z0-L+9,dur:3},{x:-3.9,z:z0-7,dur:4}].map((p,i,a)=>a[(i+h)%4]),{speed:.45,seed:h*2.9+.5,yaw:Math.PI});
+  // Hall 1: a student photographing a portrait and someone sketching on the second bench
+  if(h===0){const pz=portraitZ(0,2);addPhoto(-3.3,pz,Math.PI/2);addSketcher(.06,portraitZ(0,Math.max(1,n-2))-.35,Math.PI/2)}
   if(h===NH-1){const gd=makePerson(GUARD_LOOK);const gz=z0-L+1.05;gd.position.set(-2.95,lv,gz);gd.rotation.y=Math.PI;scene.add(gd);people.push({g:gd,x:-2.95,z:gz,r:.55,seed:9.1,kind:'guard'})}
   // two busts flanking the far doorway
   [-1,1].forEach(s=>{const b=bust3D(new T.Vector3(s*4.3,0,z0-L+3.2),.62);scene.remove(b);hg.add(b);busts.push({x:s*4.3,z:z0-L+3.2,r:.9});const sh=contactShadow(.75,LIGHT?.55:.25);sh.position.set(s*4.3,.014,z0-L+3.2);hg.add(sh)});
@@ -1402,7 +1407,7 @@ function buildCourtyard(){const g=new T.Group();scene.add(g);const {z0,z1}=COURT
 /* distance culling: objects in the museum more than ~60 m away along the halls are not drawn (lights and anything holding
    a light stay, so the shaders never recompile; instanced fittings span every hall and stay too) */
 const ZONES=[];let zoneT=0;
-function buildZones(){const b=new T.Box3();museumScene.children.forEach(o=>{if(o.isLight||o===avatar||o.isInstancedMesh||(MUS.sky&&o===MUS.sky.g))return;let lit=false;o.traverse(c=>{if(c.isLight)lit=true});if(lit)return;
+function buildZones(){const b=new T.Box3();museumScene.children.forEach(o=>{if(o.isLight||o===avatar||o.isInstancedMesh||o.userData.walker||(MUS.sky&&o===MUS.sky.g))return;let lit=false;o.traverse(c=>{if(c.isLight)lit=true});if(lit)return;
   b.setFromObject(o);if(!isFinite(b.min.z))return;ZONES.push({o,z0:b.min.z,z1:b.max.z})})}
 function zoneTick(dt){zoneT-=dt;if(zoneT>0)return;zoneT=.3;const z=cam.position.z;ZONES.forEach(Z=>{Z.o.visible=Z.z1>z-62&&Z.z0<z+62})}
 function courtTick(){if(MUS.poolRefl)MUS.poolRefl.visible=st.where==='inside'&&Math.abs(cam.position.z-COURT.zc)<CY/2+10}
@@ -1762,6 +1767,57 @@ const OTHER_LOOKS=[{body:0xefe8da,limbs:0x5d6570},{body:0xe3e1db,limbs:0x22384f}
 const GUARD_LOOK={body:0x14263a,limbs:0x14263a,joints:0x22384f,badge:true};
 const people=[];   // guards, seated visitors, talkers: {g,x,z,r,seed,kind}
 
+/* ================= VISITORS WHO MOVE =================
+   Walkers follow a route of stops ({x,z,dur,face}) at their own pace; followers (a school group's students, the second of
+   a couple) keep a place beside or behind their leader and face what the leader stops at. Everyone who is not seated or
+   posted steps aside when the visitor comes within 1.2 m, and some turn their heads as the visitor passes. The guided tour
+   never collides with anyone, and routes stop beside the portraits, off its walking line. With reduced motion the walkers
+   stand still at their first stop. */
+const walkers=[];
+const STUDENT_LOOK={body:0xf6f5f1,limbs:0x22384f},TEACHER_LOOK={body:0x5d6570,limbs:0x2b3138};
+function addWalker(look,kind,route,o={}){const g=makePerson(look);if(o.scale)g.scale.setScalar(o.scale);const r0=route[0],x=r0.x+(o.slot?o.slot[0]:0),z=r0.z+(o.slot?o.slot[1]:0);
+  g.position.set(x,floorAt(z),z);g.userData.walker=true;scene.add(g);const f={g,x,z,r:.42*(o.scale||1),seed:o.seed??Math.random()*9,kind,walk:true,look:o.look};people.push(f);
+  const w={f,route,i:0,speed:o.speed||.6,wait:0,waiting:false,yaw:o.yaw||0,formYaw:o.yaw||0,lead:o.lead||null,slot:o.slot||null};walkers.push(w);return w}
+/* stops beside a portrait: 3.6 m from the centre line, facing the picture */
+function stopAt(pi,dur){const P=portraits[pi];return {x:P.side*3.6,z:P.z,dur,face:[P.side*(HW-.3),P.z]}}
+function walkersTick(dt){const cz=cam.position.z;walkers.forEach(w=>{const f=w.f,g=f.g;g.visible=Math.abs(f.z-cz)<62;if(!g.visible||REDUCED)return;let tx,tz,face=null;
+    if(w.lead){const L=w.lead,yw=L.waiting?L.formYaw:L.yaw,c=Math.cos(yw),sn=Math.sin(yw);tx=L.f.x+w.slot[0]*c+w.slot[1]*sn;tz=L.f.z-w.slot[0]*sn+w.slot[1]*c;if(L.waiting)face=L.route[L.i].face}
+    else{const S=w.route[w.i];if(w.waiting){w.wait-=dt;face=S.face;if(w.wait<=0){w.waiting=false;w.i=(w.i+1)%w.route.length}}tx=w.route[w.i].x;tz=w.route[w.i].z}
+    const dx=tx-f.x,dz=tz-f.z,d=Math.hypot(dx,dz);let moving=false;
+    if(d>.06){const v=Math.min(d,w.speed*dt*(w.lead&&d>1?1.6:1));f.x+=dx/d*v;f.z+=dz/d*v;moving=d>.2;if(moving){w.yaw=angTo(w.yaw,Math.atan2(-dx,-dz),Math.min(1,dt*4));if(!w.waiting)w.formYaw=w.yaw}}
+    else if(!w.lead&&!w.waiting){w.waiting=true;w.wait=w.route[w.i].dur||0}
+    if(!moving&&face){const fy=w.kind==='teacher'?Math.atan2(face[0]-f.x,face[1]-f.z):Math.atan2(-(face[0]-f.x),-(face[1]-f.z));w.yaw=angTo(w.yaw,fy,Math.min(1,dt*3))}   // the teacher turns to the students
+    g.rotation.y=w.yaw;animatePerson(g,dt,moving,w.speed/1.1);f.moving=moving})}
+/* stepping aside and turning to look: applied to everyone standing or walking (not to seated people or posted guards) */
+function makeWay(dt,t){const a=avatar.position,fw=fwd(st.yaw),k=1-Math.exp(-dt/.35);
+  others.concat(people).forEach(f=>{const g=f.g;if(!g.visible)return;f.ox=f.ox||0;f.oz=f.oz||0;
+    const px=f.x+f.ox,pz=f.z+f.oz,dx=px-a.x,dz=pz-a.z,d=Math.hypot(dx,dz),still=['sit','sketch','guard','staff'].includes(f.kind);
+    let tx=0,tz=0;if(!still&&!REDUCED&&d<1.2){const along=dx*fw.x+dz*fw.z;let lx=dx-fw.x*along,lz=dz-fw.z*along,l=Math.hypot(lx,lz);if(l<.05){lx=Math.cos(st.yaw);lz=-Math.sin(st.yaw);l=1}const push=Math.min(.95,1.3-d+.25);tx=lx/l*push;tz=lz/l*push}
+    if(!still&&d<2.2){tx=tx||f.ox;tz=tz||f.oz}   // keep clear until the visitor has passed
+    f.ox+=(tx-f.ox)*k;f.oz+=(tz-f.oz)*k;g.position.x=f.x+f.ox;g.position.z=f.z+f.oz;f.vx=g.position.x;f.vz=g.position.z;
+    if(f.walk||f.kind==='stand'||f.kind==='talk'||f.kind==='patrol')g.position.y=floorAt(g.position.z);
+    // some turn their heads toward the visitor as they pass
+    if(!REDUCED&&(f.turn??(f.seed%2>.9))&&d<2.6){const P=g.userData.p,want=Math.atan2(-(a.x-px),-(a.z-pz))-g.rotation.y,l2=Math.atan2(Math.sin(want),Math.cos(want));P.head.rotation.y+=(Math.max(-1.1,Math.min(1.1,l2))-P.head.rotation.y)*Math.min(1,dt*4)}})}
+/* fixed poses: a student taking a photograph (both hands up, a phone), someone sketching on a bench (a notebook on the knee) */
+function posePerson(f,t=0){const P=f.g.userData.p,k=f.seed;
+  if(f.kind==='photo'){P.shR.rotation.x=1.3;P.elR.rotation.x=.3;P.shL.rotation.x=1.15;P.elL.rotation.x=.55;P.shL.rotation.z=-.25;P.shR.rotation.z=.2;P.head.rotation.x=.05}
+  if(f.kind==='sketch'){P.shL.rotation.x=.75;P.elL.rotation.x=1.15;P.shR.rotation.x=.55+.06*Math.sin(t*3+k);P.elR.rotation.x=1.0+.1*Math.sin(t*5.3+k);P.head.rotation.x=.35;P.head.rotation.y=0}}
+function addPhoto(x,z,ry){const g=makePerson({body:0xf6f5f1,limbs:0x22384f});g.position.set(x,floorAt(z),z);g.rotation.y=ry;scene.add(g);
+  const ph=new T.Mesh(new T.BoxGeometry(.08,.15,.012),new T.MeshStandardMaterial({color:0x111214,roughness:.3,metalness:.4}));ph.position.set(0,-.3,-.05);ph.rotation.x=-1.3;g.userData.p.elR.add(ph);
+  const f={g,x,z,r:.45,seed:3.3,kind:'photo',turn:false};people.push(f);posePerson(f);return f}
+function addSketcher(x,z,ry){const g=makePerson({body:0xe3e1db,limbs:0x5d6570});g.userData.p.sit=1;animatePerson(g,0,false,1);g.position.set(x,floorAt(z),z);g.rotation.y=ry;scene.add(g);
+  const nb=new T.Mesh(new T.BoxGeometry(.22,.012,.3),new T.MeshStandardMaterial({color:0x2b3138,roughness:.8}));nb.position.set(-.05,.98-.4,-.3);nb.rotation.x=-.5;g.userData.p.body.add(nb);
+  const pg=new T.Mesh(new T.PlaneGeometry(.2,.28),new T.MeshStandardMaterial({color:0xefe8da,roughness:.9}));pg.rotation.x=-Math.PI/2;pg.position.y=.007;nb.add(pg);
+  const f={g,x,z,r:.5,seed:5.1,kind:'sketch'};people.push(f);posePerson(f);return f}
+/* after the halls are built: the school group in Halls 1–2, a couple in Hall 3 */
+function addWalkers(){const P=key=>portraits.findIndex(p=>p.p.key===key),H1=portraits.map((p,i)=>i).filter(i=>portraits[i].hall===0),H2=portraits.map((p,i)=>i).filter(i=>portraits[i].hall===1);
+  const door={x:0,z:Z0(1)+1.5,dur:0},door2={x:0,z:Z0(1)-1.5,dur:0};
+  const route=[stopAt(H2[0],9),stopAt(H2[1],8),stopAt(H2[2],9),door,stopAt(H1[5],9),stopAt(H1[3],8),stopAt(H1[1],9),stopAt(H1[0],8),stopAt(H1[2],9),stopAt(H1[4],8),door,door2];
+  const teacher=addWalker(TEACHER_LOOK,'teacher',route,{speed:.55,seed:1.2,yaw:0});
+  [[-.6,1.0],[.6,1.0],[0,1.7],[-.95,2.0],[.95,2.0]].slice(0,LIGHT?4:5).forEach((sl,i)=>addWalker(STUDENT_LOOK,'student',route,{lead:teacher,slot:sl,scale:.82,speed:.7,seed:2+i*1.7}));
+  const H3=portraits.map((p,i)=>i).filter(i=>portraits[i].hall===2);
+  const lead=addWalker(OTHER_LOOKS[1],'couple',[stopAt(H3[5],10),stopAt(H3[4],9),stopAt(H3[2],10),stopAt(H3[1],9),stopAt(H3[0],10),stopAt(H3[3],9)],{speed:.5,seed:6.6});
+  addWalker(OTHER_LOOKS[4],'couple',lead.route,{lead,slot:[.45,0],speed:.6,seed:7.7})}
 /* ================= THE VISITOR ================= */
 /* makeCartoon: the visitor as a friendly cartoon person — big round head with a simple face and hair, a shirt, trousers and shoes,
    toon shading with a dark outline (full quality). Same joints as makePerson, so walking, sitting and idling work unchanged. */
@@ -1982,7 +2038,7 @@ function collide(p){
   busts.forEach(b=>{const dx=p.x-b.x,dz=p.z-b.z,d=Math.hypot(dx,dz)||.01;if(d<b.r){p.x=b.x+dx/d*b.r;p.z=b.z+dz/d*b.r}});
   blockers.forEach(b=>{const r=.3;if(p.x>b.x0-r&&p.x<b.x1+r&&p.z>b.z0-r&&p.z<b.z1+r){const o=[p.x-(b.x0-r),(b.x1+r)-p.x,p.z-(b.z0-r),(b.z1+r)-p.z];const m=Math.min(...o);
     if(m===o[0])p.x=b.x0-r;else if(m===o[1])p.x=b.x1+r;else if(m===o[2])p.z=b.z0-r;else p.z=b.z1+r}});
-  others.concat(people).forEach(o=>{const dx=p.x-o.x,dz=p.z-o.z,d=Math.hypot(dx,dz)||.01,r=o.r||.6;if(d<r){p.x=o.x+dx/d*r;p.z=o.z+dz/d*r}})}
+  others.concat(people).forEach(o=>{if(o.g&&!o.g.visible)return;const ox=o.vx??o.x,oz=o.vz??o.z,dx=p.x-ox,dz=p.z-oz,d=Math.hypot(dx,dz)||.01,r=o.r||.6;if(d<r){p.x=ox+dx/d*r;p.z=oz+dz/d*r}})}
 let lightSnap=false;
 function tick(now){const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);last=now;   // rdt: real time, for light and exposure transitionsDUST.value=scene===museumScene?1:0;
   // reduced motion: while the doors are shown open nothing moves, so the still frame is drawn once (timers stay punctual)
@@ -2045,7 +2101,8 @@ function tick(now){const rdt=Math.min(.5,(now-last)/1000),dt=Math.min(.05,rdt);l
     // the floor mirror sits under the visitor's hall; that hall's floor turns slightly see-through over it
     if(floorMirror){floorMirror.visible=st.hall>=0;if(st.hall>=0&&floorMirror.userData.h!==st.hall){floorMirror.userData.h=st.hall;floorMirror.position.set(0,hallLevel(st.hall)-.002,Z0(st.hall)-L/2);
       hallFloors.forEach((m,i)=>{const on=i===st.hall;m.transparent=on;m.opacity=on?.86:1;m.needsUpdate=true})}}
-    const tt=now*.001;others.forEach(o=>idlePerson({g:o.g,seed:o.seed,kind:'stand'},tt));people.forEach(f=>idlePerson(f,tt));   // everyone idles slowly
+    const tt=now*.001;walkersTick(dt);others.forEach(o=>idlePerson({g:o.g,seed:o.seed,kind:'stand'},tt));people.forEach(f=>{if(f.walk&&f.moving)return;idlePerson(f,tt);if(!REDUCED)posePerson(f,tt)});   // everyone idles slowly
+    makeWay(dt,tt);
     if(dust){const d=dust.geometry.attributes.position,arr=d.array,tt=now*.001;
       for(let i=0;i<arr.length;i+=3){arr[i+1]+=(.02+(i%7)*.004)*dt;arr[i]+=Math.sin(tt+i)*.03*dt;arr[i+2]+=Math.cos(tt*.7+i)*.03*dt;
         if(arr[i+1]>6.4)arr[i+1]=.3;if(arr[i]-a.x>6)arr[i]-=12;else if(arr[i]-a.x<-6)arr[i]+=12;if(arr[i+2]-a.z>8)arr[i+2]-=16;else if(arr[i+2]-a.z<-8)arr[i+2]+=16}
