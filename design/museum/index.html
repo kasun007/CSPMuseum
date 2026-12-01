@@ -307,25 +307,29 @@ CSP_BOOKS.forEach((b, i) => {
 if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY(0).normalize(); }
 { const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // the shelf's gold title sat behind the top row of books
 
-// the CSP logo in the pediment's medallion over the entrance (in place of the kit's gold "CSP" letters)
-{
-  const field = museum.group.getObjectByName('Medallion_Field'), letters = museum.group.getObjectByName('Medallion_CSP');
-  if (field) new THREE.ImageLoader().load(WT + 'assets/csp-logo.jpg', img => {
-    // a round badge: the logo's light ground as a disc, with the whole square logo inside it (nothing cut off)
-    const N = 1024, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N;
-    const g2 = cv2.getContext('2d'), side = N * 0.7;
-    g2.fillStyle = '#f7f7f7'; g2.beginPath(); g2.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g2.fill();
-    g2.drawImage(img, (N - side) / 2, (N - side) / 2, side, side);
-    const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+// the CSP logo as a round badge (the logo's light ground as a disc, the whole square logo inside it, nothing cut off):
+// in the pediment's medallion over the entrance and in the round inlay at the centre of the rotunda floor,
+// each in place of the kit's gold lettering
+new THREE.ImageLoader().load(WT + 'assets/csp-logo.jpg', img => {
+  const N = 1024, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N;
+  const g2 = cv2.getContext('2d'), side = N * 0.7;
+  g2.fillStyle = '#f7f7f7'; g2.beginPath(); g2.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g2.fill();
+  g2.drawImage(img, (N - side) / 2, (N - side) / 2, side, side);
+  const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 });
+  const badge = (fieldName, lettersName, name, place) => {
+    const field = museum.group.getObjectByName(fieldName), letters = museum.group.getObjectByName(lettersName);
+    if (!field) return;
     const fb = new THREE.Box3().setFromObject(field), c = fb.getCenter(new THREE.Vector3()), r = (fb.max.x - fb.min.x) / 2;
-    const logo = new THREE.Mesh(new THREE.CircleGeometry(r * 0.995, 96),
-      new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 }));
-    logo.name = 'CSP_Logo_Pediment';
-    logo.position.set(c.x, c.y, fb.max.z + 0.015);   // the forecourt is on the +z side
-    scene.add(logo);
+    const m = new THREE.Mesh(new THREE.CircleGeometry(r * 0.995, 96), mat); m.name = name;
+    place(m, fb, c); scene.add(m);
     if (letters) letters.visible = false;
-  });
-}
+  };
+  // facing the forecourt (+z)
+  badge('Medallion_Field', 'Medallion_CSP', 'CSP_Logo_Pediment', (m, fb, c) => m.position.set(c.x, c.y, fb.max.z + 0.015));
+  // flat on the floor, upright for visitors coming in from the entrance (its top towards the halls, -z)
+  badge('Rotunda_Compass', 'Rotunda_Compass_Text', 'CSP_Logo_Floor', (m, fb, c) => { m.rotation.x = -Math.PI / 2; m.position.set(c.x, fb.max.y + 0.004, c.z); });
+});
 
 // and a row of all six standing on the reading table nearest the library door, facing everyone who comes in
 const cspTable = { center: null };
