@@ -1,5 +1,7 @@
 # Design document
 
+> **2026-12-01.** The museum is now `design/museum`: the Blender-built building, with the tour, visitors, time of day, rain and sound brought across. The procedural walkthrough (`design/walkthrough`) was removed; sections below that name it describe that earlier version, which is in git history.
+
 Nov 25, 2026 · @Kasun
 
 How the Virtual Museum of Philosophy looks and behaves, built on the Colombo School of Philosophy design system.
@@ -208,7 +210,7 @@ A round, domed hall between the entrance vestibule and Hall 1. Guided tours star
 ### People
 
 - **Mannequins.** Every other figure (guards, sitters, talkers) is a smooth, faceless mannequin: rounded torso, tapered limbs with ball joints, an egg-shaped head. Material is soft and matte in CSP neutrals (paper, sand, line, muted, ink-soft, text).
-- **The visitor (2026-12-01).** The visitor you follow is a rigged cartoon man supplied as `design/walkthrough/assets/models/visitor.glb` (made in Blender).
+- **The visitor (2026-12-01).** The visitor you follow is a rigged cartoon man supplied as `design/museum/assets/models/visitor.glb` (made in Blender).
   - The file has a skeleton and three animations: Walk plays while moving (one clip is one stride, timed to the footsteps), Idle while standing, and Look while reading a label.
   - The model is used in every tier. With reduced motion the standing animations are still.
   - If the file is missing, the drawn cartoon visitor below is used instead.

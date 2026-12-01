@@ -372,3 +372,20 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - **Reduced motion:** the tour cuts between stops, and the doors are shown open.
 - **Not carried over (yet):** other visitors, sound, time of day and weather.
 - **The earlier walkthrough** (`/walkthrough/index.html`) stays, linked from the start card as "The earlier walkthrough".
+
+### The museum gets the walkthrough's features; the walkthrough is removed (2026-12-01)
+- **Added to `design/museum`:**
+  - **Other visitors** (`src/people.js`): copies of the rigged visitor in varied clothes, skin tones and heights.
+    - Some look at the walls between portraits (never at tour stops), one strolls each hall and waits for the visitor, and a few stand in the rotunda, the library and on the forecourt.
+    - Light tier: fewer, with no strollers.
+  - **Time of day and monsoon rain** (`src/sky.js`): Now in Colombo, Morning, Midday, Golden afternoon, Evening and Night.
+    - The sky dome has its sun, moon and stars; the forecourt light and lamps change; the halls keep their own light.
+    - Rain greys the sky; falling rain shows outside only, not in the light tier.
+    - Set from the Time control, `?time=` or `?rain=1`.
+  - **Sound** (`src/sound.js`): procedural and off until asked for, with a volume slider.
+  - **The rest:** the museum map, large hall titles, tour speed 1× / 2× / 4×, Back to entrance (the doors close behind the visitor) and `?debug=1`.
+- **Removed:** `design/walkthrough` (its page, assets, Blender script and old screenshots) and its tests (`design`, `intro` and `realism` specs).
+  - Kept and moved into `design/museum`: `media.json`, `portraits/`, the CSP covers, `visitor.glb` and `IMAGES.md`.
+  - `/walkthrough/index.html` now returns 404.
+  - `scripts/sync-walkthrough.mjs` → `scripts/sync-museum.mjs`, `playwright.walkthrough.config.ts` → `playwright.museum.config.ts`, and `pnpm test:walkthrough` → `pnpm test:museum`.
+  - `docs/design.md` sections that describe the walkthrough are now history.

@@ -6,9 +6,9 @@
 <title>The virtual museum of philosophy · Colombo School of Philosophy</title>
 <!--
   The CSP museum, built in Blender and delivered as the three.js kit in this folder (museum/, src/CSPMuseum.js,
-  vendor/three r187), with the walkthrough in it: the guided tour, the supplied rigged visitor, narration and the
-  portraits and covers of design/walkthrough/media.json.
-  Text: names, dates and lines come from data.js (copied from the walkthrough, which took them from data/seed);
+  vendor/three r187), and the visit through it: the guided tour, the supplied rigged visitor, narration and the
+  portraits and covers of media.json (see IMAGES.md).
+  Text: names, dates and lines come from data.js (taken from data/seed);
   the rest is generic museum wording. Portraits without an entered image are labelled stand-ins.
   Quality: ?quality=full|simplified|light (light by default under 760 px or with localStorage csp-light=1).
   Reduced motion: no door swing, no walking or camera glides on the tour (cuts between stops instead).
@@ -76,10 +76,29 @@ em.g{color:var(--accent);font-style:normal}
 #end .card{background:var(--ink);border:1px solid var(--ink-soft);border-radius:24px;padding:24px;max-width:520px}
 #end h2{font-weight:500;font-size:28px;margin:10px 0 8px}
 
+#timePop,#soundPop{position:fixed;right:16px;top:64px;z-index:7;width:300px;background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:14px}
+#timePop .lbl,#soundPop .lbl{color:var(--tint);font-size:13px;margin:0 0 8px}
+#timePop .opts{display:flex;flex-wrap:wrap;gap:6px}
+#timePop .opts button,#rainBtn{padding:8px 12px;font-size:13px}
+#timePop button[aria-checked="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+#vol{width:100%;accent-color:var(--accent);margin:4px 0 12px}
+#map{position:fixed;right:16px;bottom:56px;z-index:4;width:150px;background:rgba(20,38,58,.9);border:1px solid var(--ink-soft);border-radius:16px;padding:10px}
+#map .t{color:var(--tint);font-size:12px;margin-bottom:6px}
+#map button{display:flex;width:100%;justify-content:space-between;padding:5px 9px;font-size:12px;border-radius:9px;margin-top:3px;background:transparent;border-color:var(--ink-soft)}
+#map .cells{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-top:3px}
+#map .cells button{padding:6px 0;justify-content:center;margin:0}
+#map button.here{background:var(--accent);border-color:var(--accent);color:var(--ink)}
+#bigTitle{position:fixed;left:0;right:0;top:30%;text-align:center;pointer-events:none;z-index:3;opacity:0;transition:opacity .8s}
+#bigTitle.show{opacity:1}
+#bigTitle .bt{font-size:clamp(30px,5vw,64px);font-weight:500;letter-spacing:-.02em;text-shadow:0 2px 18px rgba(0,0,0,.6)}
+#bigTitle .bd{color:var(--tint);font-size:16px;margin-top:6px;text-shadow:0 1px 8px rgba(0,0,0,.7)}
+#dbg{position:fixed;left:16px;top:64px;z-index:9;font:12px/1.4 ui-monospace,monospace;background:rgba(0,0,0,.6);padding:6px 9px;border-radius:8px}
+@media (max-width:1000px){#map{display:none}}
 #pad{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;z-index:5}
 #pad button{min-width:46px;justify-content:center;padding:11px 14px}
 #keys{position:fixed;right:16px;bottom:22px;color:var(--tint);font-size:12px;z-index:4;text-shadow:0 1px 2px #000}
 @media (max-width:760px){
+  #hud .tools button{padding:9px 12px;font-size:13px}#timePop,#soundPop{left:16px;right:16px;width:auto}
   #keys{display:none}#hud .where span{display:none}#card{bottom:72px}
   #narr .pic img{width:56px;height:70px}#narr h2{font-size:19px}.txt{font-size:13px}
   #narr .row button{padding:8px 11px;font-size:13px}
@@ -96,9 +115,25 @@ em.g{color:var(--accent);font-style:normal}
     <button id="goBtn" aria-expanded="false" aria-controls="go-menu">Go to</button>
     <button id="viewBtn">Visitor view</button>
     <button id="tourBtn">Guided tour</button>
+    <button id="backBtn">Back to entrance</button>
+    <button id="timeBtn" aria-expanded="false" aria-controls="timePop">Time</button>
+    <button id="soundBtn" aria-expanded="false" aria-controls="soundPop">Sound off</button>
   </div>
 </div>
 <nav id="go-menu" aria-label="Go to a room"></nav>
+<div id="timePop" hidden role="dialog" aria-label="Time of day and weather">
+  <p class="lbl">Time of day</p><div class="opts" id="timeOpts" role="radiogroup" aria-label="Time of day"></div>
+  <p class="lbl" style="margin-top:14px">Weather</p><button id="rainBtn" aria-pressed="false">Monsoon rain</button>
+</div>
+<div id="soundPop" hidden role="dialog" aria-label="Sound">
+  <label class="lbl" for="vol" style="display:block">Volume</label><input id="vol" type="range" min="0" max="100" value="70">
+  <button id="soundOff">Turn sound off</button>
+</div>
+<nav id="map" hidden aria-label="Museum map"><div class="t">Museum map</div>
+  <button data-room="0">Forecourt</button><button data-room="1">Rotunda</button><button data-room="2">CSP Library</button>
+  <div class="cells" id="cells"></div></nav>
+<div id="bigTitle" aria-hidden="true"><div class="bt" id="btName"></div><div class="bd" id="btDates"></div></div>
+<div id="dbg" hidden></div>
 
 <div id="card" role="dialog" aria-labelledby="cardName">
   <button class="x" id="cardX" aria-label="Close">✕</button>
@@ -118,6 +153,7 @@ em.g{color:var(--accent);font-style:normal}
       <button id="tPrev">Previous</button>
       <button id="tPause">Pause tour</button>
       <button id="tNext">Next</button>
+      <button id="tSpeed">Speed 1×</button>
       <button id="tEnd">Walk myself</button>
     </div>
   </div>
@@ -152,7 +188,6 @@ em.g{color:var(--accent);font-style:normal}
       <button id="enter" disabled>Enter the museum</button>
       <button id="lightBtn" aria-pressed="false">Lightweight mode</button>
     </div>
-    <a class="old" href="/walkthrough/index.html">The earlier walkthrough</a>
   </div>
 </div>
 
@@ -161,6 +196,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSPMuseum, HALLS } from './src/CSPMuseum.js';
 import { TOUR_HALLS, TOUR_BOOKS } from './data.js';
+import { createSky, TIMES, TIME_ORDER } from './src/sky.js';
+import { createPeople } from './src/people.js';
+import { createSound } from './src/sound.js';
 
 const Q = new URLSearchParams(location.search);
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.get('reduced') === '1';
@@ -170,7 +208,7 @@ const QUALITY = ['full', 'simplified', 'light'].includes(Q.get('quality')) ? Q.g
   : stored === '1' || innerWidth < 760 ? 'light' : 'full';
 const LIGHT = QUALITY === 'light';
 const $ = id => document.getElementById(id);
-const WT = '../walkthrough/';   // media.json, portraits, covers and the visitor live with the walkthrough
+const WT = '';   // media.json, portraits/, assets/covers/ and assets/models/visitor.glb sit beside this page
 $('lightBtn').setAttribute('aria-pressed', String(LIGHT));
 $('lightBtn').onclick = () => {
   try { localStorage.setItem('csp-light', LIGHT ? '0' : '1'); } catch (e) {}
@@ -242,6 +280,25 @@ for (const e of EXHIBITS) if (e.kind === 'portrait' && e.media) tl.load(e.media.
   if (old && old.dispose) old.dispose();
   mediaShown++;
 }, undefined, () => console.warn('portrait image not loaded: ' + e.media.src));
+
+// ---- time of day and weather, other visitors, sound -------------------------------------------------
+const sky = createSky({ scene, renderer, museum, light: LIGHT, reduced: REDUCED });
+if (TIMES[Q.get('time')]) sky.setMode(Q.get('time'));
+if (Q.get('rain') === '1') sky.setRain(true);
+const people = createPeople({ scene, gltf: gVisitor, museum, light: LIGHT, reduced: REDUCED });
+const solid = people.list.map(p => p.g.position);   // free walk does not pass through other visitors
+const floorRay = new THREE.Raycaster(); floorRay.far = 3;
+const areaMeshes = []; museum.group.traverse(o => { if (o.isMesh && /Floor|Rug|Step|Pav|Ground|Plaza|Path/i.test(o.name)) areaMeshes.push(o); });
+function floorKind() {
+  floorRay.set(new THREE.Vector3(av.x, floorY(av.x, av.z) + 1, av.z), new THREE.Vector3(0, -1, 0));
+  const hit = floorRay.intersectObjects(areaMeshes, false)[0];
+  const n = hit ? `${hit.object.name} ${hit.object.material && hit.object.material.name}` : '';
+  if (/rug|carpet/i.test(n)) return 'carpet';
+  if (/wood|parquet|oak|walnut|lib_floor/i.test(n)) return 'wood';
+  return av.z > 6 && sky.rain ? 'wet' : 'stone';
+}
+function spaceAt() { if (av.z > -4) return 'outside'; if (av.z > -14) return 'vestibule'; if (museum.hallAt(av.z)) return 'hall'; if (av.x < -11) return 'library'; return 'rotunda'; }
+const snd = createSound({ space: spaceAt, floor: floorKind, people: () => people.near(av.x, av.z), doors: () => doors, rain: () => sky.rain, night: () => (sky.isNight ? 1 : 0.3) });
 
 // ---- the visitor ------------------------------------------------------------------------
 const avatar = new THREE.Group(); scene.add(avatar);
@@ -346,27 +403,27 @@ const dwellFor = s => Math.max(5, 2.5 + ((s.line || '').split(/\s+/).length + (s
 function goStop(i, cut = false) {
   if (i >= STOPS.length) return endTour();
   i = Math.max(0, i); tour.i = i; const s = STOPS[i];
-  if (cut || REDUCED) { av.x = s.x; av.z = s.z; av.yaw = s.yaw; tour.path = []; arrive(); if (cut || REDUCED) snapCam = true; }
+  if (cut || REDUCED) { av.x = s.x; av.z = s.z; av.yaw = s.yaw; tour.path = []; arrive(); snapCam = true; snapSky = true; }
   else { tour.path = plan(av, s); tour.phase = 'walk'; walkingPanel(s); }
 }
 function arrive() { const s = STOPS[tour.i]; tour.phase = s.waitDoors ? 'doors' : 'dwell'; tour.wait = dwellFor(s); showPanel(s); }
 function startTour(from = 0) {
   closeAll(); mode = 'tour'; tour.paused = false; $('tPause').textContent = 'Pause tour';
   $('narr').hidden = false; $('hud').hidden = false; $('pad').hidden = true; $('keys').hidden = true; $('end').hidden = true;
-  ['goBtn', 'viewBtn', 'tourBtn'].forEach(id => $(id).hidden = true);
+  ['goBtn', 'viewBtn', 'tourBtn', 'backBtn'].forEach(id => $(id).hidden = true); $('map').hidden = true;
   if (from === 0) { av.x = 0; av.z = 9; av.yaw = 0; doors = 0; }
   goStop(from, from > 0);
 }
 function endTour() { mode = 'end'; tour.phase = 'idle'; $('narr').hidden = true; $('end').hidden = false; $('endWalk').focus(); }
 function startWalk() {
   mode = 'walk'; tour.phase = 'idle'; $('narr').hidden = true; $('end').hidden = true; $('hud').hidden = false; $('pad').hidden = false; $('keys').hidden = false;
-  ['goBtn', 'viewBtn', 'tourBtn'].forEach(id => $(id).hidden = false); setView(view);
+  ['goBtn', 'viewBtn', 'tourBtn', 'backBtn'].forEach(id => $(id).hidden = false); $('map').hidden = false; setView(view);
 }
 function setView(v) { view = v; $('viewBtn').textContent = v === 'eye' ? 'Visitor view' : 'Eye view'; snapCam = true; }
 function nearestStop() { let best = 0, bd = Infinity; STOPS.forEach((s, i) => { const d = Math.hypot(s.x - av.x, s.z - av.z); if (d < bd) { bd = d; best = i; } }); return best; }
 
-$('tour').onclick = () => { $('tour').blur(); $('start').remove(); startTour(0); };
-$('enter').onclick = () => { $('enter').blur(); $('start').remove(); av.x = 0; av.z = 14; av.yaw = 0; startWalk(); };
+$('tour').onclick = () => { $('tour').blur(); $('start').hidden = true; startTour(0); };
+$('enter').onclick = () => { $('enter').blur(); $('start').hidden = true; av.x = 0; av.z = 14; av.yaw = 0; startWalk(); };
 $('tPrev').onclick = () => goStop(tour.i - 1, true);
 $('tNext').onclick = () => goStop(tour.i + 1, true);
 $('tPause').onclick = () => { tour.paused = !tour.paused; $('tPause').textContent = tour.paused ? 'Resume tour' : 'Pause tour'; };
@@ -375,6 +432,76 @@ $('endWalk').onclick = startWalk;
 $('endAgain').onclick = () => startTour(0);
 $('tourBtn').onclick = () => startTour(av.z > -1 ? 0 : nearestStop());
 $('viewBtn').onclick = () => setView(view === 'eye' ? 'visitor' : 'eye');
+let speedMul = 1;
+$('tSpeed').onclick = () => { speedMul = speedMul === 1 ? 2 : speedMul === 2 ? 4 : 1; $('tSpeed').textContent = `Speed ${speedMul}×`; };
+
+// Back to entrance: the visitor walks out (a cut with reduced motion), the doors close behind them, the start card returns
+const exit = { path: [] };
+$('backBtn').onclick = () => {
+  closeAll(); mode = 'exit'; exit.path = plan(av, { x: 0, z: 9 }); $('pad').hidden = true; $('keys').hidden = true; $('map').hidden = true;
+  ['goBtn', 'viewBtn', 'tourBtn', 'backBtn'].forEach(id => $(id).hidden = true); snapCam = true;
+  if (REDUCED) { av.x = 0; av.z = 9; av.yaw = Math.PI; exit.path = []; }
+};
+function exitTick(dt) {
+  let step = 1.35 * 2.2 * dt;
+  while (step > 0 && exit.path.length) {
+    const p = exit.path[0], dx = p.x - av.x, dz = p.z - av.z, d = Math.hypot(dx, dz);
+    if (d < 1e-3) { exit.path.shift(); continue; }
+    av.yaw = dampAngle(av.yaw, yawTo(dx, dz), 7, dt); const k = Math.min(step, d); av.x += dx / d * k; av.z += dz / d * k; step -= k; if (k === d) exit.path.shift();
+  }
+  if (!exit.path.length) { mode = 'hero'; av.yaw = 0; $('hud').hidden = true; $('start').hidden = false; snapCam = REDUCED; $('tour').focus(); return 0; }
+  return 1.6;
+}
+
+// Time of day and weather
+const timeOpts = [['now', 'Now in Colombo'], ...TIME_ORDER.map(k => [k, TIMES[k].label])];
+for (const [k, label] of timeOpts) {
+  const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.dataset.k = k; b.textContent = label;
+  b.onclick = () => { sky.setMode(k); syncTime(); };
+  $('timeOpts').append(b);
+}
+function syncTime() {
+  $('timeOpts').querySelectorAll('button').forEach(b => {
+    b.setAttribute('aria-checked', String(b.dataset.k === sky.mode));
+    if (b.dataset.k === 'now') b.textContent = `Now in Colombo · ${TIMES[sky.nowKey].label}`;
+  });
+  $('rainBtn').setAttribute('aria-pressed', String(sky.rain));
+  $('timeBtn').textContent = `Time · ${sky.mode === 'now' ? 'Now' : TIMES[sky.mode].label}${sky.rain ? ' · Rain' : ''}`;
+}
+$('rainBtn').onclick = () => { sky.setRain(!sky.rain); syncTime(); };
+function togglePop(id, btn, open) {
+  const o = open ?? $(id).hidden; ['timePop', 'soundPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false'));
+  $(id).hidden = !o; $(btn).setAttribute('aria-expanded', String(o)); if (o) $(id).querySelector('button,input').focus();
+}
+$('timeBtn').onclick = () => togglePop('timePop', 'timeBtn');
+syncTime();
+
+// Sound: off until asked for; the first press turns it on and opens the volume
+function syncSound() { $('soundBtn').textContent = snd.on ? 'Sound on' : 'Sound off'; $('soundBtn').setAttribute('aria-pressed', String(snd.on)); }
+$('soundBtn').onclick = () => { if (!snd.on) { snd.setOn(true); syncSound(); togglePop('soundPop', 'soundBtn', true); } else togglePop('soundPop', 'soundBtn'); };
+$('vol').value = Math.round(snd.volume * 100);
+$('vol').oninput = () => snd.setVolume($('vol').value / 100);
+$('soundOff').onclick = () => { snd.setOn(false); syncSound(); togglePop('soundPop', 'soundBtn', false); $('soundBtn').focus(); };
+syncSound();
+
+// the map: rooms and the seven halls; the current one is highlighted
+for (let i = 1; i <= 7; i++) { const b = document.createElement('button'); b.dataset.room = String(i + 2); b.textContent = String(i); b.setAttribute('aria-label', `Hall ${i} · ${HALLS[i - 1].title}`); $('cells').append(b); }
+$('map').querySelectorAll('button').forEach(b => { b.onclick = () => menu.children[+b.dataset.room].click(); });
+function syncMap() {
+  const h = museum.hallAt(av.z), room = h ? h + 2 : av.z > -4 ? 0 : av.x < -11 ? 2 : 1;
+  $('map').querySelectorAll('button').forEach(b => { const on = +b.dataset.room === room; b.classList.toggle('here', on); if (on) b.setAttribute('aria-current', 'location'); else b.removeAttribute('aria-current'); });
+}
+
+// the hall's name, large, as the visitor walks in
+let btT = 0;
+function bigTitle(h) {
+  const t = TOUR_HALLS[h - 1]; $('btName').innerHTML = `${esc(t.t1)} <em class="g">${esc(t.t2)}</em>`; $('btDates').textContent = `Hall ${h} · ${t.range}`;
+  $('bigTitle').classList.add('show'); clearTimeout(btT); btT = setTimeout(() => $('bigTitle').classList.remove('show'), REDUCED ? 2500 : 3200);
+}
+
+// ?debug=1: frame time and draw calls
+const DEBUG = Q.get('debug') === '1'; const perf = { frameMs: 0, calls: 0 }; window.__perf = perf;
+if (DEBUG) $('dbg').hidden = false;
 
 // ---- input --------------------------------------------------------------------------------
 const keys = {};
@@ -382,7 +509,7 @@ const onControl = e => /INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   keys[e.code] = true;
-  if (e.code === 'Escape') { if (menu.classList.contains('open') || $('card').style.display === 'block') closeAll(); else if (mode === 'tour' && tour.i === 0) goStop(1, true); }
+  if (e.code === 'Escape') { if (menu.classList.contains('open') || $('card').style.display === 'block' || !$('timePop').hidden || !$('soundPop').hidden) closeAll(); else if (mode === 'tour' && tour.i === 0) goStop(1, true); }
   if (mode === 'tour' && !onControl(e)) {
     if (e.code === 'Space') { e.preventDefault(); $('tPause').click(); }
     if (e.code === 'ArrowRight') $('tNext').click();
@@ -433,11 +560,11 @@ const menu = $('go-menu');
 for (const r of ROOMS) {
   const b = document.createElement('button'); b.innerHTML = `<span></span>${r.note ? '<small></small>' : ''}`;
   b.firstChild.textContent = r.label; if (r.note) b.lastChild.textContent = r.note;
-  b.onclick = () => { if (r.z < -4) doors = 1; av.x = r.x; av.z = r.z; av.yaw = r.yaw; av.pitch = 0.04; snapCam = true; closeAll(); };
+  b.onclick = () => { if (r.z < -4) doors = 1; av.x = r.x; av.z = r.z; av.yaw = r.yaw; av.pitch = 0.04; snapCam = true; snapSky = true; closeAll(); };
   menu.append(b);
 }
 function closeMenu() { menu.classList.remove('open'); $('goBtn').setAttribute('aria-expanded', 'false'); }
-function closeAll() { closeMenu(); hideCard(); }
+function closeAll() { closeMenu(); hideCard(); ['timePop', 'soundPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false')); }
 $('goBtn').onclick = () => { const o = !menu.classList.contains('open'); menu.classList.toggle('open', o); $('goBtn').setAttribute('aria-expanded', String(o)); if (o) menu.querySelector('button').focus(); };
 
 $('status').textContent = 'Take the guided tour, or enter and walk yourself.';
@@ -445,17 +572,20 @@ $('tour').disabled = false; $('enter').disabled = false;
 
 // ---- loop ----------------------------------------------------------------------------------
 const timer = new THREE.Timer(); timer.connect(document);
-let lastKey = '', snapCam = true;
+let lastKey = '', snapCam = true, snapSky = true, lastHall = 0;
 const camLook = new THREE.Vector3(0, 6, -4);
 const damp = (a, b, l, dt) => THREE.MathUtils.damp(a, b, l, dt);
 const dampAngle = (a, b, l, dt) => { let d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * (1 - Math.exp(-l * dt)); };
-const tryMove = (dx, dz) => { for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) if (museum.isWalkable(av.x + mx, av.z + mz)) { av.x += mx; av.z += mz; return true; } return false; };
+const clearOfPeople = (x, z) => solid.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > 0.36);
+const tryMove = (dx, dz) => { for (const [mx, mz] of [[dx, dz], [dx, 0], [0, dz]]) if (museum.isWalkable(av.x + mx, av.z + mz) && clearOfPeople(av.x + mx, av.z + mz)) { stepDist += Math.hypot(mx, mz); av.x += mx; av.z += mz; return true; } return false; };
+let stepDist = 0;
 
 function tourTick(dt) {
   const s = STOPS[tour.i]; if (!s || tour.paused) return 0;
-  const tdt = dt * SPEED;
+  const tdt = dt * SPEED * speedMul;
   if (tour.phase === 'walk') {
     let step = 1.35 * tdt;
+    stepDist += step;
     while (step > 0 && tour.path.length) {
       const p = tour.path[0], dx = p.x - av.x, dz = p.z - av.z, d = Math.hypot(dx, dz);
       if (d < 1e-3) { tour.path.shift(); continue; }
@@ -488,6 +618,7 @@ function cameraTick(dt) {
   const fy = floorY(av.x, av.z), fx = -Math.sin(av.yaw), fz = -Math.cos(av.yaw);
   let pos, look;
   if (mode === 'hero') { pos = new THREE.Vector3(0, 1.9, 24); look = new THREE.Vector3(0, 6, -4); }
+  else if (mode === 'exit' && av.z > 2) { pos = new THREE.Vector3(av.x * 0.5, 2.2, av.z + 6); look = new THREE.Vector3(0, 4.5, -4); }
   else if (mode === 'walk' && view === 'eye') {
     camera.position.set(av.x, REDUCED ? fy + 1.7 : damp(camera.position.y, fy + 1.7, 12, dt), av.z);
     camera.rotation.set(-av.pitch, av.yaw, 0);
@@ -525,26 +656,39 @@ function visitorTick(dt, moving) {
 }
 
 renderer.setAnimationLoop(() => {
-  timer.update(); const dt = Math.min(timer.getDelta(), mode === 'tour' ? 0.1 : 0.05);
+  timer.update(); const raw = timer.getDelta(), dt = Math.min(raw, mode === 'tour' ? 0.1 : 0.05);
   // doors: closed until the tour reaches the top of the steps; in free walk they open as the visitor approaches
   const want = mode === 'tour' ? (tour.i > 0 || tour.phase !== 'walk' || av.z < -3 ? 1 : 0)
-    : mode === 'hero' ? 0 : (Math.abs(av.x) < 8 && av.z > -8 && av.z < 12) || av.z < -4 ? 1 : 0;
+    : mode === 'exit' ? (av.z < 1.5 ? 1 : 0) : mode === 'hero' ? 0 : (Math.abs(av.x) < 8 && av.z > -8 && av.z < 12) || av.z < -4 ? 1 : 0;
   doors = REDUCED ? want : Math.max(want ? doors : 0, damp(doors, want, mode === 'tour' ? 1.6 * Math.min(SPEED, 4) : 2.2, dt));
   museum.setDoors(doors);
 
   let moving = 0;
   if (mode === 'tour') moving = tourTick(dt);
+  else if (mode === 'exit') moving = exitTick(dt);
   else moving = walkTick(dt);
   visitorTick(dt, moving);
   cameraTick(dt);
+  people.tick(dt, av);
+  sky.tick(dt, av.z > -4.6 || mode === 'hero', camera.position, snapSky); snapSky = false;
+  if (stepDist > 0.75) { stepDist = 0; snd.footstep(moving ? 1.3 : 0.8); }
+  snd.tick(dt);
 
   const h = museum.hallAt(av.z), lib = av.x < -11 && av.z < -14 && !h, key = h + (lib ? 'L' : '') + (av.z > -4 ? 'F' : '');
   if (key !== lastKey) {
     lastKey = key;
     $('hall').textContent = h ? `Hall ${h} · ${HALLS[h - 1].title}` : lib ? 'The CSP Library' : av.z > -4 ? 'Forecourt' : 'Rotunda';
     $('sub').textContent = h ? HALLS[h - 1].range : 'Colombo School of Philosophy';
+    syncMap();
+    if (h && h !== lastHall && mode !== 'hero') bigTitle(h);
+    lastHall = h;
   }
+  const t0 = performance.now();
   renderer.render(scene, camera);
+  if (DEBUG) {
+    const ms = performance.now() - t0; perf.frameMs = perf.frameMs ? perf.frameMs * 0.9 + raw * 100 : raw * 1000; perf.calls = renderer.info.render.calls;
+    $('dbg').textContent = `${perf.frameMs.toFixed(1)} ms/frame · ${perf.calls} draw calls · render ${ms.toFixed(1)} ms · ${QUALITY}`;
+  }
 });
 addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
@@ -552,9 +696,11 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 window.__museum = {
   museum, camera, quality: QUALITY, reduced: REDUCED, stops: STOPS,
   state: () => ({ mode, view, x: av.x, z: av.z, yaw: av.yaw, doors, hall: museum.hallAt(av.z), where: $('hall').textContent,
-    portraits: museum.portraits.length, cases: museum.cases.length, started: !$('start'), stop: tour.i, nStops: STOPS.length, phase: tour.phase,
-    paused: tour.paused, visitor: V.on, avatarVisible: avatar.visible, mediaShown }),
-  goto: (x, z, yaw = 0, pitch = 0.04) => { av.x = x; av.z = z; av.yaw = yaw; av.pitch = pitch; snapCam = true; },
+    portraits: museum.portraits.length, cases: museum.cases.length, started: mode !== 'hero', stop: tour.i, nStops: STOPS.length, phase: tour.phase,
+    paused: tour.paused, visitor: V.on, avatarVisible: avatar.visible, mediaShown,
+    time: sky.key, timeMode: sky.mode, rain: sky.rain, rainParticles: sky.rainParticles, rainDrops: sky.rainVisible,
+    sound: snd.on, audio: snd.state, people: people.list.map(p => p.kind), speed: speedMul }),
+  goto: (x, z, yaw = 0, pitch = 0.04) => { av.x = x; av.z = z; av.yaw = yaw; av.pitch = pitch; snapCam = true; snapSky = true; },
 };
 </script>
 </body>

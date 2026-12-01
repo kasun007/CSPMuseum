@@ -2,12 +2,17 @@ import { expect, test } from '@playwright/test'
 import { expectNoAxeViolations } from './helpers'
 
 /* The site is the museum: every locale's home opens it; other pages are gone (404). */
-test('the home page opens the museum, which links to the guided walkthrough', async ({ page }) => {
+test('the home page opens the museum, with the guided tour and free walk', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveURL(/\/museum\/index\.html$/)
-  await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 120_000 })
+  await expect(page.getByRole('button', { name: 'Take a guided tour' })).toBeEnabled({ timeout: 120_000 })
   await page.getByRole('button', { name: 'Enter the museum' }).click()
-  await expect(page.getByRole('link', { name: 'Guided walkthrough' })).toHaveAttribute('href', '/walkthrough/index.html')
+  await expect(page.getByRole('button', { name: 'Guided tour' })).toBeVisible()
+})
+
+test('the earlier walkthrough is gone', async ({ page }) => {
+  const r = await page.goto('/walkthrough/index.html')
+  expect(r?.status()).toBe(404)
 })
 
 test('the Sinhala home opens the museum too', async ({ page }) => {

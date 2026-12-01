@@ -4,8 +4,8 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "node scripts/sync-walkthrough.mjs && next dev",
-    "build": "node scripts/sync-walkthrough.mjs && next build",
+    "dev": "node scripts/sync-museum.mjs && next dev",
+    "build": "node scripts/sync-museum.mjs && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
@@ -16,7 +16,7 @@
     "format": "prettier --write .",
     "payload": "payload",
     "portraits": "tsx --env-file-if-exists=.env scripts/import-media.ts",
-    "test:walkthrough": "playwright test -c playwright.walkthrough.config.ts"
+    "test:museum": "playwright test -c playwright.museum.config.ts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",

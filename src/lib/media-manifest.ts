@@ -1,6 +1,6 @@
 /**
  * data/portraits/media.json — the list of real portraits and book covers CSP has cleared.
- * Same shape as design/walkthrough/media.json:
+ * Same shape as design/museum/media.json:
  *
  *   { "portraits": { "kant": { "src": "kant.jpg", "credit": "…", "licence": "Public domain", "source": "https://commons.wikimedia.org/wiki/File:…" } },
  *     "books":     { "critique-of-pure-reason": { "src": "critique-1781.jpg", "credit": "…", "licence": "…", "source": "…" } } }

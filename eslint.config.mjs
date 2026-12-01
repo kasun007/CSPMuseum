@@ -14,9 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // design reference sources (three.js r128 prototypes), not app code
     "design/**",
-    // generated copy of design/walkthrough (scripts/sync-walkthrough.mjs)
-    "public/walkthrough/**",
-    // the museum kit (three.js r187 and the Draco decoder are vendored) and its generated copy
+    // the museum (three.js r187 and the Draco decoder are vendored) and its generated copy (scripts/sync-museum.mjs)
     "design/museum/**",
     "public/museum/**",
   ]),
