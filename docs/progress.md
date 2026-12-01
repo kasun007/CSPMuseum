@@ -393,7 +393,7 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
 - **CSP Library shelf:** the six supplied book models (`design/museum/assets/models/csp-books/*.glb`) replace the kit's placeholder blocks `CSP_Book_0…5`, at the placeholder's size and tilt. The kit had put them on the shelf's wall side (only its plain back showed from the room), so the page turns them, with the gold title, half round the shelf to face the room.
   - Order (bottom row, then top): Philosophical Papers, Being and Thought, An Introduction to an Alternative Nalinism, Politics of Universality, The Realness of the Artistic Object, After Finitude (Sinhala edition).
   - Clicking a book shows its English and Sinhala titles and its authors from `data/seed/sri-lanka.json`; The Realness of the Artistic Object has no author in the seed, so it says "Author to be added".
-  - The guided tour has a stop at the shelf after the library.
+  - A second set stands in a row on the reading table nearest the library door, facing everyone who comes in; the guided tour's CSP stop is in front of it.
   - In five of the files the spine title was exported away from its book; the page puts it back on the spine. Better fixed in Blender and re-exported.
 - **Docker:** `Dockerfile`, `docker-compose.yml`, `docker/entrypoint.sh`, `.dockerignore`; see `docs/docker.md`.
   - `docker compose up --build` serves the site on :3000. SQLite lives in the `csp-db` volume and Payload uploads in `csp-media`; the first start seeds from `data/seed`.

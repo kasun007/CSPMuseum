@@ -84,7 +84,7 @@ test('clicking a portrait shows its name, dates and the stand-in label', async (
   await expect(page.locator('#card')).toBeHidden()
 })
 
-test('the CSP Library shelf shows the six supplied CSP book models; clicking one gives its English and Sinhala titles', async ({ page }) => {
+test('the CSP Library shows the six supplied CSP book models on its shelf and its reading table; clicking one gives its English and Sinhala titles', async ({ page }) => {
   await enter(page)
   await page.getByRole('button', { name: 'Eye view' }).click()
   const r = await page.evaluate(async () => {
@@ -92,15 +92,18 @@ test('the CSP Library shelf shows the six supplied CSP book models; clicking one
     const M = (window as unknown as { __museum: M & { museum: { group: { getObjectByName: (n: string) => O | undefined } } } }).__museum
     const g = M.museum.group, s = M.stops.find((x) => x.kind === 'csp') as unknown as { x: number; z: number; yaw: number; line: string }
     const models = [0, 1, 2, 3, 4, 5].filter((i) => g.getObjectByName(`CSP_Model_${i}`)).length
+    const onTable = [0, 1, 2, 3, 4, 5].filter((i) => (M as unknown as { museum: { group: { parent: { getObjectByName: (n: string) => O | undefined } } } }).museum.group.parent.getObjectByName(`CSP_Table_${i}`)).length
     const hidden = [0, 1, 2, 3, 4, 5].every((i) => !g.getObjectByName(`CSP_Book_${i}`)!.visible)
     M.goto(s.x, s.z, s.yaw, 0.1)
     for (let i = 0; i < 200 && Math.abs(M.camera.position.x - s.x) > 0.01; i++) await new Promise((res) => setTimeout(res, 100))
     await new Promise((res) => setTimeout(res, 300))
     const THREE = M.camera.position.constructor as new () => unknown
-    const v = g.getObjectByName('CSP_Model_1')!.getWorldPosition(new THREE()).project(M.camera)
-    return { models, hidden, line: s.line, xy: [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight] }
+    const scene = (M as unknown as { museum: { group: { parent: { getObjectByName: (n: string) => O | undefined } } } }).museum.group.parent
+    const v = scene.getObjectByName('CSP_Table_1')!.getWorldPosition(new THREE()).project(M.camera)
+    return { models, onTable, hidden, line: s.line, xy: [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight] }
   })
   expect(r.models).toBe(6)
+  expect(r.onTable).toBe(6)
   expect(r.hidden).toBe(true)
   expect(r.line).toContain('Politics of Universality')
   await page.mouse.click(r.xy[0], r.xy[1])

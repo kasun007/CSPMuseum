@@ -268,7 +268,7 @@ for (const c of museum.cases) {
   EXHIBITS.push(e);
 }
 // the CSP Library's display shelf: the six supplied book models take the places of the kit's placeholder blocks
-const cspMeshes = [], cspShelf = { center: new THREE.Vector3(), normal: new THREE.Vector3(), n: 0 };
+const cspMeshes = [], cspShelf = { center: new THREE.Vector3(), normal: new THREE.Vector3(), n: 0 }, cspCopies = [], cspExhibits = [];
 // in the kit the books and the gold title sit on the shelf's wall side, so from the room only the shelf's back shows:
 // turn them half round the shelf to face the room
 {
@@ -287,11 +287,13 @@ CSP_BOOKS.forEach((b, i) => {
   cspShelf.normal.add(new THREE.Vector3(0, 0, 1).transformDirection(ph.matrixWorld)); cspShelf.n++;
   const e = { kind: 'csp', name: b.title, si: b.si, dates: b.si, line: [b.authors || 'Author to be added', b.note].filter(Boolean).join(' · '),
     note: 'Colombo School of Philosophy publication', pos: ph.getWorldPosition(new THREE.Vector3()) };
+  cspExhibits[i] = e;
   if (!g) { ph.userData.exhibit = e; cspMeshes.push(ph); return; }
   const book = g.scene;
   // in five of the files the spine title was exported away from its book: put it back on the spine
   const shell = book.getObjectByProperty('name', `BookShell_${b.file.replace('.glb', '')}`), spine = book.getObjectByName(`SpineTitle_${b.file.replace('.glb', '')}`);
   if (shell && spine) { shell.geometry.computeBoundingBox(); spine.position.x = shell.geometry.boundingBox.min.x - 0.0008; }
+  cspCopies[i] = book.clone();   // a second copy for the reading table
   // centre the book on the placeholder and match its size (the placeholder is 0.46 m tall; the model is life size)
   const box = new THREE.Box3().setFromObject(book), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
   book.position.sub(c);
@@ -302,6 +304,30 @@ CSP_BOOKS.forEach((b, i) => {
 });
 if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY(0).normalize(); }
 { const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // the shelf's gold title sat behind the top row of books
+
+// and a row of all six standing on the reading table nearest the library door, facing everyone who comes in
+const cspTable = { center: null };
+{
+  const top = museum.group.getObjectByName('Table_0_Top');
+  if (top && cspCopies.some(Boolean)) {
+    const tb = new THREE.Box3().setFromObject(top), tc = tb.getCenter(new THREE.Vector3());
+    const H = 0.34, gap = 0.6, x = tb.max.x - 0.16;   // the near edge (the door is on the +x side of the table)
+    CSP_BOOKS.forEach((b, i) => {
+      const book = cspCopies[i]; if (!book) return;
+      const box = new THREE.Box3().setFromObject(book), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+      book.position.sub(c);
+      const holder = new THREE.Group(); holder.name = `CSP_Table_${i}`; holder.add(book);
+      const k = H / size.y;
+      holder.scale.setScalar(k);
+      holder.rotation.set(-0.2, Math.PI / 2, 0, 'YXZ');   // facing the door, leaning back a little as on a stand
+      // left to right as seen from the door is -z
+      holder.position.set(x, tb.max.y + H / 2 * Math.cos(0.2) + 0.005, tc.z + (2.5 - i) * gap);
+      scene.add(holder);
+      book.traverse(o => { if (o.isMesh) { o.userData.exhibit = cspExhibits[i]; cspMeshes.push(o); } });
+    });
+    cspTable.center = new THREE.Vector3(x, tb.max.y + H / 2, tc.z);
+  }
+}
 
 // entered portraits replace the stand-in on the canvas (cropped to the canvas, never stretched)
 let mediaShown = 0;
@@ -405,8 +431,10 @@ const STOPS = [
   { kind: 'rotunda', x: 0, z: -19.5, yaw: 0, tag: 'Rotunda', name: 'Seven halls', dates: 'From ancient philosophy to the present', line: 'Seven halls lie ahead, one for each period. The CSP Library opens to the left.' },
   { kind: 'library', x: -14, z: -24, yaw: Math.PI / 2, tag: 'Off the rotunda', name: 'The CSP Library', dates: 'Colombo School of Philosophy', line: '' },
 ];
-if (cspShelf.n) {
-  const c = cspShelf.center, n = cspShelf.normal, x = c.x + n.x * 2.2, z = c.z + n.z * 2.2;
+if (cspTable.center || cspShelf.n) {
+  // in front of the table's books (or the shelf, if the table copies could not be placed)
+  const c = cspTable.center || cspShelf.center, n = cspTable.center ? new THREE.Vector3(1, 0, 0) : cspShelf.normal, d = cspTable.center ? 1.9 : 2.2;
+  const x = c.x + n.x * d, z = c.z + n.z * d;
   STOPS.push({ kind: 'csp', x, z, yaw: yawTo(c.x - x, c.z - z), tag: 'The CSP Library', name: 'Books of the Colombo School of Philosophy', dates: `${CSP_BOOKS.length} publications`,
     line: CSP_BOOKS.map(b => b.title).join(' · '), look: c.clone() });
 }
