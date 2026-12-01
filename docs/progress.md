@@ -395,3 +395,6 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - Clicking a book shows its English and Sinhala titles and its authors from `data/seed/sri-lanka.json`; The Realness of the Artistic Object has no author in the seed, so it says "Author to be added".
   - The guided tour has a stop at the shelf after the library.
   - In five of the files the spine title was exported away from its book; the page puts it back on the spine. Better fixed in Blender and re-exported.
+- **Docker:** `Dockerfile`, `docker-compose.yml`, `docker/entrypoint.sh`, `.dockerignore`; see `docs/docker.md`.
+  - `docker compose up --build` serves the site on :3000. SQLite lives in the `csp-db` volume and Payload uploads in `csp-media`; the first start seeds from `data/seed`.
+  - Checked: the image builds; the first start seeds; a restart reuses the database; `/`, `/en`, `/si`, `/museum`, the CSP book models and `/admin` answer.

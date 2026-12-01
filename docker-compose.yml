@@ -1,0 +1,26 @@
+# docker compose up --build   →   http://localhost:3000
+# Needs PAYLOAD_SECRET in .env. Leave DATABASE_URL unset for SQLite (kept in the csp-db volume),
+# or set it to a postgres:// URL (Supabase) in .env.
+services:
+  web:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+    image: csp-museum
+    ports:
+      - "3000:3000"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: ${DATABASE_URL:-file:/app/db/csp.db}
+      PAYLOAD_SECRET: ${PAYLOAD_SECRET:?Set PAYLOAD_SECRET in .env}
+    volumes:
+      - csp-db:/app/db
+      - csp-media:/app/media
+    restart: unless-stopped
+
+volumes:
+  csp-db:
+  csp-media:
