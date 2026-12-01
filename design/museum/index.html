@@ -195,7 +195,7 @@ em.g{color:var(--accent);font-style:normal}
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { CSPMuseum, HALLS } from './src/CSPMuseum.js';
-import { TOUR_HALLS, TOUR_BOOKS } from './data.js';
+import { TOUR_HALLS, TOUR_BOOKS, CSP_BOOKS } from './data.js';
 import { createSky, TIMES, TIME_ORDER } from './src/sky.js';
 import { createPeople } from './src/people.js';
 import { createSound } from './src/sound.js';
@@ -230,10 +230,11 @@ camera.rotation.order = 'YXZ';
 
 const museum = new CSPMuseum({ baseUrl: 'museum/', dracoPath: 'vendor/three/addons/libs/draco/', lights: QUALITY === 'full' ? 'full' : 'basic' });
 const progress = p => { $('status').textContent = `Loading the museum… ${Math.round(p * 100)}%`; $('bar').firstElementChild.style.width = `${p * 100}%`; };
-const [, gVisitor, MEDIA] = await Promise.all([
+const [, gVisitor, MEDIA, ...gCSP] = await Promise.all([
   museum.load(renderer, progress),
   new GLTFLoader().loadAsync(WT + 'assets/models/visitor.glb').catch(() => { console.warn('visitor.glb not loaded; using a simple figure.'); return null; }),
   fetch(WT + 'media.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : {}).catch(() => ({})),
+  ...CSP_BOOKS.map(b => new GLTFLoader().loadAsync(WT + 'assets/models/csp-books/' + b.file).catch(() => { console.warn(`${b.file} not loaded; the placeholder stays.`); return null; })),
 ]);
 scene.add(museum.group); museum.addLightsTo(scene);
 if (QUALITY !== 'full') {
@@ -266,6 +267,32 @@ for (const c of museum.cases) {
   for (const n of ['Book', 'CaseGlass', 'CasePlinth']) { const o = museum.group.getObjectByName(`H${c.hall}_${n}_${c.mesh.name.split('_').pop()}`); if (o) o.userData.exhibit = e; }
   EXHIBITS.push(e);
 }
+// the CSP Library's display shelf: the six supplied book models take the places of the kit's placeholder blocks
+const cspMeshes = [], cspShelf = { center: new THREE.Vector3(), normal: new THREE.Vector3(), n: 0 };
+CSP_BOOKS.forEach((b, i) => {
+  const ph = museum.group.getObjectByName(`CSP_Book_${i}`), g = gCSP[i];
+  if (!ph) return;
+  ph.updateWorldMatrix(true, false);
+  cspShelf.center.add(ph.getWorldPosition(new THREE.Vector3()));
+  cspShelf.normal.add(new THREE.Vector3(0, 0, 1).transformDirection(ph.matrixWorld)); cspShelf.n++;
+  const e = { kind: 'csp', name: b.title, si: b.si, dates: b.si, line: [b.authors || 'Author to be added', b.note].filter(Boolean).join(' · '),
+    note: 'Colombo School of Philosophy publication', pos: ph.getWorldPosition(new THREE.Vector3()) };
+  if (!g) { ph.userData.exhibit = e; cspMeshes.push(ph); return; }
+  const book = g.scene;
+  // in five of the files the spine title was exported away from its book: put it back on the spine
+  const shell = book.getObjectByProperty('name', `BookShell_${b.file.replace('.glb', '')}`), spine = book.getObjectByName(`SpineTitle_${b.file.replace('.glb', '')}`);
+  if (shell && spine) { shell.geometry.computeBoundingBox(); spine.position.x = shell.geometry.boundingBox.min.x - 0.0008; }
+  // centre the book on the placeholder and match its size (the placeholder is 0.46 m tall; the model is life size)
+  const box = new THREE.Box3().setFromObject(book), size = box.getSize(new THREE.Vector3()), c = box.getCenter(new THREE.Vector3());
+  book.position.sub(c);
+  const holder = new THREE.Group(); holder.name = `CSP_Model_${i}`; holder.add(book);
+  holder.position.copy(ph.position); holder.quaternion.copy(ph.quaternion); holder.scale.setScalar(0.46 / size.y);
+  ph.parent.add(holder); ph.visible = false;
+  book.traverse(o => { if (o.isMesh) { o.userData.exhibit = e; cspMeshes.push(o); if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); } });
+});
+if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY(0).normalize(); }
+{ const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // the shelf's gold title sat behind the top row of books
+
 // entered portraits replace the stand-in on the canvas (cropped to the canvas, never stretched)
 let mediaShown = 0;
 const tl = new THREE.TextureLoader();
@@ -368,6 +395,11 @@ const STOPS = [
   { kind: 'rotunda', x: 0, z: -19.5, yaw: 0, tag: 'Rotunda', name: 'Seven halls', dates: 'From ancient philosophy to the present', line: 'Seven halls lie ahead, one for each period. The CSP Library opens to the left.' },
   { kind: 'library', x: -14, z: -24, yaw: Math.PI / 2, tag: 'Off the rotunda', name: 'The CSP Library', dates: 'Colombo School of Philosophy', line: '' },
 ];
+if (cspShelf.n) {
+  const c = cspShelf.center, n = cspShelf.normal, x = c.x + n.x * 2.2, z = c.z + n.z * 2.2;
+  STOPS.push({ kind: 'csp', x, z, yaw: yawTo(c.x - x, c.z - z), tag: 'The CSP Library', name: 'Books of the Colombo School of Philosophy', dates: `${CSP_BOOKS.length} publications`,
+    line: CSP_BOOKS.map(b => b.title).join(' · '), look: c.clone() });
+}
 HALLS.forEach((h, i) => {
   const t = TOUR_HALLS[i];
   STOPS.push({ kind: 'hall', hall: i + 1, x: 0, z: -37 - 44 * i - 2.5, yaw: 0, tag: `Hall ${i + 1} of 7`, nameHTML: `${esc(t.t1)} <em class="g">${esc(t.t2)}</em>`, name: `${t.t1} ${t.t2}`, dates: t.range, line: '' });
@@ -540,14 +572,14 @@ cv.addEventListener('pointermove', e => {
 cv.addEventListener('pointerup', e => { if (drag && drag.moved < 6) pick(e.clientX, e.clientY); drag = null; });
 
 const ray = new THREE.Raycaster(); ray.far = 16;
-const pickables = museum.pickables;
+const pickables = museum.pickables.concat(cspMeshes);
 function pick(cx, cy) {
   if (mode === 'hero') return;
   ray.setFromCamera(new THREE.Vector2(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1), camera);
   const hit = ray.intersectObjects(pickables, false)[0];
   const e = hit && hit.object.userData.exhibit;
   if (!e) { hideCard(); return; }
-  $('cardKind').textContent = `Hall ${e.hall} · ${e.kind === 'portrait' ? HALLS[e.hall - 1].title : 'primary text'}`;
+  $('cardKind').textContent = e.kind === 'csp' ? 'The CSP Library · CSP publication' : `Hall ${e.hall} · ${e.kind === 'portrait' ? HALLS[e.hall - 1].title : 'primary text'}`;
   $('cardName').textContent = e.name; $('cardLine').textContent = e.dates;
   $('cardTxt').textContent = e.line; $('cardTxt').hidden = !e.line; $('cardNote').textContent = e.note;
   $('cardImg').hidden = !e.media; if (e.media) { $('cardImg').src = e.media.src; $('cardImg').className = e.cover ? 'cover' : ''; }

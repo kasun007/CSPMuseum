@@ -84,6 +84,32 @@ test('clicking a portrait shows its name, dates and the stand-in label', async (
   await expect(page.locator('#card')).toBeHidden()
 })
 
+test('the CSP Library shelf shows the six supplied CSP book models; clicking one gives its English and Sinhala titles', async ({ page }) => {
+  await enter(page)
+  await page.getByRole('button', { name: 'Eye view' }).click()
+  const r = await page.evaluate(async () => {
+    type O = { visible: boolean; getWorldPosition: (v: unknown) => { project: (c: unknown) => { x: number; y: number } } }
+    const M = (window as unknown as { __museum: M & { museum: { group: { getObjectByName: (n: string) => O | undefined } } } }).__museum
+    const g = M.museum.group, s = M.stops.find((x) => x.kind === 'csp') as unknown as { x: number; z: number; yaw: number; line: string }
+    const models = [0, 1, 2, 3, 4, 5].filter((i) => g.getObjectByName(`CSP_Model_${i}`)).length
+    const hidden = [0, 1, 2, 3, 4, 5].every((i) => !g.getObjectByName(`CSP_Book_${i}`)!.visible)
+    M.goto(s.x, s.z, s.yaw, 0.1)
+    for (let i = 0; i < 200 && Math.abs(M.camera.position.x - s.x) > 0.01; i++) await new Promise((res) => setTimeout(res, 100))
+    await new Promise((res) => setTimeout(res, 300))
+    const THREE = M.camera.position.constructor as new () => unknown
+    const v = g.getObjectByName('CSP_Model_1')!.getWorldPosition(new THREE()).project(M.camera)
+    return { models, hidden, line: s.line, xy: [((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight] }
+  })
+  expect(r.models).toBe(6)
+  expect(r.hidden).toBe(true)
+  expect(r.line).toContain('Politics of Universality')
+  await page.mouse.click(r.xy[0], r.xy[1])
+  await expect(page.locator('#cardName')).toHaveText('Being and Thought')
+  await expect(page.locator('#cardLine')).toHaveText('පැවැත්ම සහ සිතීම')
+  await expect(page.locator('#cardTxt')).toHaveText('Vangeesa Sumanasekara')
+  await shot(page, 'csp-shelf')
+})
+
 test('quality: light under 760 px or with Lightweight mode; reduced motion opens the doors at once', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await enter(page)
@@ -116,7 +142,7 @@ test('guided tour: the visitor climbs the steps, the doors open before they go i
     if (s.stop === 0 && s.phase === 'dwell' && !(await page.locator('#nName').textContent())?.includes('Walking')) {
       await expect(page.locator('#nLine')).toHaveText('Enter the history of thought.')
     }
-    if (s.stop >= 4 && s.phase === 'dwell') break
+    if (s.stop >= 5 && s.phase === 'dwell') break // steps, rotunda, library, CSP shelf, Hall 1, Thales
     await page.waitForTimeout(150)
   }
   expect(sawDoorsWait).toBe(true)
@@ -137,7 +163,7 @@ test('tour controls: Pause freezes the visitor, Next and Previous move between s
   expect(b.paused).toBe(true)
   expect(b.z).toBe(a.z)
   await page.getByRole('button', { name: 'Resume tour' }).click()
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: 'Next' }).click()
+  for (let i = 0; i < 6; i++) await page.getByRole('button', { name: 'Next' }).click()
   await expect(page.locator('#nName')).toHaveText('Socrates')
   await expect(page.locator('#nCredit')).toContainText('Photograph supplied by the site owner')
   await expect(page.locator('#nImg')).toBeVisible()
