@@ -390,7 +390,7 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - `scripts/sync-walkthrough.mjs` → `scripts/sync-museum.mjs`, `playwright.walkthrough.config.ts` → `playwright.museum.config.ts`, and `pnpm test:walkthrough` → `pnpm test:museum`.
   - `docs/design.md` sections that describe the walkthrough are now history.
 - **Free walk shows the visitor** (third person) by default; Eye view is the option.
-- **CSP Library shelf:** the six supplied book models (`design/museum/assets/models/csp-books/*.glb`) replace the kit's placeholder blocks `CSP_Book_0…5`, at the placeholder's size and tilt.
+- **CSP Library shelf:** the six supplied book models (`design/museum/assets/models/csp-books/*.glb`) replace the kit's placeholder blocks `CSP_Book_0…5`, at the placeholder's size and tilt. The kit had put them on the shelf's wall side (only its plain back showed from the room), so the page turns them, with the gold title, half round the shelf to face the room.
   - Order (bottom row, then top): Philosophical Papers, Being and Thought, An Introduction to an Alternative Nalinism, Politics of Universality, The Realness of the Artistic Object, After Finitude (Sinhala edition).
   - Clicking a book shows its English and Sinhala titles and its authors from `data/seed/sri-lanka.json`; The Realness of the Artistic Object has no author in the seed, so it says "Author to be added".
   - The guided tour has a stop at the shelf after the library.

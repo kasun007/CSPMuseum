@@ -269,6 +269,16 @@ for (const c of museum.cases) {
 }
 // the CSP Library's display shelf: the six supplied book models take the places of the kit's placeholder blocks
 const cspMeshes = [], cspShelf = { center: new THREE.Vector3(), normal: new THREE.Vector3(), n: 0 };
+// in the kit the books and the gold title sit on the shelf's wall side, so from the room only the shelf's back shows:
+// turn them half round the shelf to face the room
+{
+  const shelf = museum.group.getObjectByName('CSP_Display_Shelf'), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
+  for (const n of ['CSP_Corner_Title', ...CSP_BOOKS.map((b, i) => `CSP_Book_${i}`)]) {
+    const o = museum.group.getObjectByName(n);
+    if (!shelf || !o || o.parent !== shelf.parent) continue;
+    o.position.x = 2 * shelf.position.x - o.position.x; o.position.z = 2 * shelf.position.z - o.position.z; o.quaternion.premultiply(turn);  // half a turn about the shelf, so the left-to-right order is kept
+  }
+}
 CSP_BOOKS.forEach((b, i) => {
   const ph = museum.group.getObjectByName(`CSP_Book_${i}`), g = gCSP[i];
   if (!ph) return;
