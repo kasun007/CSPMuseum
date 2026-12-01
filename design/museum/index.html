@@ -37,7 +37,7 @@ em.g{color:var(--accent);font-style:normal}
 .inner{background:rgba(255,255,255,.04);border:1px solid var(--ink-soft);border-radius:16px;padding:12px 14px;color:var(--tint);font-size:14px;line-height:1.5}
 #start .inner{margin:18px 0}
 #start .brand{display:flex;align-items:center;gap:12px;color:var(--tint);font-size:14px}
-#start .brand img{width:44px;height:44px;border-radius:4px}
+#start .brand img{width:48px;height:48px;border-radius:50%;background:#f7f7f7;padding:7px;box-sizing:border-box;object-fit:contain;flex:none}
 #start h1{font-weight:500;font-size:clamp(28px,4.2vw,44px);margin:16px 0 0;letter-spacing:-.02em;line-height:1.1}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #bar{height:4px;border-radius:4px;background:var(--ink-soft);overflow:hidden;margin-top:8px}
@@ -46,7 +46,7 @@ em.g{color:var(--accent);font-style:normal}
 
 #hud{position:fixed;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
 #hud .where{background:rgba(20,38,58,.86);border:1px solid var(--ink-soft);border-radius:100px;padding:9px 16px;display:flex;align-items:center}
-#hud .where .logo{width:24px;height:24px;border-radius:3px;margin:-4px 10px -4px -6px;flex:none}
+#hud .where .logo{width:28px;height:28px;border-radius:50%;background:#f7f7f7;padding:4px;box-sizing:border-box;object-fit:contain;margin:-6px 10px -6px -8px;flex:none}
 #hud .where b{font-weight:500;font-size:15px}
 #hud .where span{color:var(--tint);font-size:13px;margin-left:8px}
 #hud .tools{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
@@ -310,11 +310,15 @@ if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY
 // the CSP logo in the pediment's medallion over the entrance (in place of the kit's gold "CSP" letters)
 {
   const field = museum.group.getObjectByName('Medallion_Field'), letters = museum.group.getObjectByName('Medallion_CSP');
-  if (field) new THREE.TextureLoader().load(WT + 'assets/csp-logo.jpg', t => {
-    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  if (field) new THREE.ImageLoader().load(WT + 'assets/csp-logo.jpg', img => {
+    // a round badge: the logo's light ground as a disc, with the whole square logo inside it (nothing cut off)
+    const N = 1024, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N;
+    const g2 = cv2.getContext('2d'), side = N * 0.7;
+    g2.fillStyle = '#f7f7f7'; g2.beginPath(); g2.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g2.fill();
+    g2.drawImage(img, (N - side) / 2, (N - side) / 2, side, side);
+    const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const fb = new THREE.Box3().setFromObject(field), c = fb.getCenter(new THREE.Vector3()), r = (fb.max.x - fb.min.x) / 2;
-    const side = r * Math.SQRT2 * 0.96;   // the square logo inside the round field
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(side, side),
+    const logo = new THREE.Mesh(new THREE.CircleGeometry(r * 0.995, 96),
       new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 }));
     logo.name = 'CSP_Logo_Pediment';
     logo.position.set(c.x, c.y, fb.max.z + 0.015);   // the forecourt is on the +z side
