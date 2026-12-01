@@ -382,7 +382,7 @@ HALLS.forEach((h, i) => {
 function esc(s) { return String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); }
 
 let mode = 'hero';          // hero → tour | walk
-let view = 'eye';           // in walk mode: eye | visitor
+let view = 'visitor';       // in walk mode: visitor (third person, the default) | eye
 const tour = { i: -1, phase: 'idle', path: [], wait: 0, paused: false };
 let doors = 0;
 

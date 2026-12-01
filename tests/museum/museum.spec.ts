@@ -64,6 +64,7 @@ test('Go to moves between rooms by keyboard; the room name updates', async ({ pa
 
 test('clicking a portrait shows its name, dates and the stand-in label', async ({ page }) => {
   await enter(page)
+  await page.getByRole('button', { name: 'Eye view' }).click() // the camera at the visitor's eyes, so the portrait is not behind them
   const [x, y] = await page.evaluate(async () => {
     const M = (window as unknown as { __museum: M & { museum: { portraits: { name: string; position: { x: number; z: number; clone: () => { project: (c: unknown) => { x: number; y: number } } }; facing: { x: number } }[] } } }).__museum
     const k = M.museum.portraits.find((q) => q.name === 'Immanuel Kant')!
@@ -147,9 +148,12 @@ test('tour controls: Pause freezes the visitor, Next and Previous move between s
   await page.getByRole('button', { name: 'Walk myself' }).click()
   await expect(page.getByRole('region', { name: 'Guided tour' })).toBeHidden()
   expect((await S(page)).mode).toBe('walk')
+  // free walk shows the visitor by default; Eye view switches to first person and back
+  await expect.poll(async () => (await S(page)).avatarVisible, { timeout: 20_000 }).toBe(true)
+  await page.getByRole('button', { name: 'Eye view' }).click()
+  await expect.poll(async () => (await S(page)).avatarVisible, { timeout: 20_000 }).toBe(false)
   await page.getByRole('button', { name: 'Visitor view' }).click()
   await expect.poll(async () => (await S(page)).avatarVisible, { timeout: 20_000 }).toBe(true)
-  await expect(page.getByRole('button', { name: 'Eye view' })).toBeVisible()
 })
 
 test('reduced motion: the tour cuts between stops (no walking), doors shown open', async ({ page }) => {
