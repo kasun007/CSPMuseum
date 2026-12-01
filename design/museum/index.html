@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>The virtual museum of philosophy · Colombo School of Philosophy</title>
+<link rel="icon" href="assets/csp-logo-160.png">
 <!--
   The CSP museum, built in Blender and delivered as the three.js kit in this folder (museum/, src/CSPMuseum.js,
   vendor/three r187), and the visit through it: the guided tour, the supplied rigged visitor, narration and the
@@ -36,7 +37,7 @@ em.g{color:var(--accent);font-style:normal}
 .inner{background:rgba(255,255,255,.04);border:1px solid var(--ink-soft);border-radius:16px;padding:12px 14px;color:var(--tint);font-size:14px;line-height:1.5}
 #start .inner{margin:18px 0}
 #start .brand{display:flex;align-items:center;gap:12px;color:var(--tint);font-size:14px}
-#start .brand img{width:40px;height:40px;border-radius:50%}
+#start .brand img{width:44px;height:44px;border-radius:4px}
 #start h1{font-weight:500;font-size:clamp(28px,4.2vw,44px);margin:16px 0 0;letter-spacing:-.02em;line-height:1.1}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 #bar{height:4px;border-radius:4px;background:var(--ink-soft);overflow:hidden;margin-top:8px}
@@ -44,7 +45,8 @@ em.g{color:var(--accent);font-style:normal}
 #start .old{display:block;margin-top:16px;color:var(--tint);font-size:13px}
 
 #hud{position:fixed;left:16px;top:14px;right:16px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;pointer-events:none;z-index:5}
-#hud .where{background:rgba(20,38,58,.86);border:1px solid var(--ink-soft);border-radius:100px;padding:9px 16px}
+#hud .where{background:rgba(20,38,58,.86);border:1px solid var(--ink-soft);border-radius:100px;padding:9px 16px;display:flex;align-items:center}
+#hud .where .logo{width:24px;height:24px;border-radius:3px;margin:-4px 10px -4px -6px;flex:none}
 #hud .where b{font-weight:500;font-size:15px}
 #hud .where span{color:var(--tint);font-size:13px;margin-left:8px}
 #hud .tools{display:flex;gap:8px;pointer-events:auto;flex-wrap:wrap;justify-content:flex-end}
@@ -110,7 +112,7 @@ em.g{color:var(--accent);font-style:normal}
 </head>
 <body>
 <div id="hud" hidden>
-  <div class="where" role="status" aria-live="polite"><b id="hall">Forecourt</b><span id="sub">Colombo School of Philosophy</span></div>
+  <div class="where" role="status" aria-live="polite"><img class="logo" src="assets/csp-logo-160.png" alt=""><b id="hall">Forecourt</b><span id="sub">Colombo School of Philosophy</span></div>
   <div class="tools">
     <button id="goBtn" aria-expanded="false" aria-controls="go-menu">Go to</button>
     <button id="viewBtn">Visitor view</button>
@@ -177,7 +179,7 @@ em.g{color:var(--accent);font-style:normal}
 
 <div id="start">
   <div class="card">
-    <div class="brand"><img src="assets/logo-owl.jpg" alt="">Colombo School of Philosophy</div>
+    <div class="brand"><img src="assets/csp-logo-160.png" alt="CSP logo">Colombo School of Philosophy</div>
     <h1>The virtual museum of <em class="g">philosophy</em></h1>
     <div class="inner">
       <div id="status">Loading the museum… 0%</div>
@@ -304,6 +306,22 @@ CSP_BOOKS.forEach((b, i) => {
 });
 if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY(0).normalize(); }
 { const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // the shelf's gold title sat behind the top row of books
+
+// the CSP logo in the pediment's medallion over the entrance (in place of the kit's gold "CSP" letters)
+{
+  const field = museum.group.getObjectByName('Medallion_Field'), letters = museum.group.getObjectByName('Medallion_CSP');
+  if (field) new THREE.TextureLoader().load(WT + 'assets/csp-logo.jpg', t => {
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+    const fb = new THREE.Box3().setFromObject(field), c = fb.getCenter(new THREE.Vector3()), r = (fb.max.x - fb.min.x) / 2;
+    const side = r * Math.SQRT2 * 0.96;   // the square logo inside the round field
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(side, side),
+      new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 }));
+    logo.name = 'CSP_Logo_Pediment';
+    logo.position.set(c.x, c.y, fb.max.z + 0.015);   // the forecourt is on the +z side
+    scene.add(logo);
+    if (letters) letters.visible = false;
+  });
+}
 
 // and a row of all six standing on the reading table nearest the library door, facing everyone who comes in
 const cspTable = { center: null };
