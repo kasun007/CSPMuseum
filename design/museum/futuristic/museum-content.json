@@ -1,0 +1,1606 @@
+{
+ "_about": "CSP virtual museum content. Positions are in three.js / glTF coordinates (Y up, metres), already converted from Blender. Sinhala text is a draft translation - please have it reviewed.",
+ "versions": {
+  "contemporary": {
+   "folder": "web-optimized/",
+   "sky": "sky/belfast_sunset_puresky_1k.hdr",
+   "timeOfDay": "sunset"
+  },
+  "futuristic": {
+   "folder": "web-futuristic-optimized/",
+   "sky": "sky/qwantani_night_puresky_1k.hdr",
+   "timeOfDay": "night",
+   "extraFiles": [
+    "future-effects.glb"
+   ],
+   "bloom": true
+  }
+ },
+ "loadOrder": [
+  "entrance.glb",
+  "rotunda.glb",
+  "hall-1.glb",
+  "library.glb",
+  "ancient-props.glb",
+  "hall-2.glb",
+  "hall-3.glb",
+  "hall-4.glb",
+  "hall-5.glb",
+  "hall-6.glb",
+  "hall-7.glb"
+ ],
+ "spawn": {
+  "position": [
+   0,
+   1.6,
+   -58
+  ],
+  "lookAt": [
+   0,
+   8,
+   0
+  ]
+ },
+ "eyeHeight": 1.6,
+ "floorHeight": {
+  "outside": 0.0,
+  "inside": 1.6
+ },
+ "entrance": {
+  "file": "entrance.glb",
+  "name": {
+   "en": "Entrance",
+   "si": "ප්‍රවේශය"
+  },
+  "steps": {
+   "from": [
+    0,
+    0,
+    -6
+   ],
+   "to": [
+    0,
+    1.5,
+    -2
+   ]
+  },
+  "doors": [
+   0,
+   1.6,
+   3.5
+  ]
+ },
+ "rotunda": {
+  "file": "rotunda.glb",
+  "name": {
+   "en": "Rotunda",
+   "si": "රොටුන්ඩාව"
+  },
+  "center": [
+   0,
+   1.6,
+   24
+  ]
+ },
+ "halls": [
+  {
+   "id": "hall-1",
+   "file": "hall-1.glb",
+   "name": {
+    "en": "Ancient philosophy",
+    "si": "පුරාතන දර්ශනය"
+   },
+   "period": "c. 600 BCE – 300 CE",
+   "intro": {
+    "en": "Philosophy in the Greek-speaking world began when thinkers in Ionia stopped explaining nature through myth.",
+    "si": "අයෝනියාවේ චින්තකයින් මිථ්‍යාවෙන් ස්වභාවධර්මය පැහැදිලි කිරීම නැවැත්වූ විට ග්‍රීක ලෝකයේ දර්ශනය ආරම්භ විය."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     81
+    ],
+    "max": [
+     7.6,
+     10,
+     37
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    38.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    39.4
+   ],
+   "hotspots": [
+    {
+     "id": "h1-p0",
+     "type": "philosopher",
+     "name": "Thales",
+     "dates": "c. 624 – c. 546 BCE",
+     "pos": [
+      -6.9,
+      4.4,
+      43
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      43
+     ],
+     "object": "H1_Frame_0"
+    },
+    {
+     "id": "h1-p1",
+     "type": "philosopher",
+     "name": "Socrates",
+     "dates": "c. 470 – 399 BCE",
+     "pos": [
+      6.9,
+      4.4,
+      48
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      48
+     ],
+     "object": "H1_Frame_1"
+    },
+    {
+     "id": "h1-p2",
+     "type": "philosopher",
+     "name": "Plato",
+     "dates": "428/427 – 348/347 BCE",
+     "pos": [
+      -6.9,
+      4.4,
+      53
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      53
+     ],
+     "object": "H1_Frame_2"
+    },
+    {
+     "id": "h1-p3",
+     "type": "philosopher",
+     "name": "Aristotle",
+     "dates": "384 – 322 BCE",
+     "pos": [
+      6.9,
+      4.4,
+      58
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      58
+     ],
+     "object": "H1_Frame_3"
+    },
+    {
+     "id": "h1-p4",
+     "type": "philosopher",
+     "name": "Heraclitus",
+     "dates": "c. 535 – c. 475 BCE",
+     "pos": [
+      -6.9,
+      4.4,
+      63
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      63
+     ],
+     "object": "H1_Frame_4"
+    },
+    {
+     "id": "h1-p5",
+     "type": "philosopher",
+     "name": "Parmenides",
+     "dates": "c. 515 – after 450 BCE",
+     "pos": [
+      6.9,
+      4.4,
+      68
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      68
+     ],
+     "object": "H1_Frame_5"
+    },
+    {
+     "id": "h1-p6",
+     "type": "philosopher",
+     "name": "Epicurus",
+     "dates": "341 – 270 BCE",
+     "pos": [
+      -6.9,
+      4.4,
+      73
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      73
+     ],
+     "object": "H1_Frame_6"
+    },
+    {
+     "id": "h1-b2",
+     "type": "book",
+     "title": "Republic",
+     "author": "Plato",
+     "pos": [
+      3.3,
+      2.9,
+      53
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      53
+     ],
+     "object": "H1_CaseGlass_2"
+    },
+    {
+     "id": "h1-b3",
+     "type": "book",
+     "title": "Metaphysics",
+     "author": "Aristotle",
+     "pos": [
+      -3.3,
+      2.9,
+      58
+     ],
+     "standAt": [
+      -1.7,
+      3.2,
+      58
+     ],
+     "object": "H1_CaseGlass_3"
+    }
+   ]
+  },
+  {
+   "id": "hall-2",
+   "file": "hall-2.glb",
+   "name": {
+    "en": "Medieval philosophy",
+    "si": "මධ්‍යකාලීන දර්ශනය"
+   },
+   "period": "300 – 1500",
+   "intro": {
+    "en": "For a thousand years philosophy was practised largely within Christian, Islamic and Jewish traditions.",
+    "si": "වසර දහසක් පුරා දර්ශනය බොහෝ දුරට ක්‍රිස්තියානි, ඉස්ලාම් සහ යුදෙව් සම්ප්‍රදායන් තුළ පැවතිණි."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     125
+    ],
+    "max": [
+     7.6,
+     10,
+     81
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    82.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    83.4
+   ],
+   "hotspots": [
+    {
+     "id": "h2-p0",
+     "type": "philosopher",
+     "name": "Augustine of Hippo",
+     "dates": "354 – 430",
+     "pos": [
+      -6.9,
+      4.4,
+      87
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      87
+     ],
+     "object": "H2_Frame_0"
+    },
+    {
+     "id": "h2-p1",
+     "type": "philosopher",
+     "name": "Avicenna",
+     "dates": "c. 980 – 1037",
+     "pos": [
+      6.9,
+      4.4,
+      92
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      92
+     ],
+     "object": "H2_Frame_1"
+    },
+    {
+     "id": "h2-p2",
+     "type": "philosopher",
+     "name": "Al-Ghazali",
+     "dates": "c. 1058 – 1111",
+     "pos": [
+      -6.9,
+      4.4,
+      97
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      97
+     ],
+     "object": "H2_Frame_2"
+    },
+    {
+     "id": "h2-p3",
+     "type": "philosopher",
+     "name": "Averroes",
+     "dates": "1126 – 1198",
+     "pos": [
+      6.9,
+      4.4,
+      102
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      102
+     ],
+     "object": "H2_Frame_3"
+    },
+    {
+     "id": "h2-p4",
+     "type": "philosopher",
+     "name": "Thomas Aquinas",
+     "dates": "1225 – 1274",
+     "pos": [
+      -6.9,
+      4.4,
+      107
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      107
+     ],
+     "object": "H2_Frame_4"
+    },
+    {
+     "id": "h2-b4",
+     "type": "book",
+     "title": "Summa Theologiae",
+     "author": "Thomas Aquinas",
+     "pos": [
+      3.3,
+      2.9,
+      107
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      107
+     ],
+     "object": "H2_CaseGlass_4"
+    }
+   ]
+  },
+  {
+   "id": "hall-3",
+   "file": "hall-3.glb",
+   "name": {
+    "en": "Renaissance and early modern",
+    "si": "පුනරුදය සහ මුල් නූතන දර්ශනය"
+   },
+   "period": "1400 – 1800",
+   "intro": {
+    "en": "Prompted by the new science of Galileo and Newton, philosophers asked how knowledge is possible at all.",
+    "si": "ගැලිලියෝ සහ නිව්ටන්ගේ නව විද්‍යාවෙන් පෙළඹී, දැනුම කෙසේ හැකි වන්නේදැයි දාර්ශනිකයෝ ප්‍රශ්න කළහ."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     169
+    ],
+    "max": [
+     7.6,
+     10,
+     125
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    126.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    127.4
+   ],
+   "hotspots": [
+    {
+     "id": "h3-p0",
+     "type": "philosopher",
+     "name": "Niccolò Machiavelli",
+     "dates": "1469 – 1527",
+     "pos": [
+      -6.9,
+      4.4,
+      131
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      131
+     ],
+     "object": "H3_Frame_0"
+    },
+    {
+     "id": "h3-p1",
+     "type": "philosopher",
+     "name": "Francis Bacon",
+     "dates": "1561 – 1626",
+     "pos": [
+      6.9,
+      4.4,
+      136
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      136
+     ],
+     "object": "H3_Frame_1"
+    },
+    {
+     "id": "h3-p2",
+     "type": "philosopher",
+     "name": "René Descartes",
+     "dates": "1596 – 1650",
+     "pos": [
+      -6.9,
+      4.4,
+      141
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      141
+     ],
+     "object": "H3_Frame_2"
+    },
+    {
+     "id": "h3-p3",
+     "type": "philosopher",
+     "name": "Baruch Spinoza",
+     "dates": "1632 – 1677",
+     "pos": [
+      6.9,
+      4.4,
+      146
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      146
+     ],
+     "object": "H3_Frame_3"
+    },
+    {
+     "id": "h3-p4",
+     "type": "philosopher",
+     "name": "John Locke",
+     "dates": "1632 – 1704",
+     "pos": [
+      -6.9,
+      4.4,
+      151
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      151
+     ],
+     "object": "H3_Frame_4"
+    },
+    {
+     "id": "h3-p5",
+     "type": "philosopher",
+     "name": "David Hume",
+     "dates": "1711 – 1776",
+     "pos": [
+      6.9,
+      4.4,
+      156
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      156
+     ],
+     "object": "H3_Frame_5"
+    },
+    {
+     "id": "h3-p6",
+     "type": "philosopher",
+     "name": "Immanuel Kant",
+     "dates": "1724 – 1804",
+     "pos": [
+      -6.9,
+      4.4,
+      161
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      161
+     ],
+     "object": "H3_Frame_6"
+    },
+    {
+     "id": "h3-b2",
+     "type": "book",
+     "title": "Meditations",
+     "author": "René Descartes",
+     "pos": [
+      3.3,
+      2.9,
+      141
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      141
+     ],
+     "object": "H3_CaseGlass_2"
+    },
+    {
+     "id": "h3-b6",
+     "type": "book",
+     "title": "Critique of Pure Reason",
+     "author": "Immanuel Kant",
+     "pos": [
+      3.3,
+      2.9,
+      161
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      161
+     ],
+     "object": "H3_CaseGlass_6"
+    }
+   ]
+  },
+  {
+   "id": "hall-4",
+   "file": "hall-4.glb",
+   "name": {
+    "en": "German philosophy and the 19th century",
+    "si": "ජර්මානු දර්ශනය සහ 19 වන සියවස"
+   },
+   "period": "1800 – 1900",
+   "intro": {
+    "en": "After Kant, philosophers asked how reason develops through history, society and individual existence.",
+    "si": "කාන්ට්ගෙන් පසු, ඉතිහාසය, සමාජය සහ පුද්ගල පැවැත්ම හරහා තර්කනය වර්ධනය වන්නේ කෙසේදැයි දාර්ශනිකයෝ ප්‍රශ්න කළහ."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     213
+    ],
+    "max": [
+     7.6,
+     10,
+     169
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    170.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    171.4
+   ],
+   "hotspots": [
+    {
+     "id": "h4-p0",
+     "type": "philosopher",
+     "name": "G. W. F. Hegel",
+     "dates": "1770 – 1831",
+     "pos": [
+      -6.9,
+      4.4,
+      175
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      175
+     ],
+     "object": "H4_Frame_0"
+    },
+    {
+     "id": "h4-p1",
+     "type": "philosopher",
+     "name": "Arthur Schopenhauer",
+     "dates": "1788 – 1860",
+     "pos": [
+      6.9,
+      4.4,
+      180
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      180
+     ],
+     "object": "H4_Frame_1"
+    },
+    {
+     "id": "h4-p2",
+     "type": "philosopher",
+     "name": "Søren Kierkegaard",
+     "dates": "1813 – 1855",
+     "pos": [
+      -6.9,
+      4.4,
+      185
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      185
+     ],
+     "object": "H4_Frame_2"
+    },
+    {
+     "id": "h4-p3",
+     "type": "philosopher",
+     "name": "Karl Marx",
+     "dates": "1818 – 1883",
+     "pos": [
+      6.9,
+      4.4,
+      190
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      190
+     ],
+     "object": "H4_Frame_3"
+    },
+    {
+     "id": "h4-p4",
+     "type": "philosopher",
+     "name": "Friedrich Nietzsche",
+     "dates": "1844 – 1900",
+     "pos": [
+      -6.9,
+      4.4,
+      195
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      195
+     ],
+     "object": "H4_Frame_4"
+    },
+    {
+     "id": "h4-p5",
+     "type": "philosopher",
+     "name": "John Stuart Mill",
+     "dates": "1806 – 1873",
+     "pos": [
+      6.9,
+      4.4,
+      200
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      200
+     ],
+     "object": "H4_Frame_5"
+    },
+    {
+     "id": "h4-b0",
+     "type": "book",
+     "title": "Phenomenology of Spirit",
+     "author": "G. W. F. Hegel",
+     "pos": [
+      3.3,
+      2.9,
+      175
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      175
+     ],
+     "object": "H4_CaseGlass_0"
+    },
+    {
+     "id": "h4-b3",
+     "type": "book",
+     "title": "Capital",
+     "author": "Karl Marx",
+     "pos": [
+      -3.3,
+      2.9,
+      190
+     ],
+     "standAt": [
+      -1.7,
+      3.2,
+      190
+     ],
+     "object": "H4_CaseGlass_3"
+    },
+    {
+     "id": "h4-b4",
+     "type": "book",
+     "title": "Thus Spoke Zarathustra",
+     "author": "Friedrich Nietzsche",
+     "pos": [
+      3.3,
+      2.9,
+      195
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      195
+     ],
+     "object": "H4_CaseGlass_4"
+    }
+   ]
+  },
+  {
+   "id": "hall-5",
+   "file": "hall-5.glb",
+   "name": {
+    "en": "Phenomenology and existentialism",
+    "si": "ප්‍රපංචවේදය සහ පැවැත්මවාදය"
+   },
+   "period": "1900 – 1960",
+   "intro": {
+    "en": "Phenomenology describes lived experience; existentialism asks what it means to exist as a free, finite individual.",
+    "si": "ප්‍රපංචවේදය ජීවමාන අත්දැකීම විස්තර කරයි; පැවැත්මවාදය නිදහස්, සීමිත පුද්ගලයෙකු ලෙස පැවතීමේ අර්ථය විමසයි."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     257
+    ],
+    "max": [
+     7.6,
+     10,
+     213
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    214.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    215.4
+   ],
+   "hotspots": [
+    {
+     "id": "h5-p0",
+     "type": "philosopher",
+     "name": "Edmund Husserl",
+     "dates": "1859 – 1938",
+     "pos": [
+      -6.9,
+      4.4,
+      219
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      219
+     ],
+     "object": "H5_Frame_0"
+    },
+    {
+     "id": "h5-p1",
+     "type": "philosopher",
+     "name": "Martin Heidegger",
+     "dates": "1889 – 1976",
+     "pos": [
+      6.9,
+      4.4,
+      224
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      224
+     ],
+     "object": "H5_Frame_1"
+    },
+    {
+     "id": "h5-p2",
+     "type": "philosopher",
+     "name": "Jean-Paul Sartre",
+     "dates": "1905 – 1980",
+     "pos": [
+      -6.9,
+      4.4,
+      229
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      229
+     ],
+     "object": "H5_Frame_2"
+    },
+    {
+     "id": "h5-p3",
+     "type": "philosopher",
+     "name": "Simone de Beauvoir",
+     "dates": "1908 – 1986",
+     "pos": [
+      6.9,
+      4.4,
+      234
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      234
+     ],
+     "object": "H5_Frame_3"
+    },
+    {
+     "id": "h5-p4",
+     "type": "philosopher",
+     "name": "Albert Camus",
+     "dates": "1913 – 1960",
+     "pos": [
+      -6.9,
+      4.4,
+      239
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      239
+     ],
+     "object": "H5_Frame_4"
+    },
+    {
+     "id": "h5-b1",
+     "type": "book",
+     "title": "Being and Time",
+     "author": "Martin Heidegger",
+     "pos": [
+      -3.3,
+      2.9,
+      224
+     ],
+     "standAt": [
+      -1.7,
+      3.2,
+      224
+     ],
+     "object": "H5_CaseGlass_1"
+    },
+    {
+     "id": "h5-b2",
+     "type": "book",
+     "title": "Being and Nothingness",
+     "author": "Jean-Paul Sartre",
+     "pos": [
+      3.3,
+      2.9,
+      229
+     ],
+     "standAt": [
+      1.7,
+      3.2,
+      229
+     ],
+     "object": "H5_CaseGlass_2"
+    }
+   ]
+  },
+  {
+   "id": "hall-6",
+   "file": "hall-6.glb",
+   "name": {
+    "en": "Structuralism and post-structuralism",
+    "si": "ව්‍යුහවාදය සහ පශ්චාත්-ව්‍යුහවාදය"
+   },
+   "period": "1910 – 1990",
+   "intro": {
+    "en": "Structuralism studied the systems behind language and culture; post-structuralism questioned whether they can be closed.",
+    "si": "ව්‍යුහවාදය භාෂාව සහ සංස්කෘතිය පිටුපස ඇති පද්ධති අධ්‍යයනය කළේය; පශ්චාත්-ව්‍යුහවාදය ඒවා සම්පූර්ණ කළ හැකිදැයි ප්‍රශ්න කළේය."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     301
+    ],
+    "max": [
+     7.6,
+     10,
+     257
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    258.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    259.4
+   ],
+   "hotspots": [
+    {
+     "id": "h6-p0",
+     "type": "philosopher",
+     "name": "Ferdinand de Saussure",
+     "dates": "1857 – 1913",
+     "pos": [
+      -6.9,
+      4.4,
+      263
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      263
+     ],
+     "object": "H6_Frame_0"
+    },
+    {
+     "id": "h6-p1",
+     "type": "philosopher",
+     "name": "Claude Lévi-Strauss",
+     "dates": "1908 – 2009",
+     "pos": [
+      6.9,
+      4.4,
+      268
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      268
+     ],
+     "object": "H6_Frame_1"
+    },
+    {
+     "id": "h6-p2",
+     "type": "philosopher",
+     "name": "Michel Foucault",
+     "dates": "1926 – 1984",
+     "pos": [
+      -6.9,
+      4.4,
+      273
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      273
+     ],
+     "object": "H6_Frame_2"
+    },
+    {
+     "id": "h6-p3",
+     "type": "philosopher",
+     "name": "Jacques Derrida",
+     "dates": "1930 – 2004",
+     "pos": [
+      6.9,
+      4.4,
+      278
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      278
+     ],
+     "object": "H6_Frame_3"
+    },
+    {
+     "id": "h6-p4",
+     "type": "philosopher",
+     "name": "Gilles Deleuze",
+     "dates": "1925 – 1995",
+     "pos": [
+      -6.9,
+      4.4,
+      283
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      283
+     ],
+     "object": "H6_Frame_4"
+    },
+    {
+     "id": "h6-p5",
+     "type": "philosopher",
+     "name": "Jacques Lacan",
+     "dates": "1901 – 1981",
+     "pos": [
+      6.9,
+      4.4,
+      288
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      288
+     ],
+     "object": "H6_Frame_5"
+    },
+    {
+     "id": "h6-b3",
+     "type": "book",
+     "title": "Of Grammatology",
+     "author": "Jacques Derrida",
+     "pos": [
+      -3.3,
+      2.9,
+      278
+     ],
+     "standAt": [
+      -1.7,
+      3.2,
+      278
+     ],
+     "object": "H6_CaseGlass_3"
+    }
+   ]
+  },
+  {
+   "id": "hall-7",
+   "file": "hall-7.glb",
+   "name": {
+    "en": "Contemporary philosophy",
+    "si": "සමකාලීන දර්ශනය"
+   },
+   "period": "2000 – present",
+   "intro": {
+    "en": "Philosophy since 2000 is plural and global.",
+    "si": "2000 සිට දර්ශනය බහුවිධ සහ ගෝලීය වේ."
+   },
+   "bounds": {
+    "min": [
+     -7.6,
+     0,
+     345
+    ],
+    "max": [
+     7.6,
+     10,
+     301
+    ]
+   },
+   "entry": [
+    0,
+    3.2,
+    302.5
+   ],
+   "introPanel": [
+    -6.97,
+    4.4,
+    303.4
+   ],
+   "hotspots": [
+    {
+     "id": "h7-p0",
+     "type": "philosopher",
+     "name": "Alain Badiou",
+     "dates": "b. 1937",
+     "pos": [
+      -6.9,
+      4.4,
+      307
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      307
+     ],
+     "object": "H7_Frame_0"
+    },
+    {
+     "id": "h7-p1",
+     "type": "philosopher",
+     "name": "Quentin Meillassoux",
+     "dates": "b. 1967",
+     "pos": [
+      6.9,
+      4.4,
+      312
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      312
+     ],
+     "object": "H7_Frame_1"
+    },
+    {
+     "id": "h7-p2",
+     "type": "philosopher",
+     "name": "Graham Harman",
+     "dates": "b. 1968",
+     "pos": [
+      -6.9,
+      4.4,
+      317
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      317
+     ],
+     "object": "H7_Frame_2"
+    },
+    {
+     "id": "h7-p3",
+     "type": "philosopher",
+     "name": "Slavoj Žižek",
+     "dates": "b. 1949",
+     "pos": [
+      6.9,
+      4.4,
+      322
+     ],
+     "standAt": [
+      4.2,
+      3.2,
+      322
+     ],
+     "object": "H7_Frame_3"
+    },
+    {
+     "id": "h7-p4",
+     "type": "philosopher",
+     "name": "Judith Butler",
+     "dates": "b. 1956",
+     "pos": [
+      -6.9,
+      4.4,
+      327
+     ],
+     "standAt": [
+      -4.2,
+      3.2,
+      327
+     ],
+     "object": "H7_Frame_4"
+    },
+    {
+     "id": "h7-b1",
+     "type": "book",
+     "title": "After Finitude",
+     "author": "Quentin Meillassoux",
+     "pos": [
+      -3.3,
+      2.9,
+      312
+     ],
+     "standAt": [
+      -1.7,
+      3.2,
+      312
+     ],
+     "object": "H7_CaseGlass_1"
+    }
+   ]
+  }
+ ],
+ "library": {
+  "id": "library",
+  "file": "library.glb",
+  "name": {
+   "en": "Library",
+   "si": "පුස්තකාලය"
+  },
+  "cspBooks": [
+   {
+    "id": "csp-afterFinitude",
+    "model": "extras/csp-books/afterFinitude.glb",
+    "cover": "textures/books/afterFinitude.jpeg",
+    "title": {
+     "en": "After Finitude",
+     "si": "පරිමිතත්වයෙන් පසු"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     16.28,
+     2.32,
+     24.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   },
+   {
+    "id": "csp-being-and-thinking",
+    "model": "extras/csp-books/being-and-thinking.glb",
+    "cover": "textures/books/being-and-thinking.jpeg",
+    "title": {
+     "en": "Being and Thought",
+     "si": "පැවැත්ම සහ සිතීම"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     21.28,
+     2.32,
+     23.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   },
+   {
+    "id": "csp-alternative-introduction",
+    "model": "extras/csp-books/alternative-introduction.glb",
+    "cover": "textures/books/alternative-introduction.jpeg",
+    "title": {
+     "en": "An Introduction to an Alternative Nalinism",
+     "si": "විකල්ප නලින්වාදයකට හැඳින්වීමක්"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     26.28,
+     2.32,
+     24.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   },
+   {
+    "id": "csp-politics-of-universality",
+    "model": "extras/csp-books/politics-of-universality.glb",
+    "cover": "textures/books/politics-of-universality.jpeg",
+    "title": {
+     "en": "Politics of Universality",
+     "si": "විශ්වීයත්වයේ දේශපාලනය"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     17.72,
+     2.32,
+     23.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   },
+   {
+    "id": "csp-realness-of-the-artistic-object",
+    "model": "extras/csp-books/realness-of-the-artistic-object.glb",
+    "cover": "textures/books/realness-of-the-artistic-object.jpeg",
+    "title": {
+     "en": "The Realness of the Artistic Object",
+     "si": "කලාත්මක වස්තුවේ සැබෑ බව"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     22.72,
+     2.32,
+     24.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   },
+   {
+    "id": "csp-philosophical-journal",
+    "model": "extras/csp-books/philosophical-journal.glb",
+    "cover": "textures/books/philosophical-journal.jpeg",
+    "title": {
+     "en": "Philosophical Papers",
+     "si": "දාර්ශනික පත්‍රිකා"
+    },
+    "link": "https://csp.lk/en/books/index.html",
+    "place": [
+     27.72,
+     2.32,
+     23.5
+    ],
+    "note": "Lay flat on the reading table, or stand upright"
+   }
+  ]
+ },
+ "tour": [
+  {
+   "id": "entrance",
+   "title": {
+    "en": "Colombo School of Philosophy",
+    "si": "කොළඹ දර්ශන පාසල"
+   },
+   "camera": [
+    0,
+    1.6,
+    -30
+   ],
+   "lookAt": [
+    0,
+    8,
+    0
+   ],
+   "say": {
+    "en": "Welcome to the Colombo School of Philosophy virtual museum.",
+    "si": "කොළඹ දර්ශන පාසලේ අතථ්‍ය කෞතුකාගාරයට සාදරයෙන් පිළිගනිමු."
+   }
+  },
+  {
+   "id": "rotunda",
+   "title": {
+    "en": "The Rotunda",
+    "si": "රොටුන්ඩාව"
+   },
+   "camera": [
+    0,
+    3.2,
+    17
+   ],
+   "lookAt": [
+    0,
+    2.6,
+    24
+   ],
+   "say": {
+    "en": "Seven paths lead from here, one for each age of philosophy.",
+    "si": "මෙතැන් සිට මාර්ග හතක් දර්ශනයේ යුග හතට යොමු වේ."
+   }
+  },
+  {
+   "id": "hall-1",
+   "title": {
+    "en": "Ancient philosophy",
+    "si": "පුරාතන දර්ශනය"
+   },
+   "camera": [
+    0,
+    3.2,
+    41
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    67
+   ],
+   "say": {
+    "en": "Philosophy in the Greek-speaking world began when thinkers in Ionia stopped explaining nature through myth.",
+    "si": "අයෝනියාවේ චින්තකයින් මිථ්‍යාවෙන් ස්වභාවධර්මය පැහැදිලි කිරීම නැවැත්වූ විට ග්‍රීක ලෝකයේ දර්ශනය ආරම්භ විය."
+   }
+  },
+  {
+   "id": "hall-2",
+   "title": {
+    "en": "Medieval philosophy",
+    "si": "මධ්‍යකාලීන දර්ශනය"
+   },
+   "camera": [
+    0,
+    3.2,
+    85
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    111
+   ],
+   "say": {
+    "en": "For a thousand years philosophy was practised largely within Christian, Islamic and Jewish traditions.",
+    "si": "වසර දහසක් පුරා දර්ශනය බොහෝ දුරට ක්‍රිස්තියානි, ඉස්ලාම් සහ යුදෙව් සම්ප්‍රදායන් තුළ පැවතිණි."
+   }
+  },
+  {
+   "id": "hall-3",
+   "title": {
+    "en": "Renaissance and early modern",
+    "si": "පුනරුදය සහ මුල් නූතන දර්ශනය"
+   },
+   "camera": [
+    0,
+    3.2,
+    129
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    155
+   ],
+   "say": {
+    "en": "Prompted by the new science of Galileo and Newton, philosophers asked how knowledge is possible at all.",
+    "si": "ගැලිලියෝ සහ නිව්ටන්ගේ නව විද්‍යාවෙන් පෙළඹී, දැනුම කෙසේ හැකි වන්නේදැයි දාර්ශනිකයෝ ප්‍රශ්න කළහ."
+   }
+  },
+  {
+   "id": "hall-4",
+   "title": {
+    "en": "German philosophy and the 19th century",
+    "si": "ජර්මානු දර්ශනය සහ 19 වන සියවස"
+   },
+   "camera": [
+    0,
+    3.2,
+    173
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    199
+   ],
+   "say": {
+    "en": "After Kant, philosophers asked how reason develops through history, society and individual existence.",
+    "si": "කාන්ට්ගෙන් පසු, ඉතිහාසය, සමාජය සහ පුද්ගල පැවැත්ම හරහා තර්කනය වර්ධනය වන්නේ කෙසේදැයි දාර්ශනිකයෝ ප්‍රශ්න කළහ."
+   }
+  },
+  {
+   "id": "hall-5",
+   "title": {
+    "en": "Phenomenology and existentialism",
+    "si": "ප්‍රපංචවේදය සහ පැවැත්මවාදය"
+   },
+   "camera": [
+    0,
+    3.2,
+    217
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    243
+   ],
+   "say": {
+    "en": "Phenomenology describes lived experience; existentialism asks what it means to exist as a free, finite individual.",
+    "si": "ප්‍රපංචවේදය ජීවමාන අත්දැකීම විස්තර කරයි; පැවැත්මවාදය නිදහස්, සීමිත පුද්ගලයෙකු ලෙස පැවතීමේ අර්ථය විමසයි."
+   }
+  },
+  {
+   "id": "hall-6",
+   "title": {
+    "en": "Structuralism and post-structuralism",
+    "si": "ව්‍යුහවාදය සහ පශ්චාත්-ව්‍යුහවාදය"
+   },
+   "camera": [
+    0,
+    3.2,
+    261
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    287
+   ],
+   "say": {
+    "en": "Structuralism studied the systems behind language and culture; post-structuralism questioned whether they can be closed.",
+    "si": "ව්‍යුහවාදය භාෂාව සහ සංස්කෘතිය පිටුපස ඇති පද්ධති අධ්‍යයනය කළේය; පශ්චාත්-ව්‍යුහවාදය ඒවා සම්පූර්ණ කළ හැකිදැයි ප්‍රශ්න කළේය."
+   }
+  },
+  {
+   "id": "hall-7",
+   "title": {
+    "en": "Contemporary philosophy",
+    "si": "සමකාලීන දර්ශනය"
+   },
+   "camera": [
+    0,
+    3.2,
+    305
+   ],
+   "lookAt": [
+    0,
+    3.0,
+    331
+   ],
+   "say": {
+    "en": "Philosophy since 2000 is plural and global.",
+    "si": "2000 සිට දර්ශනය බහුවිධ සහ ගෝලීය වේ."
+   }
+  },
+  {
+   "id": "library",
+   "title": {
+    "en": "Library",
+    "si": "පුස්තකාලය"
+   },
+   "camera": [
+    13,
+    3.2,
+    24
+   ],
+   "lookAt": [
+    30,
+    4.1,
+    24
+   ],
+   "say": {
+    "en": "The library holds the books of the Colombo School of Philosophy.",
+    "si": "පුස්තකාලයේ කොළඹ දර්ශන පාසලේ ග්‍රන්ථ ඇත."
+   }
+  }
+ ],
+ "wind": {
+  "meshesWithWindData": [
+   "RealTree_*_LeavesMesh",
+   "Bush_*_LeavesMesh",
+   "Grass_Clumps",
+   "*StylTree_Leaves*"
+  ],
+  "vertexColor": "COLOR_0: R = sway phase (0-1), G = height along card/blade (0 base, 1 tip), B = tint seed"
+ },
+ "lod": {
+  "realisticTrees": "RealTree_*",
+  "farReplacement": "use the StylTree_Wood / StylTree_Leaves meshes already in entrance.glb beyond ~35 m"
+ },
+ "birds": {
+  "file": "birds.glb",
+  "note": "play all animation clips, looping"
+ },
+ "ui": {
+  "en": {
+   "loading": "Loading the museum…",
+   "goTo": "Go to",
+   "tour": "Guided tour",
+   "next": "Next",
+   "pause": "Pause",
+   "map": "Map",
+   "readMore": "Read more on csp.lk",
+   "close": "Close",
+   "language": "සිංහල"
+  },
+  "si": {
+   "loading": "කෞතුකාගාරය පූරණය වෙමින්…",
+   "goTo": "යන්න",
+   "tour": "මඟපෙන්වන චාරිකාව",
+   "next": "ඊළඟ",
+   "pause": "නවතන්න",
+   "map": "සිතියම",
+   "readMore": "csp.lk හි තවත් කියවන්න",
+   "close": "වසන්න",
+   "language": "English"
+  }
+ }
+}
