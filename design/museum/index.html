@@ -833,12 +833,12 @@ function visitorTick(dt, moving) {
 
 renderer.setAnimationLoop(() => {
   timer.update(); const raw = timer.getDelta(), dt = Math.min(raw, mode === 'tour' ? 0.1 : 0.05);
-  // doors: closed until the tour reaches the top of the steps; in free walk they open only when the visitor is near them
-  // (within about 6 m, from outside or inside) and close again once they have walked away
-  const DOOR_Z = -4.05, nearDoors = Math.abs(av.x) < 4 && Math.abs(av.z - DOOR_Z) < 6;
+  // doors: closed until the tour reaches the top of the steps; in free walk they open when the visitor reaches them
+  // (within about 2.5 m, from outside or inside) and close again once they have walked away
+  const DOOR_Z = -4.05, nearDoors = Math.abs(av.x) < 2.5 && Math.abs(av.z - DOOR_Z) < 2.5;
   const want = mode === 'tour' ? (tour.i > 0 || tour.phase !== 'walk' || av.z < -3 ? 1 : 0)
     : mode === 'exit' ? (av.z < 1.5 ? 1 : 0) : mode === 'hero' ? 0 : nearDoors ? 1 : 0;
-  doors = REDUCED ? want : Math.max(want ? doors : 0, damp(doors, want, mode === 'tour' ? 1.6 * Math.min(SPEED, 4) : 2.2, dt));
+  doors = REDUCED ? want : Math.max(want ? doors : 0, damp(doors, want, mode === 'tour' ? 1.6 * Math.min(SPEED, 4) : 3.5, dt));
   museum.setDoors(doors);
 
   let moving = 0;
