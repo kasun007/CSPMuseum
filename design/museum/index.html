@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The virtual museum of philosophy · Colombo School of Philosophy</title>
+<link rel="icon" href="assets/csp-logo-160.png">
+<!--
+  The CSP virtual museum (optimized build). Content: <version>/museum-content.json (the single source of truth).
+  Versions: ?v=contemporary (default) | ?v=futuristic. Language: the language button (remembered).
+  Time of day (contemporary): Morning / Sunset / Night. Debug overlay: ?debug=1. The earlier page: classic.html.
+-->
+<style>
+@font-face{font-family:"Work Sans";src:url(assets/fonts/WorkSans.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:"Noto Sans Sinhala";src:url(assets/fonts/NotoSansSinhala-Variable.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--ink:#14263a;--ink-soft:#22384f;--paper:#f6f5f1;--surface:#fff;--line:#e3e1db;--accent:#a8834a;--accent-deep:#7d5f2c;--tint:#efe8da;--muted:#5d6570}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:#070a10;font-family:"Work Sans","Noto Sans Sinhala",system-ui,sans-serif;color:var(--paper);-webkit-tap-highlight-color:transparent}
+canvas#c{display:block;width:100vw;height:100vh;touch-action:none;outline:none}
+[hidden]{display:none!important}
+button,a.pill{font:inherit;font-weight:500;font-size:14px;line-height:1;padding:10px 16px;border-radius:100px;border:1px solid var(--ink-soft);background:rgba(20,38,58,.9);color:var(--paper);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+button:hover,a.pill:hover{background:var(--ink-soft)}
+button.light,a.pill.light{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+button[aria-pressed="true"],button[aria-checked="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+em.g{color:var(--accent);font-style:normal}
+.card{background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:16px}
+.inner{background:rgba(255,255,255,.04);border:1px solid var(--ink-soft);border-radius:14px;padding:10px 12px;color:var(--tint);font-size:13px;line-height:1.5}
+
+/* loading */
+#loading{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;padding:20px;background:#0b1320;transition:opacity .8s ease}
+#loading.done{opacity:0;pointer-events:none}
+#loading .card{max-width:480px;width:100%;padding:26px;border-radius:24px}
+#loading .brand{display:flex;align-items:center;gap:12px;color:var(--tint);font-size:14px}
+#loading .brand img{width:48px;height:48px;border-radius:50%;background:#f7f7f7;padding:7px;object-fit:contain}
+#loading h1{font-weight:500;font-size:30px;line-height:1.15;margin:16px 0}
+#loading .msg{display:grid;gap:2px}
+#bar{height:4px;background:rgba(255,255,255,.12);border-radius:4px;margin-top:10px;overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .2s}
+
+/* top bar */
+#hud{position:fixed;left:0;right:0;top:0;z-index:5;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;padding:14px 16px;pointer-events:none}
+#hud>*{pointer-events:auto}
+#where{background:rgba(20,38,58,.86);border:1px solid var(--ink-soft);border-radius:100px;padding:8px 16px 8px 8px;display:flex;align-items:center;gap:10px;font-size:15px;font-weight:500}
+#where img{width:28px;height:28px;border-radius:50%;background:#f7f7f7;padding:4px;object-fit:contain}
+#where small{color:var(--tint);font-weight:400;font-size:13px}
+#tools{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;max-width:72vw}
+.seg{display:inline-flex;border:1px solid var(--ink-soft);border-radius:100px;background:rgba(20,38,58,.9);padding:3px;gap:2px}
+.seg button{border:0;padding:7px 12px;font-size:13px;background:transparent}
+.seg button[aria-checked="true"]{background:var(--paper);color:var(--ink)}
+#moreBtn{display:none}
+#goMenu{position:fixed;right:16px;top:64px;z-index:7;display:grid;gap:6px;max-height:70vh;overflow:auto;padding:12px;width:290px}
+#goMenu button{justify-content:space-between;width:100%;border-radius:14px}
+#goMenu small{color:var(--tint);font-weight:400}
+
+/* panels */
+#panel{position:fixed;left:16px;bottom:16px;z-index:8;width:min(380px,calc(100vw - 32px))}
+#panel .x{position:absolute;right:10px;top:10px;padding:7px 11px}
+#panel .kind{color:var(--tint);font-size:13px;margin-right:40px}
+#panel h2{margin:6px 0 4px;font-weight:500;font-size:22px;line-height:1.25}
+#panel .sub{color:var(--accent);font-size:14px}
+#panel p{font-size:14px;line-height:1.55;color:var(--tint);margin:10px 0 0}
+#panel .pic{display:flex;gap:14px;align-items:flex-start}
+#panel img.cover{width:96px;height:auto;border-radius:6px;border:1px solid var(--ink-soft);flex:none}
+#panel .actions{margin-top:12px;display:flex;gap:8px;flex-wrap:wrap}
+#intro{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:6;max-width:min(560px,calc(100vw - 32px));text-align:center;transition:opacity .6s}
+#intro.hide{opacity:0}
+#intro .period{color:var(--accent);font-size:13px}
+#intro h2{margin:4px 0 6px;font-weight:500;font-size:24px}
+#intro p{margin:0;color:var(--tint);font-size:14px;line-height:1.5}
+#tourBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:8;width:min(560px,calc(100vw - 32px))}
+#tourBar h2{margin:2px 0 6px;font-weight:500;font-size:20px}
+#tourBar p{margin:0 0 10px;color:var(--tint);font-size:14px;line-height:1.5}
+#tourBar .row{display:flex;gap:8px;flex-wrap:wrap}
+#tourBar .step{color:var(--tint);font-size:12px}
+
+/* map */
+#map{position:fixed;right:16px;bottom:16px;z-index:5;padding:8px 10px 10px}
+#map .t{font-size:12px;color:var(--tint);margin:0 0 6px}
+#map canvas{display:block;cursor:pointer}
+
+/* touch */
+#joy{position:fixed;left:24px;bottom:28px;z-index:6;width:120px;height:120px;border-radius:50%;border:1px solid var(--ink-soft);background:rgba(20,38,58,.45);touch-action:none}
+#joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(246,245,241,.85)}
+#keys{position:fixed;left:16px;bottom:16px;z-index:4;font-size:12px;color:var(--tint);text-shadow:0 1px 2px #000}
+#dbg{position:fixed;left:16px;top:70px;z-index:9;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:8px;white-space:pre}
+
+@media (max-width:760px){
+  #tools{max-width:none}#hud{flex-direction:column}#where small{display:none}
+  #moreBtn{display:inline-flex}#tools .sec{display:none!important}#tools.open .sec:not([hidden]){display:inline-flex!important}
+  #tools button,.seg button{padding:8px 11px;font-size:12px}
+  #panel{bottom:160px}#map{bottom:auto;top:auto;right:12px;bottom:160px;display:none}
+  #intro{top:auto;bottom:168px}#intro h2{font-size:19px}#tourBar{bottom:160px}
+}
+@media (prefers-reduced-motion:reduce){#loading,#intro{transition:none}}
+</style>
+<script type="importmap">
+{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+</script>
+</head>
+<body>
+<canvas id="c" tabindex="0" aria-label="The museum in 3D"></canvas>
+
+<div id="loading" role="status" aria-live="polite">
+  <div class="card">
+    <div class="brand"><img src="assets/csp-logo-160.png" alt="CSP logo">Colombo School of Philosophy · කොළඹ දර්ශන පාසල</div>
+    <h1>The virtual museum of <em class="g">philosophy</em></h1>
+    <div class="inner"><div class="msg"><span id="loadEn">Loading the museum…</span><span id="loadSi" lang="si">කෞතුකාගාරය පූරණය වෙමින්…</span></div>
+      <div id="bar" aria-hidden="true"><i></i></div></div>
+  </div>
+</div>
+
+<div id="hud" hidden>
+  <div id="where" role="status" aria-live="polite"><img src="assets/csp-logo-160.png" alt=""><span id="whereName">Entrance</span><small id="whereSub"></small></div>
+  <div id="tools">
+    <button id="goBtn" aria-expanded="false" aria-controls="goMenu"></button>
+    <button id="tourBtn"></button>
+    <button id="moreBtn" aria-expanded="false">⋯</button>
+    <div class="seg sec" id="timeSeg" role="radiogroup" hidden></div>
+    <div class="seg sec" id="verSeg" role="radiogroup"></div>
+    <button id="langBtn" class="sec" lang="si"></button>
+    <button id="soundBtn" class="sec" aria-pressed="false"></button>
+    <button id="aoBtn" class="sec" aria-pressed="true"></button>
+  </div>
+</div>
+<nav id="goMenu" class="card" hidden></nav>
+
+<div id="intro" class="card hide" aria-live="polite"><div class="period" id="introPeriod"></div><h2 id="introName"></h2><p id="introText"></p></div>
+
+<section id="panel" class="card" role="dialog" aria-labelledby="panelTitle" hidden>
+  <button class="x" id="panelX"></button>
+  <div class="kind" id="panelKind"></div>
+  <div class="pic"><img class="cover" id="panelImg" alt="" hidden><div><h2 id="panelTitle"></h2><div class="sub" id="panelSub"></div></div></div>
+  <p id="panelText"></p>
+  <div class="inner" id="panelNote" hidden style="margin-top:10px"></div>
+  <div class="actions" id="panelActions"></div>
+</section>
+
+<section id="tourBar" class="card" aria-label="Guided tour" hidden>
+  <div class="step" id="tourStep"></div><h2 id="tourTitle"></h2><p id="tourSay"></p>
+  <div class="row"><button id="tourNext" class="light"></button><button id="tourPause"></button><button id="tourExit"></button></div>
+</section>
+
+<div id="map" class="card" hidden><p class="t" id="mapLbl"></p><canvas id="mapCv" width="300" height="96" aria-label="Museum map"></canvas></div>
+<div id="joy" hidden aria-hidden="true"><i></i></div>
+<div id="keys" hidden></div>
+<div id="dbg" hidden></div>
+
+<script type="module" src="app/main.js"></script>
+</body>
+</html>

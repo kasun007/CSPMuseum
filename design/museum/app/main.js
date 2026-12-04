@@ -1,0 +1,528 @@
+// The CSP virtual museum (optimized build): everything is wired together here.
+// Content: <version>/museum-content.json (single source of truth). Versions: ?v=contemporary | ?v=futuristic.
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { createI18n } from './i18n.js';
+import { createAreas, missingTextures } from './areas.js';
+import { createEnvironment, TIME_ORDER } from './environment.js';
+import { createCollision } from './collision.js';
+import { createControls } from './controls.js';
+import { createEffects } from './effects.js';
+import { createAudio } from './audio.js';
+import { treeLODs, instanceRepeats, mergeStatic, mergeSiblings } from './optimize.js';
+import { wind, windKind, addWind } from './wind.js';
+
+const $ = id => document.getElementById(id);
+const Q = new URLSearchParams(location.search);
+const VERSION = Q.get('v') === 'futuristic' ? 'futuristic' : 'contemporary';
+const BASE = VERSION + '/';
+const DEBUG = Q.get('debug') === '1';
+const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.get('reduced') === '1';
+const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && innerWidth < 1100);
+const MOBILE = TOUCH || innerWidth < 760;
+const V3 = (a, b, c) => Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : new THREE.Vector3(a, b, c);
+const t0 = performance.now();
+
+// ---- renderer, scene, camera --------------------------------------------------------------------
+const canvas = $('c');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
+renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.info.autoReset = false;
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 900);
+
+const content = await fetch(BASE + 'museum-content.json').then(r => r.json());
+const i18n = createI18n(content);
+const VER = content.versions[VERSION];
+const EYE = content.eyeHeight || 1.6;
+
+const env = createEnvironment({ scene, renderer, mobile: MOBILE });
+const collision = createCollision();
+const effects = createEffects({ renderer, scene, camera, bloom: !!VER.bloom, ao: !MOBILE && Q.get('ao') !== '0', mobile: MOBILE });
+const audio = createAudio();
+const mixers = new Map();   // name → AnimationMixer (future effects, birds, people)
+
+// ---- loading screen --------------------------------------------------------------------------------
+$('loadEn').textContent = content.ui.en.loading; $('loadSi').textContent = content.ui.si.loading;
+let pEntrance = 0, pSky = 0;
+const bar = () => { $('bar').firstElementChild.style.width = `${Math.round((pEntrance * 0.85 + pSky * 0.15) * 100)}%`; };
+
+// ---- areas --------------------------------------------------------------------------------------------
+const doors = { L: null, R: null, open: 0 };
+const hsTargets = [];   // { area, o }: frames, portraits and book cases that open their hotspot
+const areas = createAreas({
+  scene, base: BASE, content, extraFiles: VER.extraFiles || [],
+  onReady: processArea, onDispose: key => { collision.unregister(key); for (let i = hsTargets.length - 1; i >= 0; i--) if (hsTargets[i].area === key) hsTargets.splice(i, 1); updateMarkers(); },
+});
+
+function processArea(key, gltf) {
+  const root = gltf.scene;
+  ['Rotunda_Haze', 'Moon_Disc'].forEach(n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); });
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (m && m.transparent) m.depthWrite = false;
+  });
+  if (key === 'entrance') {
+    treeLODs(root, 35);
+    root.traverse(o => { if (o.isMesh) { const k = windKind(o.name); if (k) addWind(o, k); } });
+    root.traverse(o => {
+      if (!o.isMesh) return;
+      o.receiveShadow = true;
+      o.castShadow = !/Field|Lawn|Forecourt|Path|Grass|Kerb/.test(o.name);
+      if (/^Lamp_Globe/.test(o.name) && o.material.emissive) env.addLamp(o.material);
+    });
+    doors.L = root.getObjectByName('Door_L_Pivot'); doors.R = root.getObjectByName('Door_R_Pivot');
+    // the realistic trees' bark lost its textures in the optimized export: give it the willow bark it was made with
+    const bark = new Set(); root.traverse(o => { if (o.isMesh && o.material.name === 'M_Bark_Real' && !o.material.map) bark.add(o.material); });
+    if (bark.size) {
+      const tl = new THREE.TextureLoader(), map = tl.load('assets/textures/bark_willow_02_diff_1k.jpg'), nor = tl.load('assets/textures/bark_willow_02_nor_gl_1k.jpg');
+      map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
+      bark.forEach(m => { m.map = map; m.normalMap = nor; m.color.set(0xffffff); m.needsUpdate = true; });
+    }
+    instanceRepeats(root, { skip: o => /^Door_/.test(o.name) });
+  }
+  if (key === 'ancient-props') instanceRepeats(root);
+  if (key === 'library') {
+    for (let i = 0; i < 6; i++) { const o = root.getObjectByName(`CSP_Book_${i}`); if (o) o.visible = false; }   // the kit's placeholder blocks
+    placeCspBooks(root);
+  }
+  if (/^hall-\d$/.test(key)) {
+    const h = content.halls.find(x => x.id === key);
+    for (const hs of h.hotspots) {
+      const o = root.getObjectByName(hs.object);
+      if (o) { o.userData.hotspot = hs; hsTargets.push({ area: key, o }); }
+      const canvasName = hs.object.replace('_Frame_', '_Canvas_');   // the portrait inside the frame opens it too
+      const c = canvasName !== hs.object && root.getObjectByName(canvasName); if (c) { c.userData.hotspot = hs; hsTargets.push({ area: key, o: c }); }
+    }
+  }
+  if (gltf.animations.length && (key === 'future-effects')) {
+    const mx = new THREE.AnimationMixer(root); gltf.animations.forEach(c => mx.clipAction(c).play()); mixers.set(key, mx);
+  }
+  collision.register(key, root, m => /^Bush_.*Leaves/.test(m.name));   // bushes are solid; tree crowns are not
+  // then draw the static meshes one per material (the originals stay, hidden, for collisions and clicks)
+  if (key !== 'future-effects') mergeStatic(root, { skip: o => /^Door_|^Medallion_|^Rotunda_Compass|^CSP_Book_\d|^Lamp_Globe/.test(o.name) });
+  if (key === 'entrance' || key === 'rotunda') placePlaques();
+  updateMarkers();
+}
+
+// ---- the CSP logo plaque (extras/csp-logo-plaque.glb) on the pediment and in the rotunda floor --------
+const gltfLoader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('vendor/three/addons/libs/draco/'));
+gltfLoader.register(missingTextures);
+let plaqueSrc = null; const placed = new Set();
+async function placePlaques() {
+  plaqueSrc = plaqueSrc || gltfLoader.loadAsync(BASE + 'extras/csp-logo-plaque.glb').then(g => g.scene);
+  const src = await plaqueSrc;
+  src.traverse(o => { if (o.isMesh && o.material.name === 'Logo_Halo') o.material.emissiveIntensity = Math.min(o.material.emissiveIntensity, 1.5); });
+  const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
+  const make = (area, ringName, hide, place) => {
+    if (placed.has(area) || !areas.isReady(area)) return;
+    const root = areas.root(area), ring = root.getObjectByName(ringName); if (!ring) return;
+    const rb = new THREE.Box3().setFromObject(ring), c = rb.getCenter(new THREE.Vector3()), r = (rb.max.x - rb.min.x) / 2;
+    const inner = src.clone(); inner.position.sub(c0);
+    const h = new THREE.Group(); h.add(inner); h.name = 'CSP_Logo_' + area; const k = r / (size.x / 2);
+    place(h, rb, c, k); root.add(h);   // part of the area: freed with it
+    hide.forEach(n => { const o = root.getObjectByName(n); if (o) o.visible = false; });
+    placed.add(area);
+  };
+  // the pediment faces the forecourt (−z)
+  make('entrance', 'Medallion_Ring', ['Medallion_Ring', 'Medallion_Field', 'Medallion_CSP'], (h, rb, c, k) => {
+    h.scale.setScalar(k); h.rotation.y = Math.PI; h.position.set(c.x, c.y, rb.max.z - size.z * k / 2 - 0.01);
+  });
+  // the rotunda floor: flat, low relief, its top towards the halls (+z) for visitors coming in
+  make('rotunda', 'Rotunda_Compass_Ring', ['Rotunda_Compass_Ring', 'Rotunda_Compass', 'Rotunda_Compass_Text'], (h, rb, c, k) => {
+    h.scale.set(k, k, k * 0.35); h.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ');
+    h.traverse(o => { if (o.isMesh && o.material.name === 'Logo_Halo') o.visible = false; });
+    h.position.set(c.x, rb.min.y + size.z * k * 0.35 / 2 + 0.002, c.z);
+  });
+}
+
+// ---- the six CSP books (library.cspBooks): flat on the reading tables, clear of lamps and open books ---
+async function placeCspBooks(root) {
+  const tops = [], clutter = [];
+  root.traverse(o => { if (/^Table_\d+_Top$/.test(o.name)) tops.push(new THREE.Box3().setFromObject(o)); if (/^Table_\d+_(OpenBook|LampStem|LampShade)/.test(o.name)) clutter.push(new THREE.Box3().setFromObject(o)); });
+  const S = 1.5;
+  await Promise.all(content.library.cspBooks.map(async b => {
+    const g = await gltfLoader.loadAsync(BASE + b.model).catch(() => null);
+    if (!g || !areas.isReady('library')) return;
+    const m = g.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
+    m.position.sub(c0);
+    const h = new THREE.Group(); h.add(m); h.name = 'CSPBook_' + b.id;
+    h.scale.setScalar(S); h.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ');   // flat, cover up, its top away from the aisle
+    const p = V3(b.place), hw = sz.x * S / 2 + 0.04, hd = sz.y * S / 2 + 0.04;
+    const top = tops.find(t => p.x >= t.min.x - 0.5 && p.x <= t.max.x + 0.5 && p.z >= t.min.z - 0.5 && p.z <= t.max.z + 0.5);
+    if (top) {
+      p.x = THREE.MathUtils.clamp(p.x, top.min.x + hw, top.max.x - hw);
+      p.z = THREE.MathUtils.clamp(p.z, top.min.z + hd, top.max.z - hd);
+      const fp = () => new THREE.Box3(new THREE.Vector3(p.x - hw, top.max.y, p.z - hd), new THREE.Vector3(p.x + hw, top.max.y + 0.3, p.z + hd));
+      for (let n = 0; n < 6 && clutter.some(c => c.intersectsBox(fp())); n++) p.z = THREE.MathUtils.clamp(p.z + (n % 2 ? -0.45 * n : 0.45 * n), top.min.z + hd, top.max.z - hd);
+      p.y = top.max.y + sz.z * S / 2 + 0.002;
+    }
+    h.position.copy(p);
+    h.traverse(o => { if (o.isMesh) o.userData.cspBook = b; });
+    root.add(h);
+    clickables.push(h);
+  }));
+}
+const clickables = [];
+
+// ---- hotspot markers --------------------------------------------------------------------------------------
+const glow = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,248,232,1)'); g.addColorStop(0.28, 'rgba(232,196,128,.95)'); g.addColorStop(0.6, 'rgba(168,131,74,.35)'); g.addColorStop(1, 'rgba(168,131,74,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+})();
+const markerMat = new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, fog: false });
+const markers = [];
+content.halls.forEach(h => h.hotspots.forEach(hs => {
+  const s = new THREE.Sprite(markerMat); s.userData.hotspot = hs; s.userData.hall = h.id;
+  const p = V3(hs.pos);
+  if (hs.type === 'philosopher') p.add(new THREE.Vector3(-Math.sign(p.x) * 0.3, -1.55, 0));   // below the frame, by the name plate
+  else p.y += 0.85;   // above the book case
+  s.position.copy(p); s.scale.setScalar(0.26); s.visible = false; s.name = 'Marker_' + hs.id;
+  scene.add(s); markers.push(s);
+}));
+// a marker or a person shows only when its hall is loaded and in view (see cullAreas)
+const inView = key => { const r = areas.root(key); return !!r && areas.isReady(key) && r.visible; };
+function updateMarkers() { markers.forEach(m => { m.visible = inView(m.userData.hall); }); }
+
+// ---- people (kid.glb, visitor.glb, teacher.glb): standing in halls 1 and 2 --------------------------------
+const people = [
+  { file: 'assets/people/visitor.glb', hall: 'hall-1', at: [4.9, 51], face: [7.6, 51], clip: 'Look' },
+  { file: 'assets/people/kid.glb', hall: 'hall-1', at: [-1.6, 66], face: [-7.6, 64], clip: 'Kid_Idle' },
+  { file: 'assets/people/teacher.glb', hall: 'hall-2', at: [-4.9, 97], face: [-7.6, 97], clip: 'Read' },
+];
+for (const p of people) gltfLoader.loadAsync(p.file).then(g => {
+  const fl = content.floorHeight.inside;
+  p.obj = g.scene; mergeSiblings(p.obj); p.obj.position.set(p.at[0], fl, p.at[1]);
+  p.obj.rotation.y = Math.atan2(p.face[0] - p.at[0], p.face[1] - p.at[1]);   // the models face +z
+  p.obj.visible = false; scene.add(p.obj);
+  const clip = g.animations.find(a => a.name === p.clip) || g.animations.find(a => a.name === 'Idle');
+  if (clip) { p.mixer = new THREE.AnimationMixer(p.obj); const a = p.mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
+}).catch(() => console.warn(`${p.file} could not be loaded`));
+
+// ---- birds (birds.glb): play every clip, looping; only outdoors -------------------------------------------
+let birds = null;
+gltfLoader.loadAsync(BASE + (content.birds && content.birds.file || 'birds.glb')).then(g => {
+  birds = g.scene; birds.name = 'Birds'; scene.add(birds);
+  const mx = new THREE.AnimationMixer(birds); g.animations.forEach(c => mx.clipAction(c).setLoop(THREE.LoopRepeat).play()); mixers.set('birds', mx);
+}).catch(() => console.warn('birds.glb could not be loaded'));
+
+// ---- controls -------------------------------------------------------------------------------------------
+const controls = createControls({ camera, canvas, collision, eyeHeight: EYE, touch: TOUCH, reduced: REDUCED,
+  onTap: tap, onStep: s => audio.step(s),
+  canEnter: (x, z) => { const k = areas.hallAt(z); return !k || areas.isReady(`hall-${k}`); } });
+const floorY = z => z > -2.5 ? content.floorHeight.inside : content.floorHeight.outside;
+const feetOf = eye => new THREE.Vector3(eye.x, floorY(eye.z), eye.z);
+
+// the way through the building: along the middle (x = 0), through the library door at z = 24
+const zone = p => (p.x > 10.6 && p.z > 14 && p.z < 34) ? 'lib' : p.z < -1.4 ? 'out' : 'in';
+const SPINE = [-8, -1.6, 8, 18, 30, 36.5, ...content.halls.flatMap(h => [h.entry[2], Math.max(h.bounds.min[2], h.bounds.max[2]) - 1.5])];
+function route(a, b) {
+  const za = zone(a), zb = zone(b), pts = [];
+  if (za === zb && (za !== 'in' || Math.abs(a.z - b.z) < 30) && collision.lineClear(a, b)) return [b];
+  if (za === 'lib') pts.push(new THREE.Vector3(13, 1.6, 24), new THREE.Vector3(5, 1.6, 24));
+  else if (za === 'out' && (Math.abs(a.x) > 2.5)) pts.push(new THREE.Vector3(0, 0, Math.min(a.z, -8)));
+  const from = za === 'lib' ? 24 : a.z, to = zb === 'lib' ? 24 : b.z;
+  const lo = Math.min(from, to), hi = Math.max(from, to);
+  const mid = SPINE.filter(z => z > lo + 0.5 && z < hi - 0.5).sort((p, q) => from < to ? p - q : q - p);
+  mid.forEach(z => pts.push(new THREE.Vector3(0, floorY(z), z)));
+  if (zb === 'lib') pts.push(new THREE.Vector3(5, 1.6, 24), new THREE.Vector3(13, 1.6, 24));
+  else if (zb === 'out' && Math.abs(b.x) > 2.5) pts.push(new THREE.Vector3(0, 0, Math.min(b.z, -8)));
+  pts.push(b);
+  return pts;
+}
+function goTo(eye, lookAt, opts = {}) {
+  const target = feetOf(eye);
+  areas.prefetch(target);   // start loading the destination now
+  controls.travel(route(controls.feet, target), { lookAt, locked: true, speed: 7, ...opts });
+}
+
+// ---- clicks and taps ----------------------------------------------------------------------------------------
+const ray = new THREE.Raycaster();
+function tap(x, y) {
+  audio.firstGesture();
+  closeMenus();
+  ray.setFromCamera(new THREE.Vector2(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1), camera);
+  ray.far = 60;
+  const targets = [...markers.filter(m => m.visible), ...hsTargets.map(e => e.o), ...clickables, ...collision.floors.map(e => e.m), ...collision.solids.map(e => e.m)];
+  const hit = ray.intersectObjects(targets, true)[0];
+  if (!hit) return;
+  const o = hit.object, hs = o.userData.hotspot, book = o.userData.cspBook;
+  if (hs) return openHotspot(hs);
+  if (book) return openCspBook(book, hit.point);
+  if (collision.floors.some(e => e.m === o)) {
+    const p = hit.point.clone();
+    if (p.distanceTo(controls.feet) < 0.6) return;
+    controls.travel(route(controls.feet, p), { speed: 3.2 });
+  }
+}
+function openHotspot(hs) {
+  if (tourOn) stopTour();
+  goTo(V3(hs.standAt), V3(hs.pos), { done: () => showHotspot(hs) });
+}
+function openCspBook(b, at) {
+  const p = V3(b.place), stand = new THREE.Vector3(p.x, 1.6 + EYE, Math.min(p.z, 23) - 1.6);
+  goTo(stand, at || p, { done: () => showBook(b), speed: 4 });
+}
+
+// ---- panels -------------------------------------------------------------------------------------------------
+let panelFor = null;
+function showPanel({ kind, title, sub, text, img, note, actions = [] }) {
+  $('panelKind').textContent = kind; $('panelTitle').textContent = title; $('panelSub').textContent = sub || '';
+  $('panelText').textContent = text || ''; $('panelText').hidden = !text;
+  $('panelImg').hidden = !img; if (img) { $('panelImg').src = img.src; $('panelImg').alt = img.alt; }
+  $('panelNote').textContent = note || ''; $('panelNote').hidden = !note;
+  $('panelActions').replaceChildren(...actions);
+  $('panelX').textContent = '✕'; $('panelX').setAttribute('aria-label', i18n.t('close'));
+  $('panel').hidden = false; $('panelX').focus({ preventScroll: true });
+}
+function hidePanel() { $('panel').hidden = true; panelFor = null; canvas.focus({ preventScroll: true }); }
+$('panelX').onclick = hidePanel;
+function showHotspot(hs) {
+  panelFor = { type: 'hotspot', hs };
+  const hall = content.halls.find(h => h.hotspots.includes(hs)), k = content.halls.indexOf(hall) + 1;
+  const where = `${i18n.t('hall')} ${k} · ${i18n.pick(hall.name)}`;
+  if (hs.type === 'philosopher') showPanel({ kind: `${i18n.t('philosopher')} · ${where}`, title: hs.name, sub: hs.dates,
+    text: `${i18n.pick(hall.name)} (${hall.period}). ${i18n.pick(hall.intro)}`, note: i18n.t('standIn') });
+  else showPanel({ kind: `${i18n.t('book')} · ${where}`, title: hs.title, sub: hs.author });
+}
+function showBook(b) {
+  panelFor = { type: 'book', b };
+  const a = document.createElement('a');
+  a.className = 'pill light'; a.href = b.link; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = i18n.t('readMore');
+  showPanel({ kind: i18n.t('cspBook'), title: b.title.en, sub: b.title.si, img: { src: BASE + b.cover, alt: b.title.en }, actions: [a] });
+  $('panelSub').lang = 'si';
+}
+function refreshPanel() { if (!panelFor) return; if (panelFor.type === 'hotspot') showHotspot(panelFor.hs); else showBook(panelFor.b); }
+
+// ---- the hall intro, shown on entering a hall ----------------------------------------------------------------
+let introTimer = 0, lastHall = 0;
+function showIntro(k) {
+  const h = content.halls[k - 1];
+  $('introPeriod').textContent = `${i18n.t('hall')} ${k} · ${h.period}`;
+  $('introName').textContent = i18n.pick(h.name); $('introText').textContent = i18n.pick(h.intro);
+  $('intro').classList.remove('hide'); clearTimeout(introTimer);
+  introTimer = setTimeout(() => $('intro').classList.add('hide'), 7000);
+}
+
+// ---- Go to menu and the mini-map ---------------------------------------------------------------------------
+const stopById = id => content.tour.find(s => s.id === id);
+const PLACES = [
+  { id: 'entrance', name: () => i18n.pick(content.entrance.name) },
+  { id: 'rotunda', name: () => i18n.pick(content.rotunda.name) },
+  ...content.halls.map((h, i) => ({ id: h.id, name: () => `${i18n.t('hall')} ${i + 1}`, note: () => i18n.pick(h.name) })),
+  { id: 'library', name: () => i18n.pick(content.library.name) },
+];
+function goPlace(id) { const s = stopById(id); if (!s) return; if (tourOn) stopTour(); closeMenus(); goTo(V3(s.camera), V3(s.lookAt)); }
+function buildMenu() {
+  $('goMenu').replaceChildren(...PLACES.map(p => {
+    const b = document.createElement('button'); b.innerHTML = '<span></span><small></small>';
+    b.firstChild.textContent = p.name(); b.lastChild.textContent = p.note ? p.note() : '';
+    b.onclick = () => goPlace(p.id); return b;
+  }));
+}
+function closeMenus() { $('goMenu').hidden = true; $('goBtn').setAttribute('aria-expanded', 'false'); }
+$('goBtn').onclick = () => { const o = $('goMenu').hidden; closeMenus(); if (o) { $('goMenu').hidden = false; $('goBtn').setAttribute('aria-expanded', 'true'); $('goMenu').querySelector('button').focus(); } };
+
+// map: the museum drawn from above, z along the width (entrance on the left)
+const mapCv = $('mapCv'), mx2d = mapCv.getContext('2d');
+const MAPZ = [-62, 348], MAPX = [-16, 36];
+const mapPt = (x, z) => [(z - MAPZ[0]) / (MAPZ[1] - MAPZ[0]) * mapCv.width, (x - MAPX[0]) / (MAPX[1] - MAPX[0]) * mapCv.height];
+function drawMap() {
+  const c = mx2d, W = mapCv.width, H = mapCv.height;
+  c.clearRect(0, 0, W, H);
+  const rect = (x0, x1, z0, z1, fill) => { const [a, b] = mapPt(x0, z0), [d, e] = mapPt(x1, z1); c.fillStyle = fill; c.fillRect(Math.min(a, d), Math.min(b, e), Math.abs(d - a), Math.abs(e - b)); };
+  rect(-14, 14, -60, -2, 'rgba(120,150,110,.35)');                 // forecourt and lawns
+  rect(-14, 14, -2, 12, 'rgba(246,245,241,.55)');                   // portico and vestibule
+  const [rx, ry] = mapPt(0, 24); c.fillStyle = 'rgba(246,245,241,.55)'; c.beginPath(); c.arc(rx, ry, 10 / (MAPX[1] - MAPX[0]) * H, 0, 7); c.fill();
+  rect(11, 33, 15, 33, 'rgba(168,131,74,.55)');                      // library
+  const cur = areas.hallAt(controls.feet.z);
+  content.halls.forEach((h, i) => rect(-7.6, 7.6, Math.min(h.bounds.min[2], h.bounds.max[2]) + 0.5, Math.max(h.bounds.min[2], h.bounds.max[2]) - 0.5, cur === i + 1 ? 'rgba(168,131,74,.9)' : 'rgba(246,245,241,.38)'));
+  c.fillStyle = '#14263a'; c.font = '500 9px Work Sans, sans-serif'; c.textAlign = 'center';
+  content.halls.forEach((h, i) => { const [x, y] = mapPt(0, (h.bounds.min[2] + h.bounds.max[2]) / 2); c.fillText(String(i + 1), x, y + 3); });
+  const [px, py] = mapPt(controls.feet.x, controls.feet.z), yaw = controls.yaw;
+  c.save(); c.translate(px, py); c.rotate(yaw + Math.PI);   // map x = world z, map y = world x; forward is (−sin yaw, −cos yaw)
+  c.fillStyle = '#fff'; c.strokeStyle = '#14263a'; c.lineWidth = 1.5;
+  c.beginPath(); c.moveTo(7, 0); c.lineTo(-4, 4.5); c.lineTo(-4, -4.5); c.closePath(); c.fill(); c.stroke(); c.restore();
+}
+mapCv.onclick = e => {   // the map is clickable too: go to the nearest place
+  const r = mapCv.getBoundingClientRect(), mx = (e.clientX - r.left) / r.width * mapCv.width, my = (e.clientY - r.top) / r.height * mapCv.height;
+  let best = null, bd = 1e9;
+  for (const p of PLACES) { const s = stopById(p.id); if (!s) continue; const [x, y] = mapPt(s.camera[0], s.camera[2]); const d = Math.hypot(x - mx, y - my); if (d < bd) { bd = d; best = p.id; } }
+  if (best) goPlace(best);
+};
+
+// ---- guided tour (tour[]): glide, title, speech (si-LK voice if there is one, else English) ---------------------
+let tourOn = false, tourI = 0, tourPaused = false, tourTimer = 0;
+const synth = window.speechSynthesis;
+function voiceFor(lang) { const vs = synth ? synth.getVoices() : []; return vs.find(v => v.lang && v.lang.toLowerCase().startsWith(lang)) || null; }
+function speak(say, after) {
+  const words = ((say[i18n.lang] || say.en || '').split(/\s+/).length), minMs = 6000 + words * 300, t0 = performance.now();
+  const next = after; after = () => { tourTimer = setTimeout(next, Math.max(0, minMs - (performance.now() - t0))); };   // time to read, even if the speech ends at once
+  if (!synth) { after(); return; }
+  synth.cancel();
+  let lang = i18n.lang, v = voiceFor(lang === 'si' ? 'si' : 'en');
+  if (lang === 'si' && !v) { lang = 'en'; v = voiceFor('en'); }   // no Sinhala voice on this device: English
+  const u = new SpeechSynthesisUtterance(say[lang] || say.en);
+  if (v) u.voice = v; u.lang = lang === 'si' ? 'si-LK' : 'en-GB'; u.rate = 0.95;
+  let ended = false; const end = () => { if (ended) return; ended = true; tourTimer = setTimeout(after, 1500); };
+  u.onend = end; u.onerror = end;
+  synth.speak(u);
+  tourTimer = setTimeout(end, 4000 + (say.en || '').split(' ').length * 450);   // in case onend never comes
+}
+function tourStop(i) {
+  clearTimeout(tourTimer); if (synth) synth.cancel();
+  if (i >= content.tour.length) return stopTour();
+  tourI = i; const s = content.tour[i];
+  renderTour();
+  goTo(V3(s.camera), V3(s.lookAt), { done: () => { if (tourOn && tourI === i && !tourPaused) speak(s.say, () => { if (tourOn && !tourPaused && tourI === i) tourStop(i + 1); }); } });
+}
+function renderTour() {
+  const s = content.tour[tourI];
+  $('tourStep').textContent = `${i18n.t('step')} ${tourI + 1} ${i18n.t('of')} ${content.tour.length}`;
+  $('tourTitle').textContent = i18n.pick(s.title); $('tourSay').textContent = i18n.pick(s.say);
+  $('tourNext').textContent = i18n.t('next'); $('tourPause').textContent = tourPaused ? i18n.t('resume') : i18n.t('pause'); $('tourExit').textContent = i18n.t('exit');
+}
+function startTour() { audio.firstGesture(); hidePanel(); closeMenus(); tourOn = true; tourPaused = false; $('tourBar').hidden = false; tourStop(0); }
+function stopTour() { tourOn = false; clearTimeout(tourTimer); if (synth) synth.cancel(); $('tourBar').hidden = true; controls.stop(); }
+$('tourBtn').onclick = () => tourOn ? stopTour() : startTour();
+$('tourNext').onclick = () => { tourPaused = false; tourStop(tourI + 1); };
+$('tourExit').onclick = stopTour;
+$('tourPause').onclick = () => {
+  tourPaused = !tourPaused; renderTour();
+  if (tourPaused) { clearTimeout(tourTimer); if (synth) synth.cancel(); controls.stop(); }
+  else tourStop(tourI);
+};
+
+// ---- the top bar: version, time of day, language, sound, AO -----------------------------------------------------
+function seg(el, items, cur, onPick) {
+  el.replaceChildren(...items.map(([k, label]) => {
+    const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === cur)); b.textContent = label;
+    b.onclick = () => onPick(k); return b;
+  }));
+}
+let timeKey = VERSION === 'contemporary' ? (Q.get('time') && TIME_ORDER.includes(Q.get('time')) ? Q.get('time') : VER.timeOfDay || 'sunset') : 'night';
+function renderBar() {
+  $('goBtn').textContent = i18n.t('goTo'); $('tourBtn').textContent = tourOn ? i18n.t('exit') : i18n.t('tour');
+  $('langBtn').textContent = i18n.t('language'); $('langBtn').lang = i18n.lang === 'en' ? 'si' : 'en';
+  $('soundBtn').textContent = audio.on ? i18n.t('soundOn') : i18n.t('soundOff'); $('soundBtn').setAttribute('aria-pressed', String(audio.on));
+  $('aoBtn').textContent = effects.ao ? i18n.t('aoOn') : i18n.t('aoOff'); $('aoBtn').setAttribute('aria-pressed', String(effects.ao));
+  $('mapLbl').textContent = i18n.t('map'); $('moreBtn').setAttribute('aria-label', i18n.t('more'));
+  $('keys').textContent = i18n.t('keys');
+  seg($('verSeg'), [['contemporary', i18n.t('contemporary')], ['futuristic', i18n.t('futuristic')]], VERSION, k => {
+    if (k === VERSION) return; const u = new URL(location.href); u.searchParams.set('v', k); location.href = u.href;
+  });
+  $('timeSeg').hidden = VERSION !== 'contemporary';
+  seg($('timeSeg'), TIME_ORDER.map(k => [k, i18n.t(k)]), timeKey, k => { timeKey = k; env.setTime(k); renderBar(); });
+  buildMenu(); if (tourOn) renderTour(); refreshPanel();
+  const h = areas.hallAt(controls.feet.z); if (!$('intro').classList.contains('hide') && h) showIntro(h);
+}
+$('langBtn').onclick = () => { i18n.set(i18n.lang === 'en' ? 'si' : 'en'); };
+i18n.onChange(renderBar);
+$('soundBtn').onclick = () => { audio.setOn(!audio.on); renderBar(); };
+$('moreBtn').onclick = () => { const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('moreBtn').setAttribute('aria-expanded', String(o)); };
+$('aoBtn').onclick = () => { effects.ao = !effects.ao; renderBar(); };
+addEventListener('keydown', e => {
+  if (e.code === 'Escape') { if (!$('panel').hidden) hidePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
+  else if (e.target === canvas) audio.firstGesture();
+});
+addEventListener('pointerdown', () => audio.firstGesture(), { once: true });
+
+// ---- start: the entrance and the sky first, then the loading screen fades ------------------------------------------
+const firstSky = env.setTime(timeKey).then(() => { pSky = 1; bar(); });
+const [entranceOk] = await Promise.all([areas.load('entrance.glb', f => { pEntrance = f; bar(); }), firstSky.catch(e => console.error('The sky could not be loaded', e))]);
+if (!entranceOk) {
+  $('loadEn').textContent = 'The museum could not be loaded. Please check your connection and reload the page.';
+  $('loadSi').textContent = '';
+  throw new Error('entrance.glb did not load');
+}
+controls.place(V3(content.spawn.position), V3(content.spawn.lookAt));
+renderBar();
+$('hud').hidden = false; $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
+const firstViewMs = Math.round(performance.now() - t0);
+requestAnimationFrame(() => requestAnimationFrame(() => $('loading').classList.add('done')));
+setTimeout(() => $('loading').remove(), 1200);
+areas.startBackground();
+
+// ---- draw only the areas that can be seen from where the visitor is ----------------------------------------------------
+function cullAreas(f, hall) {
+  const z = zone(f), see = new Set();
+  if (hall) { see.add(`hall-${hall}`); if (hall > 1) see.add(`hall-${hall - 1}`); else see.add('rotunda').add('ancient-props').add('future-effects'); if (hall < 7) see.add(`hall-${hall + 1}`); }
+  else if (z === 'lib') see.add('library').add('rotunda').add('entrance').add('ancient-props').add('future-effects');
+  else if (z === 'out') see.add('entrance').add('rotunda').add('ancient-props').add('future-effects');
+  else see.add('entrance').add('rotunda').add('library').add('hall-1').add('ancient-props').add('future-effects');
+  for (const [k, a] of areas.areas) if (a.root) a.root.visible = see.has(k);
+  updateMarkers();
+}
+
+// ---- the loop -------------------------------------------------------------------------------------------------------
+const timer = new THREE.Timer(); timer.connect(document);
+const stats = { calls: 0, tris: 0, fps: 0, frames: 0, last: performance.now(), firstViewMs };
+let mapT = 0, logT = 0;
+renderer.setAnimationLoop(() => {
+  timer.update(); const dt = Math.min(timer.getDelta(), 0.1), t = timer.getElapsed();
+  const moving = controls.update(dt);
+  const f = controls.feet;
+  // outdoors 0…1, from the doors (z ≈ 3.5) inwards
+  const doorZ = content.entrance.doors[2];
+  const out = THREE.MathUtils.clamp((doorZ + 1.5 - f.z) / 3, 0, 1);
+  // doors: open when the visitor reaches them (within ~2.5 m), from either side
+  const near = Math.abs(f.x) < 2.5 && Math.abs(f.z - 4.05) < 2.6;
+  doors.open += ((near ? 1 : 0) - doors.open) * (REDUCED ? 1 : Math.min(1, dt * 3.5));
+  if (doors.L && doors.R) { const e = doors.open < 0.5 ? 2 * doors.open ** 2 : 1 - (-2 * doors.open + 2) ** 2 / 2; doors.L.rotation.y = -e * 1.6; doors.R.rotation.y = e * 1.6; }
+  env.update(f, out);
+  wind.time.value = REDUCED ? 0 : t;
+  effects.update(dt, t, f, out < 0.5 && !REDUCED);
+  if (birds) birds.visible = out > 0.5;
+  for (const [k, mx] of mixers) if (k !== 'birds' || (birds && birds.visible)) mx.update(REDUCED ? 0 : dt);
+  for (const p of people) if (p.obj) {
+    p.obj.visible = inView(p.hall);
+    if (p.mixer && p.obj.visible && Math.abs(p.obj.position.z - f.z) < 40) p.mixer.update(REDUCED ? 0 : dt);
+  }
+  areas.update(f);
+  const hall = areas.hallAt(f.z);
+  cullAreas(f, hall);
+  if (hall !== lastHall) { lastHall = hall; if (hall) showIntro(hall); }
+  const z = zone(f), name = hall ? i18n.pick(content.halls[hall - 1].name) : z === 'lib' ? i18n.pick(content.library.name) : f.z > 12 ? i18n.pick(content.rotunda.name) : i18n.pick(content.entrance.name);
+  if ($('whereName').textContent !== name) { $('whereName').textContent = name; $('whereSub').textContent = hall ? `${i18n.t('hall')} ${hall} · ${content.halls[hall - 1].period}` : ''; }
+  audio.update(out, out > 0.5 && Math.abs(f.x) > 4.5 && f.z < -6);
+  for (const m of markers) if (m.visible) m.scale.setScalar(0.26 * (1 + (REDUCED ? 0 : Math.sin(t * 2.4 + m.position.z) * 0.12)));
+  renderer.info.reset();
+  effects.render();
+  stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.frames++;
+  const now = performance.now();
+  if (now - stats.last > 1000) { stats.fps = Math.round(stats.frames * 1000 / (now - stats.last)); stats.frames = 0; stats.last = now; }
+  if ((mapT += dt) > 0.15 && !MOBILE) { mapT = 0; drawMap(); }
+  if (DEBUG) {
+    $('dbg').hidden = false;
+    $('dbg').textContent = `${stats.fps} fps · ${stats.calls} draw calls · ${(stats.tris / 1000).toFixed(0)}k tris\nloaded: ${[...areas.areas.keys()].join(', ')}\nfirst view ${firstViewMs} ms`;
+    if ((logT += dt) > 10) { logT = 0; console.info(`[museum] ${stats.fps} fps, ${stats.calls} draw calls, ${stats.tris} triangles, geometries ${renderer.info.memory.geometries}, textures ${renderer.info.memory.textures}`); }
+  }
+  void moving;
+});
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight, false); effects.resize(innerWidth, innerHeight);
+});
+
+// for tests and the debug overlay
+window.__museum = {
+  version: VERSION, content, scene, camera, renderer, controls, collision, areas,
+  get lang() { return i18n.lang; }, setLang: l => i18n.set(l),
+  get time() { return env.key; }, setTime: k => { timeKey = k; renderBar(); return env.setTime(k); },
+  stats: () => ({ ...stats, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
+  state: () => ({ x: controls.feet.x, y: controls.feet.y, z: controls.feet.z, gliding: controls.gliding, hall: areas.hallAt(controls.feet.z),
+    loaded: [...areas.areas.entries()].filter(([, a]) => a.status === 'ready').map(([k]) => k), doors: doors.open, tour: tourOn ? tourI : -1,
+    panel: $('panel').hidden ? null : $('panelTitle').textContent, ao: effects.ao, sound: audio.on }),
+  goPlace, openHotspot, openCspBook, startTour, stopTour,
+  place: (eye, look) => controls.place(V3(eye), look ? V3(look) : null),
+};
