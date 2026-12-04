@@ -17,13 +17,13 @@ export function createEffects({ renderer, scene, camera, bloom, ao, mobile }) {
   composer.addPass(new RenderPass(scene, camera));
   const gtao = new GTAOPass(scene, camera, size.x, size.y);
   gtao.output = GTAOPass.OUTPUT.Default;
-  gtao.blendIntensity = 0.6;
-  gtao.updateGtaoMaterial({ radius: 0.6, distanceExponent: 1.5, thickness: 1, scale: 1 });
+  gtao.blendIntensity = 0.75;
+  gtao.updateGtaoMaterial({ radius: 1.0, distanceExponent: 1.5, thickness: 1, scale: 1 });
   gtao.enabled = ao;
   composer.addPass(gtao);
   let bloomPass = null;
   if (bloom) {
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.45, 0.25, 1.0);   // strength, radius, threshold: only the brightest emissive parts
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), 0.4, 0.2, 2.0);   // strength, radius, threshold: only the brightest emissive parts
     composer.addPass(bloomPass);
   }
   composer.addPass(new OutputPass());

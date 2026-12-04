@@ -30,9 +30,10 @@ const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPrefer
 renderer.setPixelRatio(Math.min(devicePixelRatio, MOBILE ? 1.5 : 2));
 renderer.setSize(innerWidth, innerHeight, false);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.8;
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;   // r187: PCFSoftShadowMap was removed; PCF is soft via shadow.radius
 renderer.info.autoReset = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 900);
@@ -61,6 +62,7 @@ const areas = createAreas({
   onReady: processArea, onDispose: key => { collision.unregister(key); for (let i = hsTargets.length - 1; i >= 0; i--) if (hsTargets[i].area === key) hsTargets.splice(i, 1); updateMarkers(); },
 });
 
+const RECEIVE = /Floor|Forecourt|Landscape_Field|Lawn|Path|^Step_\d|Stylobate|Kerb|Rug|^Mosaic_|Rotunda_Compass|Passage/;
 function processArea(key, gltf) {
   const root = gltf.scene;
   ['Rotunda_Haze', 'Moon_Disc'].forEach(n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); });
@@ -68,16 +70,19 @@ function processArea(key, gltf) {
     if (!o.isMesh) return;
     const m = o.material;
     if (m && m.transparent) m.depthWrite = false;
+    // lettering (the inscription under the pediment, signs and labels): less mirror-like, with a faint glow of its own,
+    // so it reads against sunlit and shaded stone alike
+    if (m && m.name === 'M_TextGold' && !m.userData.readable) {
+      m.userData.readable = true; m.metalness = Math.min(m.metalness, 0.35); m.roughness = Math.max(m.roughness, 0.4);
+      m.emissive.copy(m.color); m.emissiveIntensity = 0.35;
+    }
   });
+  // shadows: every mesh casts; only floors and the ground receive (steps, stylobate, forecourt, lawns, paths, floors)
+  root.traverse(o => { if (!o.isMesh) return; o.castShadow = !/Grass|Glass|Holo|Beam|Halo|Glow/.test(o.name); o.receiveShadow = RECEIVE.test(o.name); });
   if (key === 'entrance') {
     treeLODs(root, 35);
     root.traverse(o => { if (o.isMesh) { const k = windKind(o.name); if (k) addWind(o, k); } });
-    root.traverse(o => {
-      if (!o.isMesh) return;
-      o.receiveShadow = true;
-      o.castShadow = !/Field|Lawn|Forecourt|Path|Grass|Kerb/.test(o.name);
-      if (/^Lamp_Globe/.test(o.name) && o.material.emissive) env.addLamp(o.material);
-    });
+    root.traverse(o => { if (o.isMesh && /^Lamp_Globe/.test(o.name) && o.material.emissive) env.addLamp(o.material); });
     doors.L = root.getObjectByName('Door_L_Pivot'); doors.R = root.getObjectByName('Door_R_Pivot');
     // the realistic trees' bark lost its textures in the optimized export: give it the willow bark it was made with
     const bark = new Set(); root.traverse(o => { if (o.isMesh && o.material.name === 'M_Bark_Real' && !o.material.map) bark.add(o.material); });
@@ -519,7 +524,7 @@ addEventListener('resize', () => {
 
 // for tests and the debug overlay
 window.__museum = {
-  version: VERSION, content, scene, camera, renderer, controls, collision, areas,
+  version: VERSION, content, scene, camera, renderer, controls, collision, areas, effects,
   get lang() { return i18n.lang; }, setLang: l => i18n.set(l),
   get time() { return env.key; }, setTime: k => { timeKey = k; renderBar(); return env.setTime(k); },
   stats: () => ({ ...stats, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
