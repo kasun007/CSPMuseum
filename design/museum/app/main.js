@@ -72,6 +72,8 @@ function processArea(key, gltf) {
     if (m && m.transparent) m.depthWrite = false;
     // lettering (the inscription under the pediment, signs and labels): less mirror-like, with a faint glow of its own,
     // so it reads against sunlit and shaded stone alike
+    // the hologram owl (csp_holo_owl.py) is exported very bright (3–12): a third, so the bloom keeps its shape
+    if (m && /^H_(OwlBody|OwlWire|OwlEyes|PortalRing)$/.test(m.name) && !m.userData.holo) { m.userData.holo = true; m.emissiveIntensity *= 0.33; }
     // the futuristic inscription glows by itself: half strength, so the bloom does not smear the letters
     if (m && m.name === 'M_InscriptionGlow' && !m.userData.readable) { m.userData.readable = true; m.emissiveIntensity *= 0.5; }
     if (m && m.name === 'M_TextGold' && !m.userData.readable) {
