@@ -266,10 +266,14 @@ if (QUALITY !== 'full') {
 }
 const floorY = (x, z) => museum.floorHeight(x, z);
 
-// animations exported with the building (the Futuristic design's turning owl hologram); still with reduced motion
+// animations exported with the building (the Futuristic design's turning owl hologram); still with reduced motion.
+// The exports also carry a Blender "DoorsOpen" animation on the door pivots: never played, because the museum opens
+// and closes the doors itself (when the visitor reaches them); played, it swung them open on a loop.
 const buildingMixers = [];
-for (const [name, clips] of Object.entries(museum.animations || {})) if (clips.length && !REDUCED) {
-  const mx = new THREE.AnimationMixer(museum.areas[name]); clips.forEach(c => mx.clipAction(c).play()); buildingMixers.push(mx);
+for (const [name, clips] of Object.entries(museum.animations || {})) {
+  const keep = clips.map(c => { const t = c.tracks.filter(k => !/^Door_/.test(k.name)); return t.length ? new THREE.AnimationClip(c.name, c.duration, t) : null; }).filter(Boolean);
+  if (!keep.length || REDUCED) continue;
+  const mx = new THREE.AnimationMixer(museum.areas[name]); keep.forEach(c => mx.clipAction(c).play()); buildingMixers.push(mx);
 }
 
 // the props (braziers, amphorae, plinths, display cases, ruins) and the landscape (tree and palm trunks, hedges,
