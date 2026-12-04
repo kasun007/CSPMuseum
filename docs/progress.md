@@ -399,3 +399,12 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - `docker compose up --build` serves the site on :3000. SQLite lives in the `csp-db` volume and Payload uploads in `csp-media`; the first start seeds from `data/seed`.
   - Checked: the image builds; the first start seeds; a restart reuses the database; `/`, `/en`, `/si`, `/museum`, the CSP book models and `/admin` answer.
 - **CSP logo** (supplied, `design/museum/assets/csp-logo.jpg` and `csp-logo-160.png`): as a round badge (the logo's light ground as a disc, the whole square logo inside it, nothing cut off): in the entrance pediment's medallion and in the round inlay at the centre of the rotunda floor (each in place of the kit's gold lettering), on the start card, in the room-name pill and as the page icon. The old low-resolution `logo-owl.jpg` copy in the museum is removed (the site's `public/brand/logo-owl.jpg` is unchanged).
+- **Logo plaque and the forecourt start:** the supplied 3D plaque (`assets/models/csp-logo-plaque.glb`) is in the pediment's medallion and laid flat in the rotunda floor inlay (replacing the flat round badge there; the badge stays on the start card and the room pill). Free walk now starts 36 m out on the forecourt, looking up a little, so the whole front of the museum is in view.
+- **Three museum designs** (each exported from its own Blender file, supplied in `Documents/CSP Museum`):
+  - Original (`csp-museum-before-ancient.blend` → `design/museum/museum/`, Draco-compressed, ~24 MB)
+  - Ancient (`csp-museum-ancient.blend` → `museum-ancient/`, ~72 MB, braziers with fire, amphorae, ruins)
+  - Contemporary (`csp-museum.blend` → `museum-contemporary/`, ~71 MB, plinths and display cases in the rotunda, ruins outside)
+  - Chosen on the start card ("Museum design") or with the Design button in the top bar; changing it reloads the page. `?design=original|ancient|contemporary`; the choice is remembered. Default: Contemporary, or Original in the light tier (smallest download).
+  - All three use the same object names, so portraits, cases, doors, the CSP shelf and the logo plaques work in each. The props (`ancient-props.gltf`) are solid: their footprints are added to the walkable test.
+  - The Ancient and Contemporary exports are not Draco-compressed. Re-exporting them from Blender with glTF "Compression" on would cut them to roughly the Original's size; then copy the files over.
+  - Texture credits: the ten textures new in these versions have no credits yet (`museum-*/TEXTURE-CREDITS.txt` says "to be confirmed").

@@ -37,6 +37,7 @@ async function enter(page: Page, query = '') {
 }
 
 test('loads every area: 41 stand-in portraits, 12 book cases; walks up to the doors, which open', async ({ page }) => {
+  test.setTimeout(360_000)
   await enter(page)
   const s = await S(page)
   expect(s.portraits).toBe(41)
@@ -44,7 +45,7 @@ test('loads every area: 41 stand-in portraits, 12 book cases; walks up to the do
   expect(s.where).toBe('Forecourt')
   await shot(page, 'forecourt')
   await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 4))
-  await expect.poll(async () => (await S(page)).doors, { timeout: 60_000 }).toBeGreaterThan(0.9)
+  await expect.poll(async () => (await S(page)).doors, { timeout: 150_000 }).toBeGreaterThan(0.9)
 })
 
 test('Go to moves between rooms by keyboard; the room name updates', async ({ page }) => {
@@ -111,6 +112,28 @@ test('the CSP Library shows the six supplied CSP book models on its shelf and it
   await expect(page.locator('#cardLine')).toHaveText('පැවැත්ම සහ සිතීම')
   await expect(page.locator('#cardTxt')).toHaveText('Vangeesa Sumanasekara')
   await shot(page, 'csp-shelf')
+})
+
+test('three museum designs: chosen on the start card or with the Design button; each loads every exhibit; the props are solid', async ({ page }) => {
+  test.setTimeout(600_000)
+  await page.goto('/museum/index.html?quality=simplified&design=ancient')
+  await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
+  const designs = page.getByRole('radiogroup', { name: 'Museum design' }).first()
+  await expect(designs.getByRole('radio')).toHaveText(['Original', 'Ancient', 'Contemporary'])
+  await expect(designs.getByRole('radio', { name: 'Ancient' })).toHaveAttribute('aria-checked', 'true')
+  let r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
+  expect(r).toEqual({ design: 'ancient', portraits: 41, cases: 12, ruin: false, path: true })
+  await page.getByRole('button', { name: 'Enter the museum' }).click()
+  await page.getByRole('button', { name: 'Design · Ancient' }).click()
+  await page.getByRole('dialog', { name: 'Museum design' }).getByRole('radio', { name: 'Original' }).click()
+  await expect(page).toHaveURL(/design=original/)
+  await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
+  r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
+  expect(r).toEqual({ design: 'original', portraits: 41, cases: 12, ruin: true, path: true }) // no ruins in the Original
+  await page.goto('/museum/index.html?quality=simplified&design=contemporary')
+  await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
+  r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
+  expect(r).toEqual({ design: 'contemporary', portraits: 41, cases: 12, ruin: false, path: true })
 })
 
 test('quality: light under 760 px or with Lightweight mode; reduced motion opens the doors at once', async ({ page }) => {

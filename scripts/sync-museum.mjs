@@ -8,7 +8,7 @@ import { join } from 'node:path'
 
 const src = join(process.cwd(), 'design', 'museum')
 const dest = join(process.cwd(), 'public', 'museum')
-const files = ['index.html', 'data.js', 'media.json', 'assets', 'src', 'vendor', 'museum', 'portraits', 'covers']
+const files = ['index.html', 'data.js', 'media.json', 'assets', 'src', 'vendor', 'museum', 'museum-ancient', 'museum-contemporary', 'portraits', 'covers']
 const skip = (p) => /^[\\/]museum[\\/][^\\/]+\.json$/.test(p)
 
 rmSync(join(process.cwd(), 'public', 'walkthrough'), { recursive: true, force: true }) // the earlier walkthrough, removed

@@ -1,0 +1,25 @@
+# Texture credits
+
+All textures from Poly Haven (https://polyhaven.com), licence CC0 (public domain).
+
+- Marble 01 — by Rob Tuytel — https://polyhaven.com/a/marble_01
+- Wood Floor — by Dimitrios Savva — https://polyhaven.com/a/wood_floor
+- Concrete Floor 01 — by Rob Tuytel — https://polyhaven.com/a/concrete_floor_01
+- Grey Plaster — by Rob Tuytel — https://polyhaven.com/a/grey_plaster
+- Old Stone Wall — by Charlotte Baglioni — https://polyhaven.com/a/old_stone_wall
+- Coral Stone Wall — by Dimitrios Savva — https://polyhaven.com/a/coral_stone_wall
+- Brown Leather — by Rob Tuytel — https://polyhaven.com/a/brown_leather
+
+## Added in this version (supplied with the Blender export; no credits supplied)
+
+Source, author and licence to be confirmed. The file names match Poly Haven asset names, but that has not been checked.
+
+- old_sandstone_02
+- red_plaster_weathered
+- rustic_stone_wall_02
+- sandstone_cracks
+- volcanic_rock_tiles
+- wood_table_worn
+- worn_cracked_plaster
+- worn_patterned_pavers
+- yellow_plaster

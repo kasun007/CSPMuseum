@@ -78,9 +78,12 @@ em.g{color:var(--accent);font-style:normal}
 #end .card{background:var(--ink);border:1px solid var(--ink-soft);border-radius:24px;padding:24px;max-width:520px}
 #end h2{font-weight:500;font-size:28px;margin:10px 0 8px}
 
-#timePop,#soundPop{position:fixed;right:16px;top:64px;z-index:7;width:300px;background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:14px}
-#timePop .lbl,#soundPop .lbl{color:var(--tint);font-size:13px;margin:0 0 8px}
-#timePop .opts{display:flex;flex-wrap:wrap;gap:6px}
+#timePop,#soundPop,#designPop{position:fixed;right:16px;top:64px;z-index:7;width:300px;background:var(--ink);border:1px solid var(--ink-soft);border-radius:20px;padding:14px}
+#timePop .lbl,#soundPop .lbl,#designPop .lbl,#start .lbl{color:var(--tint);font-size:13px;margin:0 0 8px}
+#timePop .opts,#designPop .opts,#start .opts{display:flex;flex-wrap:wrap;gap:6px}
+#start .lbl{margin:18px 0 8px}#designPop .note{color:var(--tint);font-size:12px;margin:10px 0 0}
+#designPop .opts button,#start .opts button{padding:8px 12px;font-size:13px}
+#designPop button[aria-checked="true"],#start .opts button[aria-checked="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 #timePop .opts button,#rainBtn{padding:8px 12px;font-size:13px}
 #timePop button[aria-checked="true"]{background:var(--paper);color:var(--ink);border-color:var(--paper)}
 #vol{width:100%;accent-color:var(--accent);margin:4px 0 12px}
@@ -100,7 +103,7 @@ em.g{color:var(--accent);font-style:normal}
 #pad button{min-width:46px;justify-content:center;padding:11px 14px}
 #keys{position:fixed;right:16px;bottom:22px;color:var(--tint);font-size:12px;z-index:4;text-shadow:0 1px 2px #000}
 @media (max-width:760px){
-  #hud .tools button{padding:9px 12px;font-size:13px}#timePop,#soundPop{left:16px;right:16px;width:auto}
+  #hud .tools button{padding:9px 12px;font-size:13px}#timePop,#soundPop,#designPop{left:16px;right:16px;width:auto}
   #keys{display:none}#hud .where span{display:none}#card{bottom:72px}
   #narr .pic img{width:56px;height:70px}#narr h2{font-size:19px}.txt{font-size:13px}
   #narr .row button{padding:8px 11px;font-size:13px}
@@ -118,6 +121,7 @@ em.g{color:var(--accent);font-style:normal}
     <button id="viewBtn">Visitor view</button>
     <button id="tourBtn">Guided tour</button>
     <button id="backBtn">Back to entrance</button>
+    <button id="designBtn" aria-expanded="false" aria-controls="designPop">Design</button>
     <button id="timeBtn" aria-expanded="false" aria-controls="timePop">Time</button>
     <button id="soundBtn" aria-expanded="false" aria-controls="soundPop">Sound off</button>
   </div>
@@ -126,6 +130,10 @@ em.g{color:var(--accent);font-style:normal}
 <div id="timePop" hidden role="dialog" aria-label="Time of day and weather">
   <p class="lbl">Time of day</p><div class="opts" id="timeOpts" role="radiogroup" aria-label="Time of day"></div>
   <p class="lbl" style="margin-top:14px">Weather</p><button id="rainBtn" aria-pressed="false">Monsoon rain</button>
+</div>
+<div id="designPop" hidden role="dialog" aria-label="Museum design">
+  <p class="lbl">Museum design</p><div class="opts" id="designOpts2" role="radiogroup" aria-label="Museum design"></div>
+  <p class="note">Changing the design reloads the museum.</p>
 </div>
 <div id="soundPop" hidden role="dialog" aria-label="Sound">
   <label class="lbl" for="vol" style="display:block">Volume</label><input id="vol" type="range" min="0" max="100" value="70">
@@ -190,13 +198,15 @@ em.g{color:var(--accent);font-style:normal}
       <button id="enter" disabled>Enter the museum</button>
       <button id="lightBtn" aria-pressed="false">Lightweight mode</button>
     </div>
+    <p class="lbl" id="designLbl">Museum design</p>
+    <div class="opts" id="designOpts" role="radiogroup" aria-labelledby="designLbl"></div>
   </div>
 </div>
 
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { CSPMuseum, HALLS } from './src/CSPMuseum.js';
+import { CSPMuseum, HALLS, AREAS } from './src/CSPMuseum.js';
 import { TOUR_HALLS, TOUR_BOOKS, CSP_BOOKS } from './data.js';
 import { createSky, TIMES, TIME_ORDER } from './src/sky.js';
 import { createPeople } from './src/people.js';
@@ -209,6 +219,15 @@ let stored = null; try { stored = localStorage.getItem('csp-light'); } catch (e)
 const QUALITY = ['full', 'simplified', 'light'].includes(Q.get('quality')) ? Q.get('quality')
   : stored === '1' || innerWidth < 760 ? 'light' : 'full';
 const LIGHT = QUALITY === 'light';
+// three versions of the building, each exported from its own Blender file. The newer two add props (ancient-props).
+// Chosen with ?design=, remembered in localStorage; the light tier starts with the Original (the smallest download).
+const DESIGNS = [
+  { key: 'original', label: 'Original', dir: 'museum/', props: false },
+  { key: 'ancient', label: 'Ancient', dir: 'museum-ancient/', props: true },
+  { key: 'contemporary', label: 'Contemporary', dir: 'museum-contemporary/', props: true },
+];
+let storedDesign = null; try { storedDesign = localStorage.getItem('csp-design'); } catch (e) {}
+const DESIGN = DESIGNS.find(d => d.key === Q.get('design')) || DESIGNS.find(d => d.key === storedDesign) || (LIGHT ? DESIGNS[0] : DESIGNS[2]);
 const $ = id => document.getElementById(id);
 const WT = '';   // media.json, portraits/, assets/covers/ and assets/models/visitor.glb sit beside this page
 $('lightBtn').setAttribute('aria-pressed', String(LIGHT));
@@ -230,7 +249,8 @@ scene.fog = new THREE.Fog(0x0b1320, 60, LIGHT ? 120 : 170);
 const camera = new THREE.PerspectiveCamera(62, innerWidth / innerHeight, 0.1, 500);
 camera.rotation.order = 'YXZ';
 
-const museum = new CSPMuseum({ baseUrl: 'museum/', dracoPath: 'vendor/three/addons/libs/draco/', lights: QUALITY === 'full' ? 'full' : 'basic' });
+const museum = new CSPMuseum({ baseUrl: DESIGN.dir, dracoPath: 'vendor/three/addons/libs/draco/', lights: QUALITY === 'full' ? 'full' : 'basic',
+  areas: DESIGN.props ? [...AREAS, 'ancient-props'] : AREAS });
 const progress = p => { $('status').textContent = `Loading the museum… ${Math.round(p * 100)}%`; $('bar').firstElementChild.style.width = `${p * 100}%`; };
 const [, gVisitor, MEDIA, ...gCSP] = await Promise.all([
   museum.load(renderer, progress),
@@ -244,6 +264,20 @@ if (QUALITY !== 'full') {
   museum.group.traverse(o => { if (o.isMesh) for (const m of [].concat(o.material)) if (m && m.envMap && m.metalness < 0.5) m.envMap = null; });
 }
 const floorY = (x, z) => museum.floorHeight(x, z);
+
+// the props (braziers, amphorae, plinths, display cases, ruins) are solid: nobody walks through them.
+// Their footprints are added to the kit's own walkable test, which the visitor, the tour planner and the other visitors all use.
+const propBoxes = [];
+if (museum.areas['ancient-props']) {
+  museum.areas['ancient-props'].traverse(o => {
+    if (!o.isMesh || /Flame|Embers|Label/.test(o.name)) return;
+    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3());
+    if (sz.y > 0.25 && sz.x * sz.z < 30) propBoxes.push(b);
+  });
+  const walkable = museum.isWalkable.bind(museum);
+  museum.isWalkable = (x, z, r = 0.3) => walkable(x, z, r) &&
+    propBoxes.every(b => x < b.min.x - r || x > b.max.x + r || z < b.min.z - r || z > b.max.z + r);
+}
 
 // ---- exhibits: the kit's portraits and cases, with the tour's text and media.json images ----------
 const MP = (MEDIA && MEDIA.portraits) || {}, MB = (MEDIA && MEDIA.books) || {};
@@ -271,11 +305,14 @@ for (const c of museum.cases) {
 }
 // the CSP Library's display shelf: the six supplied book models take the places of the kit's placeholder blocks
 const cspMeshes = [], cspShelf = { center: new THREE.Vector3(), normal: new THREE.Vector3(), n: 0 }, cspCopies = [], cspExhibits = [];
+let cspWallSide = false;
 // in the kit the books and the gold title sit on the shelf's wall side, so from the room only the shelf's back shows:
 // turn them half round the shelf to face the room
 {
   const shelf = museum.group.getObjectByName('CSP_Display_Shelf'), turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI);
-  for (const n of ['CSP_Corner_Title', ...CSP_BOOKS.map((b, i) => `CSP_Book_${i}`)]) {
+  const b0 = museum.group.getObjectByName('CSP_Book_0'), libZ = -24;   // the library's centre line (world z)
+  cspWallSide = shelf && b0 && Math.abs(b0.getWorldPosition(new THREE.Vector3()).z - libZ) > Math.abs(shelf.getWorldPosition(new THREE.Vector3()).z - libZ);
+  if (cspWallSide) for (const n of ['CSP_Corner_Title', ...CSP_BOOKS.map((b, i) => `CSP_Book_${i}`)]) {
     const o = museum.group.getObjectByName(n);
     if (!shelf || !o || o.parent !== shelf.parent) continue;
     o.position.x = 2 * shelf.position.x - o.position.x; o.position.z = 2 * shelf.position.z - o.position.z; o.quaternion.premultiply(turn);  // half a turn about the shelf, so the left-to-right order is kept
@@ -305,31 +342,45 @@ CSP_BOOKS.forEach((b, i) => {
   book.traverse(o => { if (o.isMesh) { o.userData.exhibit = e; cspMeshes.push(o); if (o.material.map) o.material.map.anisotropy = renderer.capabilities.getMaxAnisotropy(); } });
 });
 if (cspShelf.n) { cspShelf.center.divideScalar(cspShelf.n); cspShelf.normal.setY(0).normalize(); }
-{ const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // the shelf's gold title sat behind the top row of books
+if (cspWallSide) { const t = museum.group.getObjectByName('CSP_Corner_Title'); if (t) t.position.y += 0.3; }  // there the shelf's gold title sat behind the top row of books
 
-// the CSP logo as a round badge (the logo's light ground as a disc, the whole square logo inside it, nothing cut off):
-// in the pediment's medallion over the entrance and in the round inlay at the centre of the rotunda floor,
-// each in place of the kit's gold lettering
-new THREE.ImageLoader().load(WT + 'assets/csp-logo.jpg', img => {
-  const N = 1024, cv2 = document.createElement('canvas'); cv2.width = cv2.height = N;
-  const g2 = cv2.getContext('2d'), side = N * 0.7;
-  g2.fillStyle = '#f7f7f7'; g2.beginPath(); g2.arc(N / 2, N / 2, N / 2, 0, Math.PI * 2); g2.fill();
-  g2.drawImage(img, (N - side) / 2, (N - side) / 2, side, side);
-  const t = new THREE.CanvasTexture(cv2); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const mat = new THREE.MeshStandardMaterial({ map: t, roughness: 0.75, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.12 });
-  const badge = (fieldName, lettersName, name, place) => {
-    const field = museum.group.getObjectByName(fieldName), letters = museum.group.getObjectByName(lettersName);
-    if (!field) return;
-    const fb = new THREE.Box3().setFromObject(field), c = fb.getCenter(new THREE.Vector3()), r = (fb.max.x - fb.min.x) / 2;
-    const m = new THREE.Mesh(new THREE.CircleGeometry(r * 0.995, 96), mat); m.name = name;
-    place(m, fb, c); scene.add(m);
-    if (letters) letters.visible = false;
+// the CSP logo plaque (supplied 3D model, assets/models/csp-logo-plaque.glb: navy disc, gold rim, owl and lettering):
+// in place of the kit's round medallion on the pediment over the entrance, and laid flat in place of the round inlay
+// at the centre of the rotunda floor. Loaded after the museum opens; until then (or if it fails) the kit's own stay.
+new GLTFLoader().loadAsync(WT + 'assets/models/csp-logo-plaque.glb').then(g => {
+  const src = g.scene;
+  src.traverse(o => {
+    if (!o.isMesh) return;
+    const m = o.material;
+    if (m.name === 'Logo_Halo') m.emissiveIntensity = Math.min(m.emissiveIntensity, 1.5);   // the glowing edge, toned down for this lighting
+    if (museum.envMap) { m.envMap = museum.envMap; m.envMapIntensity = m.metalness > 0.5 ? 1.2 : 0.3; }   // the gold is metal: it needs something to reflect
+  });
+  const box = new THREE.Box3().setFromObject(src), size = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
+  src.position.sub(c0);   // centred; the plaque faces +z, its top is +y
+  const R = size.x / 2;
+  const make = (name, radius, depthScale) => {
+    const h = new THREE.Group(); h.name = name; h.add(name === 'CSP_Logo_Pediment' ? src : src.clone());
+    const k = radius / R; h.scale.set(k, k, k * depthScale); scene.add(h);
+    return { h, depth: size.z * k * depthScale };
   };
-  // facing the forecourt (+z)
-  badge('Medallion_Field', 'Medallion_CSP', 'CSP_Logo_Pediment', (m, fb, c) => m.position.set(c.x, c.y, fb.max.z + 0.015));
-  // flat on the floor, upright for visitors coming in from the entrance (its top towards the halls, -z)
-  badge('Rotunda_Compass', 'Rotunda_Compass_Text', 'CSP_Logo_Floor', (m, fb, c) => { m.rotation.x = -Math.PI / 2; m.position.set(c.x, fb.max.y + 0.004, c.z); });
-});
+  const hide = names => names.forEach(n => { const o = museum.group.getObjectByName(n); if (o) o.visible = false; });
+  const ring = museum.group.getObjectByName('Medallion_Ring');
+  if (ring) {   // the pediment: facing the forecourt (+z), the size of the kit's gold ring, its back on the pediment
+    const rb = new THREE.Box3().setFromObject(ring), c = rb.getCenter(new THREE.Vector3());
+    const { h, depth } = make('CSP_Logo_Pediment', (rb.max.x - rb.min.x) / 2, 1);
+    h.position.set(c.x, c.y, rb.min.z + depth / 2 + 0.01);
+    hide(['Medallion_Ring', 'Medallion_Field', 'Medallion_CSP']);
+  }
+  const inlay = museum.group.getObjectByName('Rotunda_Compass_Ring');
+  if (inlay) {  // the rotunda floor: flat, a low relief (so nobody trips), its top towards the halls (-z) for visitors coming in
+    const ib = new THREE.Box3().setFromObject(inlay), c = ib.getCenter(new THREE.Vector3());
+    const { h, depth } = make('CSP_Logo_Floor', (ib.max.x - ib.min.x) / 2, 0.35);
+    h.traverse(o => { if (o.isMesh && o.material.name === 'Logo_Halo') o.visible = false; });   // no glowing edge on the floor
+    h.rotation.x = -Math.PI / 2;
+    h.position.set(c.x, ib.min.y + depth / 2 + 0.002, c.z);
+    hide(['Rotunda_Compass_Ring', 'Rotunda_Compass', 'Rotunda_Compass_Text']);
+  }
+}).catch(() => console.warn('csp-logo-plaque.glb not loaded; the kit\'s medallions stay.'));
 
 // and a row of all six standing on the reading table nearest the library door, facing everyone who comes in
 const cspTable = { center: null };
@@ -406,8 +457,10 @@ if (gVisitor) {
 const av = { x: 0, z: 9, yaw: 0, pitch: 0.04, m: 0, look: 0 };   // m: 0 standing … 1 walking
 
 // ---- rooms --------------------------------------------------------------------------------
+// where free walk starts: far enough back on the forecourt to see the whole front of the museum
+const FORECOURT_Z = 36;
 const ROOMS = [
-  { label: 'Forecourt', x: 0, z: 14, yaw: 0 },
+  { label: 'Forecourt', x: 0, z: FORECOURT_Z, yaw: 0 },
   { label: 'Rotunda', x: 0, z: -16, yaw: 0 },
   { label: 'The CSP Library', x: -13, z: -24, yaw: Math.PI / 2 },
   ...HALLS.map((h, i) => ({ label: `Hall ${i + 1}`, note: h.title, x: 0, z: -37 - 44 * i - 2, yaw: 0 })),
@@ -519,7 +572,7 @@ function setView(v) { view = v; $('viewBtn').textContent = v === 'eye' ? 'Visito
 function nearestStop() { let best = 0, bd = Infinity; STOPS.forEach((s, i) => { const d = Math.hypot(s.x - av.x, s.z - av.z); if (d < bd) { bd = d; best = i; } }); return best; }
 
 $('tour').onclick = () => { $('tour').blur(); $('start').hidden = true; startTour(0); };
-$('enter').onclick = () => { $('enter').blur(); $('start').hidden = true; av.x = 0; av.z = 14; av.yaw = 0; startWalk(); };
+$('enter').onclick = () => { $('enter').blur(); $('start').hidden = true; av.x = 0; av.z = FORECOURT_Z; av.yaw = 0; av.pitch = -0.35; snapCam = true; startWalk(); };   // looking up a little, at the whole front
 $('tPrev').onclick = () => goStop(tour.i - 1, true);
 $('tNext').onclick = () => goStop(tour.i + 1, true);
 $('tPause').onclick = () => { tour.paused = !tour.paused; $('tPause').textContent = tour.paused ? 'Resume tour' : 'Pause tour'; };
@@ -566,10 +619,23 @@ function syncTime() {
 }
 $('rainBtn').onclick = () => { sky.setRain(!sky.rain); syncTime(); };
 function togglePop(id, btn, open) {
-  const o = open ?? $(id).hidden; ['timePop', 'soundPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false'));
+  const o = open ?? $(id).hidden; ['timePop', 'soundPop', 'designPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn', 'designBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false'));
   $(id).hidden = !o; $(btn).setAttribute('aria-expanded', String(o)); if (o) $(id).querySelector('button,input').focus();
 }
 $('timeBtn').onclick = () => togglePop('timePop', 'timeBtn');
+
+// the design selector (start card and the Design popover): changing it reloads the page with the other building
+$('designBtn').textContent = `Design · ${DESIGN.label}`;
+$('designBtn').onclick = () => togglePop('designPop', 'designBtn');
+for (const box of ['designOpts', 'designOpts2']) for (const d of DESIGNS) {
+  const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(d === DESIGN)); b.textContent = d.label;
+  b.onclick = () => {
+    if (d === DESIGN) return;
+    try { localStorage.setItem('csp-design', d.key); } catch (e) {}
+    const u = new URL(location.href); u.searchParams.set('design', d.key); location.href = u.href;
+  };
+  $(box).append(b);
+}
 syncTime();
 
 // Sound: off until asked for; the first press turns it on and opens the volume
@@ -605,7 +671,7 @@ const onControl = e => /INPUT|TEXTAREA|SELECT|BUTTON|A/.test(e.target.tagName);
 addEventListener('keydown', e => {
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   keys[e.code] = true;
-  if (e.code === 'Escape') { if (menu.classList.contains('open') || $('card').style.display === 'block' || !$('timePop').hidden || !$('soundPop').hidden) closeAll(); else if (mode === 'tour' && tour.i === 0) goStop(1, true); }
+  if (e.code === 'Escape') { if (menu.classList.contains('open') || $('card').style.display === 'block' || !$('timePop').hidden || !$('soundPop').hidden || !$('designPop').hidden) closeAll(); else if (mode === 'tour' && tour.i === 0) goStop(1, true); }
   if (mode === 'tour' && !onControl(e)) {
     if (e.code === 'Space') { e.preventDefault(); $('tPause').click(); }
     if (e.code === 'ArrowRight') $('tNext').click();
@@ -660,7 +726,7 @@ for (const r of ROOMS) {
   menu.append(b);
 }
 function closeMenu() { menu.classList.remove('open'); $('goBtn').setAttribute('aria-expanded', 'false'); }
-function closeAll() { closeMenu(); hideCard(); ['timePop', 'soundPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false')); }
+function closeAll() { closeMenu(); hideCard(); ['timePop', 'soundPop', 'designPop'].forEach(x => { $(x).hidden = true; }); ['timeBtn', 'soundBtn', 'designBtn'].forEach(x => $(x).setAttribute('aria-expanded', 'false')); }
 $('goBtn').onclick = () => { const o = !menu.classList.contains('open'); menu.classList.toggle('open', o); $('goBtn').setAttribute('aria-expanded', String(o)); if (o) menu.querySelector('button').focus(); };
 
 $('status').textContent = 'Take the guided tour, or enter and walk yourself.';
@@ -791,6 +857,7 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 // test and console hook
 window.__museum = {
   museum, camera, quality: QUALITY, reduced: REDUCED, stops: STOPS,
+  design: DESIGN.key,
   state: () => ({ mode, view, x: av.x, z: av.z, yaw: av.yaw, doors, hall: museum.hallAt(av.z), where: $('hall').textContent,
     portraits: museum.portraits.length, cases: museum.cases.length, started: mode !== 'hero', stop: tour.i, nStops: STOPS.length, phase: tour.phase,
     paused: tour.paused, visitor: V.on, avatarVisible: avatar.visible, mediaShown,
