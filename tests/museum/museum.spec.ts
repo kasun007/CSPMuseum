@@ -36,7 +36,7 @@ async function enter(page: Page, query = '') {
   await expect(page.locator('#hud')).toBeVisible()
 }
 
-test('loads every area: 41 stand-in portraits, 12 book cases; walks up to the doors, which open', async ({ page }) => {
+test('loads every area: 41 stand-in portraits, 12 book cases; the doors stay shut until the visitor is near them, then open', async ({ page }) => {
   test.setTimeout(360_000)
   await enter(page)
   const s = await S(page)
@@ -44,7 +44,11 @@ test('loads every area: 41 stand-in portraits, 12 book cases; walks up to the do
   expect(s.cases).toBe(12)
   expect(s.where).toBe('Forecourt')
   await shot(page, 'forecourt')
-  await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 4))
+  expect(s.doors).toBe(0) // from the far end of the forecourt
+  await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 6)) // 10 m out: still shut
+  await page.waitForTimeout(4000)
+  expect((await S(page)).doors).toBe(0)
+  await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 0)) // 4 m out: they open
   await expect.poll(async () => (await S(page)).doors, { timeout: 150_000 }).toBeGreaterThan(0.9)
 })
 
@@ -149,7 +153,7 @@ test('quality: light under 760 px or with Lightweight mode; reduced motion opens
   await enter(page)
   const q = await page.evaluate(() => (window as unknown as { __museum: M }).__museum.quality)
   expect(q).toBe((page.viewportSize()?.width ?? 1440) < 760 ? 'light' : 'full')
-  await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 4))
+  await page.evaluate(() => (window as unknown as { __museum: M }).__museum.goto(0, 0))
   await expect.poll(async () => (await S(page)).doors, { timeout: 20_000 }).toBe(1)
 })
 

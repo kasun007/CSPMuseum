@@ -272,15 +272,22 @@ for (const [name, clips] of Object.entries(museum.animations || {})) if (clips.l
   const mx = new THREE.AnimationMixer(museum.areas[name]); clips.forEach(c => mx.clipAction(c).play()); buildingMixers.push(mx);
 }
 
-// the props (braziers, amphorae, plinths, display cases, ruins) are solid: nobody walks through them.
-// Their footprints are added to the kit's own walkable test, which the visitor, the tour planner and the other visitors all use.
+// the props (braziers, amphorae, plinths, display cases, ruins) and the landscape (tree and palm trunks, hedges,
+// shrubs) are solid: nobody walks through them. Their footprints are added to the kit's own walkable test, which the
+// visitor, the tour planner and the other visitors all use.
 const propBoxes = [];
-if (museum.areas['ancient-props']) {
-  museum.areas['ancient-props'].traverse(o => {
-    if (!o.isMesh || /Flame|Embers|Label/.test(o.name)) return;
-    const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3());
-    if (sz.y > 0.25 && sz.x * sz.z < 30) propBoxes.push(b);
-  });
+if (museum.areas['ancient-props']) museum.areas['ancient-props'].traverse(o => {
+  if (!o.isMesh || /Flame|Embers|Label/.test(o.name)) return;
+  const b = new THREE.Box3().setFromObject(o), sz = b.getSize(new THREE.Vector3());
+  if (sz.y > 0.25 && sz.x * sz.z < 30) propBoxes.push(b);
+});
+if (museum.areas.entrance) museum.areas.entrance.traverse(o => {
+  if (/^(Palm_[LR]|ShadeTree|FarTree)_\d+$/.test(o.name)) {   // a trunk: a small square round the tree's base
+    const p = o.getWorldPosition(new THREE.Vector3()), r = /^Palm/.test(o.name) ? 0.35 : 0.6;
+    propBoxes.push(new THREE.Box3(new THREE.Vector3(p.x - r, 0, p.z - r), new THREE.Vector3(p.x + r, 3, p.z + r)));
+  } else if (/^(Hedge_Wing|Shrub_Steps)_\d+_\d+$/.test(o.name)) propBoxes.push(new THREE.Box3().setFromObject(o));
+});
+if (propBoxes.length) {
   const walkable = museum.isWalkable.bind(museum);
   museum.isWalkable = (x, z, r = 0.3) => walkable(x, z, r) &&
     propBoxes.every(b => x < b.min.x - r || x > b.max.x + r || z < b.min.z - r || z > b.max.z + r);
@@ -729,7 +736,7 @@ const menu = $('go-menu');
 for (const r of ROOMS) {
   const b = document.createElement('button'); b.innerHTML = `<span></span>${r.note ? '<small></small>' : ''}`;
   b.firstChild.textContent = r.label; if (r.note) b.lastChild.textContent = r.note;
-  b.onclick = () => { if (r.z < -4) doors = 1; av.x = r.x; av.z = r.z; av.yaw = r.yaw; av.pitch = 0.04; snapCam = true; snapSky = true; closeAll(); };
+  b.onclick = () => { av.x = r.x; av.z = r.z; av.yaw = r.yaw; av.pitch = 0.04; snapCam = true; snapSky = true; closeAll(); };
   menu.append(b);
 }
 function closeMenu() { menu.classList.remove('open'); $('goBtn').setAttribute('aria-expanded', 'false'); }
@@ -826,9 +833,11 @@ function visitorTick(dt, moving) {
 
 renderer.setAnimationLoop(() => {
   timer.update(); const raw = timer.getDelta(), dt = Math.min(raw, mode === 'tour' ? 0.1 : 0.05);
-  // doors: closed until the tour reaches the top of the steps; in free walk they open as the visitor approaches
+  // doors: closed until the tour reaches the top of the steps; in free walk they open only when the visitor is near them
+  // (within about 6 m, from outside or inside) and close again once they have walked away
+  const DOOR_Z = -4.05, nearDoors = Math.abs(av.x) < 4 && Math.abs(av.z - DOOR_Z) < 6;
   const want = mode === 'tour' ? (tour.i > 0 || tour.phase !== 'walk' || av.z < -3 ? 1 : 0)
-    : mode === 'exit' ? (av.z < 1.5 ? 1 : 0) : mode === 'hero' ? 0 : (Math.abs(av.x) < 8 && av.z > -8 && av.z < 12) || av.z < -4 ? 1 : 0;
+    : mode === 'exit' ? (av.z < 1.5 ? 1 : 0) : mode === 'hero' ? 0 : nearDoors ? 1 : 0;
   doors = REDUCED ? want : Math.max(want ? doors : 0, damp(doors, want, mode === 'tour' ? 1.6 * Math.min(SPEED, 4) : 2.2, dt));
   museum.setDoors(doors);
 
