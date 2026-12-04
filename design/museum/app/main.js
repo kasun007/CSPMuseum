@@ -72,6 +72,8 @@ function processArea(key, gltf) {
     if (m && m.transparent) m.depthWrite = false;
     // lettering (the inscription under the pediment, signs and labels): less mirror-like, with a faint glow of its own,
     // so it reads against sunlit and shaded stone alike
+    // the futuristic inscription glows by itself: half strength, so the bloom does not smear the letters
+    if (m && m.name === 'M_InscriptionGlow' && !m.userData.readable) { m.userData.readable = true; m.emissiveIntensity *= 0.5; }
     if (m && m.name === 'M_TextGold' && !m.userData.readable) {
       m.userData.readable = true; m.metalness = Math.min(m.metalness, 0.35); m.roughness = Math.max(m.roughness, 0.4);
       m.emissive.copy(m.color); m.emissiveIntensity = 0.35;
@@ -107,6 +109,8 @@ function processArea(key, gltf) {
       const c = canvasName !== hs.object && root.getObjectByName(canvasName); if (c) { c.userData.hotspot = hs; hsTargets.push({ area: key, o: c }); }
     }
   }
+  // the futuristic pediment now carries its own emblem (csp_future_emblem.py), which replaces the glow ring
+  if (key === 'future-effects') { const r = root.getObjectByName('Pediment_GlowRing'); if (r && areas.root('entrance') && areas.root('entrance').getObjectByName('Pediment_Emblem')) r.visible = false; }
   if (gltf.animations.length && (key === 'future-effects')) {
     const mx = new THREE.AnimationMixer(root); gltf.animations.forEach(c => mx.clipAction(c).play()); mixers.set(key, mx);
   }
@@ -117,7 +121,8 @@ function processArea(key, gltf) {
   updateMarkers();
 }
 
-// ---- the CSP logo plaque (extras/csp-logo-plaque.glb) on the pediment and in the rotunda floor --------
+// ---- the CSP logo plaque (extras/csp-logo-plaque.glb) in the rotunda floor; on the pediment only if the export still has
+// the old medallion (the latest exports put their own plaque / emblem there) ------------------------------------------
 const gltfLoader = new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('vendor/three/addons/libs/draco/'));
 gltfLoader.register(missingTextures);
 let plaqueSrc = null; const placed = new Set();
