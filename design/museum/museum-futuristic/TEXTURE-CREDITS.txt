@@ -35,3 +35,8 @@ All textures from Poly Haven (https://polyhaven.com), licence CC0 (public domain
 Source, author and licence to be confirmed.
 - Bark Brown 02 (bark_brown_02_*) — the name matches a Poly Haven asset, but that has not been checked
 - Leaf cards (leaf_card_basecolor.png, leaf_card_normal.png) — from the StylizedTree asset in `Documents/CSP Museum/tree_asset/`
+
+## Realistic trees and bushes (added 2026-12-04 10:41; supplied with the Blender export, not yet in CREDITS.md)
+Source, author and licence to be confirmed.
+- Bark Willow 02 (bark_willow_02_*) — the name matches a Poly Haven asset, but that has not been checked
+- Leaf cards (leaf_cards_basecolor/normal/roughness_2k.png) — from `Documents/CSP Museum/tree_asset/hyperreal/textures/`
