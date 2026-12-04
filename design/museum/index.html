@@ -282,7 +282,7 @@ if (museum.areas['ancient-props']) museum.areas['ancient-props'].traverse(o => {
   if (sz.y > 0.25 && sz.x * sz.z < 30) propBoxes.push(b);
 });
 if (museum.areas.entrance) museum.areas.entrance.traverse(o => {
-  if (/^(Palm_[LR]|ShadeTree|FarTree)_\d+$/.test(o.name)) {   // a trunk: a small square round the tree's base
+  if (/^(Palm_[LR]_\d+|(ShadeTree|FarTree)_\d+(_Wood)?)$/.test(o.name)) {   // a trunk: a small square round the tree's base
     const p = o.getWorldPosition(new THREE.Vector3()), r = /^Palm/.test(o.name) ? 0.35 : 0.6;
     propBoxes.push(new THREE.Box3(new THREE.Vector3(p.x - r, 0, p.z - r), new THREE.Vector3(p.x + r, 3, p.z + r)));
   } else if (/^(Hedge_Wing|Shrub_Steps)_\d+_\d+$/.test(o.name)) propBoxes.push(new THREE.Box3().setFromObject(o));

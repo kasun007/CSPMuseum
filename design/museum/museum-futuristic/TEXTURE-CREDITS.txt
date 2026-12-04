@@ -30,3 +30,8 @@ All textures from Poly Haven (https://polyhaven.com), licence CC0 (public domain
 - Qwantani Night (Pure Sky) HDRI — https://polyhaven.com/a/qwantani_night_puresky
 - Leafy Grass — https://polyhaven.com/a/leafy_grass
 - Grass Ground — https://polyhaven.com/a/grass_ground
+
+## Stylized trees (added 2026-12-04; supplied with the Blender export, not yet in CREDITS.md)
+Source, author and licence to be confirmed.
+- Bark Brown 02 (bark_brown_02_*) — the name matches a Poly Haven asset, but that has not been checked
+- Leaf cards (leaf_card_basecolor.png, leaf_card_normal.png) — from the StylizedTree asset in `Documents/CSP Museum/tree_asset/`
