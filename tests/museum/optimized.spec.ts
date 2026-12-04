@@ -23,7 +23,7 @@ async function open(page: Page, query = '') {
 
 test('loads the entrance first, then the rest in the background; no console errors or 404s', async ({ page }) => {
   const errors = await open(page)
-  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 })   // faded and removed
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60_000 })   // faded and removed (slow under SwiftShader)
   await expect(page.locator('#whereName')).toHaveText('Entrance')
   await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects,hall-1,library,rotunda')
   expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('futuristic') // the default
