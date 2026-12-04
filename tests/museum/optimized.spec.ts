@@ -25,20 +25,23 @@ test('loads the entrance first, then the rest in the background; no console erro
   const errors = await open(page)
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 })   // faded and removed
   await expect(page.locator('#whereName')).toHaveText('Entrance')
-  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,hall-1,library,rotunda')
+  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects,hall-1,library,rotunda')
+  expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('futuristic') // the default
   const s = await S(page)
   expect(s.y).toBeCloseTo(0, 0) // on the forecourt
   expect(errors).toEqual([])
 })
 
-test('version switch: the toggle reloads with ?v=futuristic, which also loads future-effects.glb', async ({ page }) => {
+test('version switch: Futuristic by default (with future-effects.glb); the toggle reloads with ?v=contemporary and the time of day', async ({ page }) => {
   await open(page)
-  if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
-  await page.getByRole('radio', { name: 'Futuristic' }).click()
-  await expect(page).toHaveURL(/v=futuristic/)
-  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('future-effects')), { timeout: 200_000 }).toBe(true)
-  expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('futuristic')
+  if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
+  await page.getByRole('radio', { name: 'Contemporary' }).click()
+  await expect(page).toHaveURL(/v=contemporary/)
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('contemporary')
+  if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
+  await expect(page.getByRole('radio', { name: 'Night' })).toBeVisible()
 })
 
 test('language: Sinhala labels from museum-content.json, remembered after a reload', async ({ page }) => {

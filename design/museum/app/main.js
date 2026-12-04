@@ -1,5 +1,5 @@
 // The CSP virtual museum (optimized build): everything is wired together here.
-// Content: <version>/museum-content.json (single source of truth). Versions: ?v=contemporary | ?v=futuristic.
+// Content: <version>/museum-content.json (single source of truth). Versions: futuristic (default) | ?v=contemporary.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
@@ -15,7 +15,7 @@ import { wind, windKind, addWind } from './wind.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
-const VERSION = Q.get('v') === 'futuristic' ? 'futuristic' : 'contemporary';
+const VERSION = Q.get('v') === 'contemporary' ? 'contemporary' : 'futuristic';   // Futuristic is the default
 const BASE = VERSION + '/';
 const DEBUG = Q.get('debug') === '1';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.get('reduced') === '1';

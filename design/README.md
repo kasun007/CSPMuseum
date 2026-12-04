@@ -27,7 +27,7 @@ Add `&clean=1` to any scene URL to hide the interface and see only the 3D design
 ## The museum (design/museum)
 
 **Since 2026-12-04 the site opens the optimized museum** (`index.html` + `app/`, content from `<version>/museum-content.json`,
-versions in `contemporary/` and `futuristic/`; see docs/progress.md). Switch with the toggle or `?v=futuristic`; the language
+versions in `contemporary/` and `futuristic/`; see docs/progress.md). Futuristic is the default; switch with the toggle or `?v=contemporary`; the language
 button (English ⇄ Sinhala, remembered); Morning / Sunset / Night in the contemporary version; `?debug=1` shows FPS and draw
 calls. The page described below is kept as `classic.html` (four designs, the rigged-visitor tour).
 
