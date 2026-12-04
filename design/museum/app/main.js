@@ -143,34 +143,37 @@ async function placePlaques() {
   });
 }
 
-// ---- the six CSP books (library.cspBooks): flat on the reading tables, clear of lamps and open books ---
+// ---- the six CSP books (library.cspBooks): standing on the reading tables, large (2.5× life size), leaning back a
+// little and facing the library door (−x), clear of the lamps and open books; a glowing marker above each ---------------
 async function placeCspBooks(root) {
   const tops = [], clutter = [];
   root.traverse(o => { if (/^Table_\d+_Top$/.test(o.name)) tops.push(new THREE.Box3().setFromObject(o)); if (/^Table_\d+_(OpenBook|LampStem|LampShade)/.test(o.name)) clutter.push(new THREE.Box3().setFromObject(o)); });
-  const S = 1.5;
+  const S = 2.5, LEAN = 0.2;
   await Promise.all(content.library.cspBooks.map(async b => {
     const g = await gltfLoader.loadAsync(BASE + b.model).catch(() => null);
     if (!g || !areas.isReady('library')) return;
     const m = g.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
     m.position.sub(c0);
     const h = new THREE.Group(); h.add(m); h.name = 'CSPBook_' + b.id;
-    h.scale.setScalar(S); h.rotation.set(-Math.PI / 2, Math.PI, 0, 'YXZ');   // flat, cover up, its top away from the aisle
-    const p = V3(b.place), hw = sz.x * S / 2 + 0.04, hd = sz.y * S / 2 + 0.04;
+    h.scale.setScalar(S); h.rotation.set(-LEAN, -Math.PI / 2, 0, 'YXZ');   // upright, the cover towards the door (−x), leaning back
+    const p = V3(b.place), hw = sz.z * S / 2 + 0.12, hd = sz.x * S / 2 + 0.04;   // footprint: thickness along x, width along z
     const top = tops.find(t => p.x >= t.min.x - 0.5 && p.x <= t.max.x + 0.5 && p.z >= t.min.z - 0.5 && p.z <= t.max.z + 0.5);
     if (top) {
       p.x = THREE.MathUtils.clamp(p.x, top.min.x + hw, top.max.x - hw);
       p.z = THREE.MathUtils.clamp(p.z, top.min.z + hd, top.max.z - hd);
-      const fp = () => new THREE.Box3(new THREE.Vector3(p.x - hw, top.max.y, p.z - hd), new THREE.Vector3(p.x + hw, top.max.y + 0.3, p.z + hd));
+      const fp = () => new THREE.Box3(new THREE.Vector3(p.x - hw, top.max.y, p.z - hd), new THREE.Vector3(p.x + hw, top.max.y + 0.6, p.z + hd));
       for (let n = 0; n < 6 && clutter.some(c => c.intersectsBox(fp())); n++) p.z = THREE.MathUtils.clamp(p.z + (n % 2 ? -0.45 * n : 0.45 * n), top.min.z + hd, top.max.z - hd);
-      p.y = top.max.y + sz.z * S / 2 + 0.002;
+      p.y = top.max.y + sz.y * S / 2 * Math.cos(LEAN) + 0.004;
     }
-    h.position.copy(p);
+    h.position.copy(p); b.at = p.clone();
     h.traverse(o => { if (o.isMesh) o.userData.cspBook = b; });
-    root.add(h);
-    clickables.push(h);
+    const mk = new THREE.Sprite(markerMat.clone()); mk.scale.setScalar(0.26); mk.name = 'BookMarker_' + b.id;
+    mk.position.set(p.x, p.y + sz.y * S / 2 + 0.3, p.z); mk.userData.cspBook = b; mk.userData.pulse = true;
+    root.add(h, mk);
+    clickables.push(h, mk); bookMarkers.push(mk);
   }));
 }
-const clickables = [];
+const clickables = [], bookMarkers = [];
 
 // ---- hotspot markers --------------------------------------------------------------------------------------
 const glow = (() => {
@@ -268,8 +271,8 @@ function openHotspot(hs) {
   if (tourOn) stopTour();
   goTo(V3(hs.standAt), V3(hs.pos), { done: () => showHotspot(hs) });
 }
-function openCspBook(b, at) {
-  const p = V3(b.place), stand = new THREE.Vector3(p.x, 1.6 + EYE, Math.min(p.z, 23) - 1.6);
+function openCspBook(b, at) {   // stand in front of the book (on the door side), facing it
+  const p = b.at || V3(b.place), stand = new THREE.Vector3(p.x - 2.0, 1.6 + EYE, p.z);
   goTo(stand, at || p, { done: () => showBook(b), speed: 4 });
 }
 
@@ -494,7 +497,7 @@ renderer.setAnimationLoop(() => {
   const z = zone(f), name = hall ? i18n.pick(content.halls[hall - 1].name) : z === 'lib' ? i18n.pick(content.library.name) : f.z > 12 ? i18n.pick(content.rotunda.name) : i18n.pick(content.entrance.name);
   if ($('whereName').textContent !== name) { $('whereName').textContent = name; $('whereSub').textContent = hall ? `${i18n.t('hall')} ${hall} · ${content.halls[hall - 1].period}` : ''; }
   audio.update(out, out > 0.5 && Math.abs(f.x) > 4.5 && f.z < -6);
-  for (const m of markers) if (m.visible) m.scale.setScalar(0.26 * (1 + (REDUCED ? 0 : Math.sin(t * 2.4 + m.position.z) * 0.12)));
+  for (const m of markers.concat(bookMarkers)) if (m.visible) m.scale.setScalar(0.26 * (1 + (REDUCED ? 0 : Math.sin(t * 2.4 + m.position.z) * 0.12)));
   renderer.info.reset();
   effects.render();
   stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.frames++;
