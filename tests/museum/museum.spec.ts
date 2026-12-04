@@ -114,12 +114,12 @@ test('the CSP Library shows the six supplied CSP book models on its shelf and it
   await shot(page, 'csp-shelf')
 })
 
-test('three museum designs: chosen on the start card or with the Design button; each loads every exhibit; the props are solid', async ({ page }) => {
+test('four museum designs: chosen on the start card or with the Design button; each loads every exhibit; the props are solid', async ({ page }) => {
   test.setTimeout(600_000)
   await page.goto('/museum/index.html?quality=simplified&design=ancient')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   const designs = page.getByRole('radiogroup', { name: 'Museum design' }).first()
-  await expect(designs.getByRole('radio')).toHaveText(['Original', 'Ancient', 'Contemporary'])
+  await expect(designs.getByRole('radio')).toHaveText(['Original', 'Ancient', 'Contemporary', 'Futuristic'])
   await expect(designs.getByRole('radio', { name: 'Ancient' })).toHaveAttribute('aria-checked', 'true')
   let r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
   expect(r).toEqual({ design: 'ancient', portraits: 41, cases: 12, ruin: false, path: true })
@@ -134,6 +134,14 @@ test('three museum designs: chosen on the start card or with the Design button; 
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
   expect(r).toEqual({ design: 'contemporary', portraits: 41, cases: 12, ruin: false, path: true })
+  // Futuristic: the same exhibits, plus the effects, with the owl hologram turning
+  await page.goto('/museum/index.html?quality=simplified&design=futuristic')
+  await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
+  r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14) } })
+  expect(r).toEqual({ design: 'futuristic', portraits: 41, cases: 12, ruin: false, path: true })
+  const owl = () => page.evaluate(() => (window as unknown as { __museum: { museum: { group: { getObjectByName: (n: string) => { quaternion: { y: number } } | undefined } } } }).__museum.museum.group.getObjectByName('Holo_CSP_Owl')!.quaternion.y)
+  const y0 = await owl()
+  await expect.poll(owl, { timeout: 60_000 }).not.toBeCloseTo(y0, 2)
 })
 
 test('quality: light under 760 px or with Lightweight mode; reduced motion opens the doors at once', async ({ page }) => {

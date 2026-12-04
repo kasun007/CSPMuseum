@@ -56,6 +56,7 @@ export class CSPMuseum {
     this.group.name = 'CSPMuseum';
     this.group.rotation.y = Math.PI; // Blender's -Y corridor becomes three.js -Z
     this.areas = {};
+    this.animations = {};   // per area, the animation clips exported with it (e.g. the Futuristic hologram)
     this.portraits = [];
     this.cases = [];
     this.obstacles = [];
@@ -93,6 +94,7 @@ export class CSPMuseum {
         }
       });
       this.areas[name] = g.scene;
+      this.animations[name] = g.animations || [];
       this.group.add(g.scene);
       onProgress && onProgress(++done / list.length);
     }));

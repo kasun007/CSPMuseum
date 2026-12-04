@@ -34,13 +34,14 @@ The Blender-built CSP museum as a three.js kit (r187, Draco glTF) and the visit 
 - sound;
 - the map and the large hall titles;
 - portraits and covers from `media.json` (how to add them: `IMAGES.md`);
-- three designs of the building, chosen on the start card or with the Design button:
+- four designs of the building, chosen on the start card or with the Design button:
 
 | Design | Blender file (`Documents/CSP Museum`) | Export | In this folder |
 | --- | --- | --- | --- |
 | Original | `csp-museum-before-ancient.blend` | `web-before-ancient/` | `museum/` |
 | Ancient | `csp-museum-ancient.blend` | `web-ancient/` | `museum-ancient/` |
 | Contemporary | `csp-museum.blend` | `web/` | `museum-contemporary/` |
+| Futuristic | `csp-museum-futuristic.blend` | `web-futuristic/` | `museum-futuristic/` |
 
 To update a design, export it from Blender again (glTF Separate, with Compression on) and copy the `.gltf`, `.bin` and `textures/` over the folder's files.
 
