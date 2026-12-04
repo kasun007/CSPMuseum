@@ -30,7 +30,7 @@ test.afterEach(() => {
 })
 
 async function enter(page: Page, query = '') {
-  await page.goto(`/museum/index.html${query}`)
+  await page.goto(`/museum/classic.html${query}`)
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 180_000 })
   await page.getByRole('button', { name: 'Enter the museum' }).click()
   await expect(page.locator('#hud')).toBeVisible()
@@ -120,7 +120,7 @@ test('the CSP Library shows the six supplied CSP book models on its shelf and it
 
 test('four museum designs: chosen on the start card or with the Design button; each loads every exhibit; the props are solid', async ({ page }) => {
   test.setTimeout(600_000)
-  await page.goto('/museum/index.html?quality=simplified&design=ancient')
+  await page.goto('/museum/classic.html?quality=simplified&design=ancient')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   const designs = page.getByRole('radiogroup', { name: 'Museum design' }).first()
   await expect(designs.getByRole('radio')).toHaveText(['Original', 'Ancient', 'Contemporary', 'Futuristic'])
@@ -135,12 +135,12 @@ test('four museum designs: chosen on the start card or with the Design button; e
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14), doorShut: Math.abs((M.museum as unknown as { group: { getObjectByName: (n: string) => { rotation: { y: number } } } }).group.getObjectByName('Door_L_Pivot').rotation.y) < 0.01 } })
   expect(r).toEqual({ design: 'original', portraits: 41, cases: 12, ruin: true, path: true, doorShut: true }) // no ruins in the Original
-  await page.goto('/museum/index.html?quality=simplified&design=contemporary')
+  await page.goto('/museum/classic.html?quality=simplified&design=contemporary')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14), doorShut: Math.abs((M.museum as unknown as { group: { getObjectByName: (n: string) => { rotation: { y: number } } } }).group.getObjectByName('Door_L_Pivot').rotation.y) < 0.01 } })
   expect(r).toEqual({ design: 'contemporary', portraits: 41, cases: 12, ruin: false, path: true, doorShut: true })
   // Futuristic: the same exhibits, plus the effects, with the owl hologram turning
-  await page.goto('/museum/index.html?quality=simplified&design=futuristic')
+  await page.goto('/museum/classic.html?quality=simplified&design=futuristic')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14), doorShut: Math.abs((M.museum as unknown as { group: { getObjectByName: (n: string) => { rotation: { y: number } } } }).group.getObjectByName('Door_L_Pivot').rotation.y) < 0.01 } })
   expect(r).toEqual({ design: 'futuristic', portraits: 41, cases: 12, ruin: false, path: true, doorShut: true })
@@ -159,7 +159,7 @@ test('quality: light under 760 px or with Lightweight mode; reduced motion opens
 })
 
 async function tour(page: Page, query: string) {
-  await page.goto(`/museum/index.html${query}`)
+  await page.goto(`/museum/classic.html${query}`)
   await expect(page.getByRole('button', { name: 'Take a guided tour' })).toBeEnabled({ timeout: 180_000 })
   await page.getByRole('button', { name: 'Take a guided tour' }).click()
   await expect(page.getByRole('region', { name: 'Guided tour' })).toBeVisible()
@@ -268,7 +268,7 @@ test('other visitors: people looking at the walls and strolling the halls (fewer
 })
 
 test('time of day and monsoon rain: the Time control, ?time= and ?rain=1 (no falling rain in the light tier)', async ({ page }) => {
-  await page.goto('/museum/index.html?time=midday&rain=1')
+  await page.goto('/museum/classic.html?time=midday&rain=1')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 180_000 })
   const s = await S(page)
   expect(s.time).toBe('midday')

@@ -26,6 +26,12 @@ Add `&clean=1` to any scene URL to hide the interface and see only the 3D design
 
 ## The museum (design/museum)
 
+**Since 2026-12-04 the site opens the optimized museum** (`index.html` + `app/`, content from `<version>/museum-content.json`,
+versions in `contemporary/` and `futuristic/`; see docs/progress.md). Switch with the toggle or `?v=futuristic`; the language
+button (English ⇄ Sinhala, remembered); Morning / Sunset / Night in the contemporary version; `?debug=1` shows FPS and draw
+calls. The page described below is kept as `classic.html` (four designs, the rigged-visitor tour).
+
+
 The Blender-built CSP museum as a three.js kit (r187, Draco glTF) and the visit through it (`index.html`):
 - the guided tour with the rigged visitor and narration;
 - free walk in eye or visitor view;

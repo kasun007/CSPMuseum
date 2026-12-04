@@ -1,0 +1,127 @@
+import { expect, test, type Page } from '@playwright/test'
+
+/* The optimized museum (design/museum/index.html): versions, streaming, controls, hotspots, CSP books, tour, language.
+   SwiftShader renders slowly, so the pages run with reduced motion (glides arrive at once) and no ambient occlusion. */
+
+type St = { x: number; y: number; z: number; gliding: boolean; hall: number; loaded: string[]; doors: number; tour: number; panel: string | null; ao: boolean; sound: boolean }
+type W = { __museum: { state: () => St; stats: () => { calls: number; fps: number }; lang: string; version: string; time: string
+  content: { halls: { hotspots: unknown[] }[]; library: { cspBooks: unknown[] }; tour: { title: { en: string; si: string } }[] }
+  place: (eye: number[], look?: number[]) => void; openHotspot: (h: unknown) => void; openCspBook: (b: unknown) => void; goPlace: (id: string) => void
+  scene: { getObjectByName: (n: string) => { quaternion: { y: number }; visible: boolean } | undefined }; areas: { isReady: (k: string) => boolean } } }
+const S = (page: Page) => page.evaluate(() => (window as unknown as W).__museum.state())
+const mobile = (page: Page) => (page.viewportSize()?.width ?? 1440) < 760
+
+async function open(page: Page, query = '') {
+  const errors: string[] = []
+  page.on('pageerror', (e) => errors.push(e.message))
+  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
+  page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`) })
+  await page.goto(`/museum/index.html?reduced=1&ao=0${query}`)
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  return errors
+}
+
+test('loads the entrance first, then the rest in the background; no console errors or 404s', async ({ page }) => {
+  const errors = await open(page)
+  await expect(page.locator('#loading')).toHaveCount(0, { timeout: 10_000 })   // faded and removed
+  await expect(page.locator('#whereName')).toHaveText('Entrance')
+  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,hall-1,library,rotunda')
+  const s = await S(page)
+  expect(s.y).toBeCloseTo(0, 0) // on the forecourt
+  expect(errors).toEqual([])
+})
+
+test('version switch: the toggle reloads with ?v=futuristic, which also loads future-effects.glb', async ({ page }) => {
+  await open(page)
+  if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
+  await page.getByRole('radio', { name: 'Futuristic' }).click()
+  await expect(page).toHaveURL(/v=futuristic/)
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('future-effects')), { timeout: 200_000 }).toBe(true)
+  expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('futuristic')
+})
+
+test('language: Sinhala labels from museum-content.json, remembered after a reload', async ({ page }) => {
+  await open(page)
+  if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
+  await page.getByRole('button', { name: 'සිංහල' }).click()
+  await expect(page.locator('#goBtn')).toHaveText('යන්න')
+  await expect(page.locator('#tourBtn')).toHaveText('මඟපෙන්වන චාරිකාව')
+  await page.reload()
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  await expect(page.locator('#goBtn')).toHaveText('යන්න')
+  expect(await page.evaluate(() => document.documentElement.lang)).toBe('si')
+})
+
+test('a philosopher hotspot: glide to it, then the panel (name, dates, hall intro, stand-in note); Esc closes it', async ({ page }) => {
+  await open(page)
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('hall-1')), { timeout: 200_000 }).toBe(true)
+  await page.evaluate(() => { const M = (window as unknown as W).__museum; M.openHotspot(M.content.halls[0].hotspots[1]) })
+  await expect(page.locator('#panelTitle')).toHaveText('Socrates', { timeout: 60_000 })
+  await expect(page.locator('#panelSub')).toHaveText('c. 470 – 399 BCE')
+  await expect(page.locator('#panelNote')).toContainText('stand-in')
+  const s = await S(page)
+  expect(s.x).toBeCloseTo(4.2, 1); expect(s.z).toBeCloseTo(48, 1); expect(s.y).toBeCloseTo(1.6, 1)
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#panel')).toBeHidden()
+})
+
+test('a CSP book in the library: its cover, both titles and a csp.lk link in a new tab', async ({ page }) => {
+  await open(page)
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
+  await page.evaluate(() => { const M = (window as unknown as W).__museum; M.openCspBook(M.content.library.cspBooks[1]) })
+  await expect(page.locator('#panelTitle')).toHaveText('Being and Thought', { timeout: 60_000 })
+  await expect(page.locator('#panelSub')).toHaveText('පැවැත්ම සහ සිතීම')
+  await expect(page.locator('#panelImg')).toHaveAttribute('src', /textures\/books\/being-and-thinking\.jpeg$/)
+  const a = page.getByRole('link', { name: 'Read more on csp.lk' })
+  await expect(a).toHaveAttribute('href', 'https://csp.lk/en/books/index.html')
+  await expect(a).toHaveAttribute('target', '_blank')
+  expect((await S(page)).y).toBeCloseTo(1.6, 1)
+})
+
+test('guided tour: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {
+  await open(page)
+  await page.getByRole('button', { name: 'Guided tour' }).click()
+  await expect(page.locator('#tourBar')).toBeVisible()
+  await expect(page.locator('#tourTitle')).toHaveText('Colombo School of Philosophy')
+  await page.getByRole('button', { name: 'Next' }).click()
+  await expect(page.locator('#tourTitle')).toHaveText('The Rotunda')
+  await expect.poll(async () => (await S(page)).z, { timeout: 60_000 }).toBeCloseTo(17, 0)
+  await page.getByRole('button', { name: 'Exit tour' }).click()
+  await expect(page.locator('#tourBar')).toBeHidden()
+})
+
+test('walking: walls stop the visitor; the doors open only when the visitor reaches them', async ({ page }) => {
+  test.skip(mobile(page), 'keyboard walking is a desktop control')
+  await open(page)
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('hall-1')), { timeout: 200_000 }).toBe(true)
+  await page.evaluate(() => (window as unknown as W).__museum.place([-5.5, 3.2, 62], [-9, 3.2, 62]))
+  await page.locator('#c').focus()
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(12_000); await page.keyboard.up('KeyW')
+  const s = await S(page)
+  expect(s.x).toBeGreaterThan(-7.0) // the wall's face is at x = -7
+  expect(s.y).toBeCloseTo(1.6, 1)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 1.6, -9], [0, 3, 10]))
+  await page.waitForTimeout(3000)
+  expect((await S(page)).doors).toBeLessThan(0.05)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.1, 1.6], [0, 3, 10]))
+  await expect.poll(async () => (await S(page)).doors, { timeout: 60_000 }).toBeGreaterThan(0.9)
+})
+
+test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: the mini-map and Go to menu', async ({ page }) => {
+  await open(page)
+  if (mobile(page)) {
+    await expect(page.locator('#joy')).toBeVisible()
+    await expect(page.locator('#map')).toBeHidden()
+    await expect(page.locator('#soundBtn')).toBeHidden()
+    await page.getByRole('button', { name: 'More settings' }).click()
+    await expect(page.locator('#soundBtn')).toBeVisible()
+  } else {
+    await expect(page.locator('#joy')).toBeHidden()
+    await expect(page.locator('#map')).toBeVisible()
+    await page.getByRole('button', { name: 'Go to' }).click()
+    await page.locator('#goMenu').getByRole('button', { name: /Library/ }).click()
+    await expect.poll(async () => (await S(page)).x, { timeout: 60_000 }).toBeCloseTo(13, 0)
+    await expect(page.locator('#whereName')).toHaveText('Library')
+  }
+})
