@@ -93,9 +93,28 @@ em.g{color:var(--accent);font-style:normal}
 }
 @media (prefers-reduced-motion:reduce){#loading,#intro{transition:none}}
 </style>
+<!-- the import map must come before any module or modulepreload, or a reload cannot resolve "three" -->
 <script type="importmap">
-{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }
+{ "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
+<script>
+  // start the big downloads at once (they would otherwise wait for every module and the content file)
+  (function () {
+    var v = new URLSearchParams(location.search).get('v') === 'contemporary' ? 'contemporary' : 'futuristic';
+    // the entrance first (the sky and everything else start once it is in)
+    [[v + '/museum-content.json', 'high'], [v + '/entrance.glb', 'high']].forEach(function (f) {
+      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.href = f[0]; l.crossOrigin = 'anonymous'; l.fetchPriority = f[1]; document.head.appendChild(l);
+    });
+  })();
+</script>
+<link rel="modulepreload" href="vendor/three/three.module.min.js"><link rel="modulepreload" href="vendor/three/three.core.min.js">
+<link rel="modulepreload" href="app/main.js"><link rel="modulepreload" href="app/areas.js"><link rel="modulepreload" href="app/environment.js">
+<link rel="modulepreload" href="app/controls.js"><link rel="modulepreload" href="app/collision.js"><link rel="modulepreload" href="app/effects.js">
+<link rel="modulepreload" href="app/optimize.js"><link rel="modulepreload" href="app/wind.js"><link rel="modulepreload" href="app/i18n.js"><link rel="modulepreload" href="app/audio.js">
+<link rel="modulepreload" href="vendor/three/addons/loaders/GLTFLoader.js"><link rel="modulepreload" href="vendor/three/addons/loaders/DRACOLoader.js">
+<link rel="modulepreload" href="vendor/three/addons/loaders/HDRLoader.js"><link rel="modulepreload" href="vendor/three/addons/utils/BufferGeometryUtils.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/EffectComposer.js"><link rel="modulepreload" href="vendor/three/addons/postprocessing/GTAOPass.js">
+<link rel="modulepreload" href="vendor/three/addons/postprocessing/UnrealBloomPass.js">
 </head>
 <body>
 <canvas id="c" tabindex="0" aria-label="The museum in 3D"></canvas>

@@ -26,6 +26,7 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
   const manager = new THREE.LoadingManager();
   manager.onProgress = (url, loaded, total) => onProgress && onProgress(url, loaded, total);
   const draco = new DRACOLoader(manager).setDecoderPath('vendor/three/addons/libs/draco/');
+  draco.preload();   // fetch the decoder now, while entrance.glb downloads
   const loader = new GLTFLoader(manager).setDRACOLoader(draco);
   loader.register(missingTextures);
   const halls = content.halls.map((h, i) => ({ id: h.id, file: h.file, k: i + 1, entry: new THREE.Vector3(...h.entry),

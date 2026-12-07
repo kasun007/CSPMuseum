@@ -23,6 +23,8 @@ const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoin
 const MOBILE = TOUCH || innerWidth < 760;
 const V3 = (a, b, c) => Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : new THREE.Vector3(a, b, c);
 const t0 = performance.now();
+const mark = n => performance.mark('csp:' + n);   // loading stages, for measuring (see window.__museum.timings())
+mark('start');
 
 // ---- renderer, scene, camera --------------------------------------------------------------------
 const canvas = $('c');
@@ -39,6 +41,7 @@ const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 900);
 
 const content = await fetch(BASE + 'museum-content.json').then(r => r.json());
+mark('content');
 const i18n = createI18n(content);
 const VER = content.versions[VERSION];
 const EYE = content.eyeHeight || 1.6;
@@ -51,8 +54,8 @@ const mixers = new Map();   // name → AnimationMixer (future effects, birds, p
 
 // ---- loading screen --------------------------------------------------------------------------------
 $('loadEn').textContent = content.ui.en.loading; $('loadSi').textContent = content.ui.si.loading;
-let pEntrance = 0, pSky = 0;
-const bar = () => { $('bar').firstElementChild.style.width = `${Math.round((pEntrance * 0.85 + pSky * 0.15) * 100)}%`; };
+let pEntrance = 0;
+const bar = () => { $('bar').firstElementChild.style.width = `${Math.round(pEntrance * 100)}%`; };
 
 // ---- areas --------------------------------------------------------------------------------------------
 const doors = { L: null, R: null, open: 0 };
@@ -63,7 +66,9 @@ const areas = createAreas({
 });
 
 const RECEIVE = /Floor|Forecourt|Landscape_Field|Lawn|Path|^Step_\d|Stylobate|Kerb|Rug|^Mosaic_|Rotunda_Compass|Passage/;
+const later = [];   // loads that wait until the first view is up (so they do not compete with the entrance)
 function processArea(key, gltf) {
+  mark(key + ':loaded');
   const root = gltf.scene;
   ['Rotunda_Haze', 'Moon_Disc'].forEach(n => { const o = root.getObjectByName(n); if (o) o.removeFromParent(); });
   root.traverse(o => {
@@ -90,10 +95,13 @@ function processArea(key, gltf) {
     doors.L = root.getObjectByName('Door_L_Pivot'); doors.R = root.getObjectByName('Door_R_Pivot');
     // the realistic trees' bark lost its textures in the optimized export: give it the willow bark it was made with
     const bark = new Set(); root.traverse(o => { if (o.isMesh && o.material.name === 'M_Bark_Real' && !o.material.map) bark.add(o.material); });
-    if (bark.size) {
-      const tl = new THREE.TextureLoader(), map = tl.load('assets/textures/bark_willow_02_diff_1k.jpg'), nor = tl.load('assets/textures/bark_willow_02_nor_gl_1k.jpg');
-      map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
-      bark.forEach(m => { m.map = map; m.normalMap = nor; m.color.set(0xffffff); m.needsUpdate = true; });
+    if (bark.size) {   // a plain bark brown first; the texture comes after the first view (it is not needed to start)
+      bark.forEach(m => { m.color.set(0x5a4636); });
+      later.push(() => {
+        const tl = new THREE.TextureLoader(), map = tl.load('assets/textures/bark_willow_02_diff_1k.jpg'), nor = tl.load('assets/textures/bark_willow_02_nor_gl_1k.jpg');
+        map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
+        bark.forEach(m => { m.map = map; m.normalMap = nor; m.color.set(0xffffff); m.needsUpdate = true; });
+      });
     }
     instanceRepeats(root, { skip: o => /^Door_/.test(o.name) });
   }
@@ -119,8 +127,9 @@ function processArea(key, gltf) {
   collision.register(key, root, m => /^Bush_.*Leaves/.test(m.name));   // bushes are solid; tree crowns are not
   // then draw the static meshes one per material (the originals stay, hidden, for collisions and clicks)
   if (key !== 'future-effects') mergeStatic(root, { skip: o => /^Door_|^Medallion_|^Rotunda_Compass|^CSP_Book_\d|^Lamp_Globe/.test(o.name) });
-  if (key === 'entrance' || key === 'rotunda') placePlaques();
+  if (key === 'rotunda') placePlaques();
   updateMarkers();
+  mark(key + ':processed');
 }
 
 // ---- the CSP logo plaque (extras/csp-logo-plaque.glb) in the rotunda floor; on the pediment only if the export still has
@@ -213,19 +222,19 @@ const people = [
   { file: 'assets/people/kid.glb', hall: 'hall-1', at: [-1.6, 66], face: [-7.6, 64], clip: 'Kid_Idle' },
   { file: 'assets/people/teacher.glb', hall: 'hall-2', at: [-4.9, 97], face: [-7.6, 97], clip: 'Read' },
 ];
-for (const p of people) gltfLoader.loadAsync(p.file).then(g => {
+later.push(() => { for (const p of people) gltfLoader.loadAsync(p.file).then(g => {
   const fl = content.floorHeight.inside;
   p.obj = g.scene; mergeSiblings(p.obj); p.obj.position.set(p.at[0], fl, p.at[1]);
   p.obj.rotation.y = Math.atan2(p.face[0] - p.at[0], p.face[1] - p.at[1]);   // the models face +z
   p.obj.visible = false; scene.add(p.obj);
   const clip = g.animations.find(a => a.name === p.clip) || g.animations.find(a => a.name === 'Idle');
   if (clip) { p.mixer = new THREE.AnimationMixer(p.obj); const a = p.mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
-}).catch(() => console.warn(`${p.file} could not be loaded`));
+}).catch(() => console.warn(`${p.file} could not be loaded`)); });
 
 // ---- the visitor: the person you walk with (third person, the default); "Eye view" switches to first person ------------
 const avatar = new THREE.Group(); avatar.name = 'Visitor'; avatar.visible = false; scene.add(avatar);
 const AV = { mixer: null, walk: null, idle: null, m: 0 };
-gltfLoader.loadAsync('assets/people/visitor.glb').then(g => {
+const loadVisitor = () => gltfLoader.loadAsync('assets/people/visitor.glb').then(g => {
   const model = g.scene; mergeSiblings(model);
   model.rotation.y = Math.PI;   // modelled facing +z; the visitor walks towards −z at yaw 0
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
@@ -238,10 +247,10 @@ let thirdPerson = true; try { thirdPerson = localStorage.getItem('csp-view') !==
 
 // ---- birds (birds.glb): play every clip, looping; only outdoors -------------------------------------------
 let birds = null;
-gltfLoader.loadAsync(BASE + (content.birds && content.birds.file || 'birds.glb')).then(g => {
+later.push(() => gltfLoader.loadAsync(BASE + (content.birds && content.birds.file || 'birds.glb')).then(g => {
   birds = g.scene; birds.name = 'Birds'; scene.add(birds);
   const mx = new THREE.AnimationMixer(birds); g.animations.forEach(c => mx.clipAction(c).setLoop(THREE.LoopRepeat).play()); mixers.set('birds', mx);
-}).catch(() => console.warn('birds.glb could not be loaded'));
+}).catch(() => console.warn('birds.glb could not be loaded')));
 
 // ---- controls -------------------------------------------------------------------------------------------
 const controls = createControls({ camera, canvas, collision, eyeHeight: EYE, touch: TOUCH, reduced: REDUCED,
@@ -504,8 +513,12 @@ addEventListener('keydown', e => {
 addEventListener('pointerdown', () => audio.firstGesture(), { once: true });
 
 // ---- start: the entrance and the sky first, then the loading screen fades ------------------------------------------
-const firstSky = env.setTime(timeKey).then(() => { pSky = 1; bar(); });
-const [entranceOk] = await Promise.all([areas.load('entrance.glb', f => { pEntrance = f; bar(); }), firstSky.catch(e => console.error('The sky could not be loaded', e))]);
+// the entrance first, on its own (it is what the visitor sees); then the sky and the visitor. The museum shows as soon as
+// the entrance is in, with a plain sky of the right colour until the real one arrives.
+env.interim(VERSION === 'futuristic' || timeKey === 'night');
+const entranceOk = await areas.load('entrance.glb', f => { pEntrance = f; bar(); });
+const skyIn = env.setTime(timeKey).then(() => mark('sky')).catch(e => console.error('The sky could not be loaded', e));
+loadVisitor();
 if (!entranceOk) {
   $('loadEn').textContent = 'The museum could not be loaded. Please check your connection and reload the page.';
   $('loadSi').textContent = '';
@@ -515,9 +528,15 @@ controls.place(V3(content.spawn.position), V3(content.spawn.lookAt));
 renderBar();
 $('hud').hidden = false; $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
 const firstViewMs = Math.round(performance.now() - t0);
+mark('hud');
+requestAnimationFrame(() => requestAnimationFrame(() => mark('first-frame')));
 requestAnimationFrame(() => requestAnimationFrame(() => $('loading').classList.add('done')));
 setTimeout(() => $('loading').remove(), 1200);
-areas.startBackground();
+// then the rest: the sky first (it changes the whole view), then the other areas, then the extras
+Promise.race([skyIn, new Promise(r => setTimeout(r, 4000))]).then(() => {
+  areas.startBackground();
+  setTimeout(() => later.splice(0).forEach(f => f()), 300);
+});
 
 // ---- draw only the areas that can be seen from where the visitor is ----------------------------------------------------
 function cullAreas(f, hall) {
@@ -600,6 +619,7 @@ window.__museum = {
   state: () => ({ x: controls.feet.x, y: controls.feet.y, z: controls.feet.z, gliding: controls.gliding, hall: areas.hallAt(controls.feet.z),
     loaded: [...areas.areas.entries()].filter(([, a]) => a.status === 'ready').map(([k]) => k), doors: doors.open, tour: tourOn ? tourI : -1,
     panel: $('panel').hidden ? null : $('panelTitle').textContent, ao: effects.ao, sound: audio.on, view: controls.third ? 'visitor' : 'eye', avatar: avatar.visible && avatar.children.length > 0 }),
+  timings: () => performance.getEntriesByType('mark').filter(m => m.name.startsWith('csp:')).map(m => [m.name.slice(4), Math.round(m.startTime)]),
   goPlace, openHotspot, openCspBook, startTour, stopTour,
   travelTo: ([x, z]) => controls.travel(route(controls.feet, new THREE.Vector3(x, floorY(z), z))),   // as a floor click does
   routeTo: ([x, z]) => route(controls.feet, new THREE.Vector3(x, floorY(z), z)).map(v => [v.x, v.z]),

@@ -12,6 +12,7 @@
 //   and light the lamp globes at night (Night uses the futuristic version's night sky). Futuristic: always night.
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const SUNSET_SKY = 'contemporary/sky/belfast_sunset_puresky_1k.hdr';
 const NIGHT_SKY = 'futuristic/sky/qwantani_night_puresky_1k.hdr';
@@ -84,5 +85,14 @@ export function createEnvironment({ scene, renderer, mobile, shadows = true }) {
     if (cur) material.emissiveIntensity = material.userData.baseEmissive * (0.08 + cur.lamps * 0.37);
   }
 
-  return { setTime, update, addLamp, sun, get key() { return key; }, loadSky };
+  /** a plain sky and simple image-based light until the HDRI arrives (so the museum can show without waiting for it) */
+  function interim(night) {
+    if (scene.background && scene.background.isTexture) return;   // the real sky is already in
+    scene.background = new THREE.Color(night ? 0x141a28 : 0xcdb8a2);
+    const pm = new THREE.PMREMGenerator(renderer);
+    scene.environment = pm.fromScene(new RoomEnvironment(), 0.35).texture; pm.dispose();   // blurred: soft light, no bright reflections to bloom
+    cur = cur || TIMES[night ? 'night' : 'sunset'];
+  }
+
+  return { setTime, update, addLamp, interim, sun, get key() { return key; }, loadSky };
 }

@@ -440,3 +440,16 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - Collisions: three horizontal rays (knee 0.35, hip 0.72, chest 1.2 m) plus downward probes at the leading edge, so table tops, benches and case plinths block; the door leaves no longer block (they open as the visitor reaches them).
   - Clicks, hotspots, books, Go to and the tour travel like a walk: each leg that would cross furniture or a wall is replaced by a path round it (`collision.findPath`: A* on a 0.5 m grid, small solids by their boxes, walls by rays, then string-pulled with a line check that also probes low furniture); the visitor follows it with steering, speeds up gently and slows for the last metres. Short trips at walking pace (1.5 m/s); only long trips (over 25 m) cruise faster.
   - The person faces the way he walks (strafing turns him; backing up turns him round); walk and idle blend by the speed actually walked, and the walk's stride rate follows that speed (no sliding feet). Keyboard walking 1.5 m/s (Shift 3.4), gentler acceleration.
+- **Faster loading (2026-12-07):** first view measured with an empty cache (Apple M4; network emulated in Chrome):
+
+  | | before | after |
+  |---|---|---|
+  | local | 0.47 s | 0.22 s |
+  | 50 Mbit/s | 1.56 s | 0.99 s |
+  | 10 Mbit/s | 5.1 s | 3.7 s |
+
+  - The page head preloads `museum-content.json` and `entrance.glb` and modulepreloads the app's modules (after the import map, which must come first or a reload cannot resolve "three"); the Draco decoder is fetched while the entrance downloads (`DRACOLoader.preload()`).
+  - The entrance loads on its own; the museum shows as soon as it is in, with a plain sky (and blurred stand-in light) until the HDRI arrives; then the sky, the visitor, the other areas, and last the people, birds, the floor plaque and the bark texture (which used to compete with the entrance).
+  - three.js minified for the new page (`vendor/three/three.module.min.js` + `three.core.min.js`, made with esbuild from the r187 files: 0.77 MB instead of 2.1 MB); the classic page keeps the originals.
+  - `next.config.ts`: `/museum/*` is cached for an hour and then served from cache while revalidating (a week), instead of revalidating every file on every visit.
+  - Still the biggest single item: `entrance.glb` (3.9 MB futuristic, 4.9 MB contemporary).
