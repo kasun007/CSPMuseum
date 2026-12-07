@@ -9,7 +9,7 @@ export const EXTRA_EN = {
   philosopher: 'Philosopher', book: 'Primary text', cspBook: 'CSP publication',
   standIn: 'Portrait: stand-in — licensed portrait to come',
   keys: 'W A S D or arrows to walk · drag to look · click the floor or a marker to go there',
-  step: 'Stop', of: 'of', hall: 'Hall', more: 'More settings',
+  step: 'Stop', of: 'of', hall: 'Hall', more: 'More settings', eyeView: 'Eye view', visitorView: 'Visitor view',
 };
 
 export function createI18n(content) {

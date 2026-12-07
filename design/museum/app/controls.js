@@ -10,7 +10,8 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
   const vel = new THREE.Vector2();             // m/s on the ground (x, z)
   const keys = {};
   const joy = { x: 0, y: 0 };
-  let glide = null, enabled = true;
+  let glide = null, enabled = true, third = true, moving = 0;   // third: the camera follows the visitor from behind
+  const camPos = new THREE.Vector3(), camLook = new THREE.Vector3(); let camInit = false;
 
   // ---- input ----
   addEventListener('keydown', e => { if (e.target.closest && e.target.closest('input,textarea')) return; keys[e.code] = true; if (/Arrow|Space/.test(e.code) && e.target === canvas) e.preventDefault(); });
@@ -66,7 +67,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     if (g !== null && Math.abs(g - feet.y) < 0.8) feet.y = g;
     eyeY = feet.y + eyeHeight; vel.set(0, 0); glide = null;
     if (lookAt) face(lookAt, true);
-    apply(0);
+    camInit = false; apply(0);
   }
   function face(p, now) {
     const e = new THREE.Vector3(feet.x, feet.y + eyeHeight, feet.z);
@@ -92,7 +93,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
   const WALK = 2.2, RUN = 4.2;
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3();
   function update(dt) {
-    let moving = 0;
+    moving = 0;
     if (glide) {
       glide.t = Math.min(1, glide.t + dt / glide.dur);
       const k = ease(glide.t), p = glide.curve.getPointAt(k);
@@ -141,21 +142,40 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     const target = feet.y + eyeHeight;
     eyeY += (target - eyeY) * Math.min(1, dt * (target > eyeY ? 10 : 14));
     if (Math.abs(target - eyeY) > 1.5) eyeY = target;
-    bobAmt += ((reduced ? 0 : moving) - bobAmt) * Math.min(1, dt * 6);
+    bobAmt += ((reduced || third ? 0 : moving) - bobAmt) * Math.min(1, dt * 6);
     const prev = bob; bob += dt * 8.5 * Math.max(0.6, moving);
     if (moving > 0.1) { stride += dt; if (Math.floor(bob / Math.PI) !== Math.floor(prev / Math.PI) && onStep) onStep(moving); }
     apply(dt);
     return moving;
   }
-  function apply() {
-    const by = Math.sin(bob * 2) * 0.035 * bobAmt, bx = Math.cos(bob) * 0.022 * bobAmt;
-    camera.position.set(feet.x + Math.cos(yaw) * bx, eyeY + by, feet.z - Math.sin(yaw) * bx);
-    camera.rotation.set(-pitch, yaw, 0, 'YXZ');
+  const head = new THREE.Vector3(), want = new THREE.Vector3(), aim = new THREE.Vector3();
+  function apply(dt = 0) {
+    if (!third) {
+      const by = Math.sin(bob * 2) * 0.035 * bobAmt, bx = Math.cos(bob) * 0.022 * bobAmt;
+      camera.position.set(feet.x + Math.cos(yaw) * bx, eyeY + by, feet.z - Math.sin(yaw) * bx);
+      camera.rotation.set(-pitch, yaw, 0, 'YXZ');
+      camInit = false;
+      return;
+    }
+    // behind and a little above the visitor; looking down (pitch > 0) raises the camera, looking up lowers it
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), base = eyeY - eyeHeight;
+    head.set(feet.x, base + 1.55, feet.z);
+    const back = 3.3, up = THREE.MathUtils.clamp(0.75 + pitch * 1.6, 0.1, 2.4);
+    want.set(feet.x - fx * back, base + 1.55 + up, feet.z - fz * back);
+    // never through a wall: pull in to just short of whatever is between the head and the camera
+    const clip = collision.clearance ? collision.clearance(head, want) : null;
+    if (clip !== null) want.lerpVectors(head, want, Math.max(0.15, clip - 0.25) / head.distanceTo(want));
+    aim.set(feet.x + fx * 3, base + 1.35 - pitch * 3, feet.z + fz * 3);
+    if (!camInit || reduced) { camPos.copy(want); camLook.copy(aim); camInit = true; }
+    else { const k = 1 - Math.exp(-10 * dt); camPos.lerp(want, k); camLook.lerp(aim, 1 - Math.exp(-12 * dt)); if (clip !== null) camPos.copy(want); }
+    camera.position.copy(camPos); camera.lookAt(camLook);
   }
 
   return {
     feet, place, travel, face, update,
     get gliding() { return !!glide; }, stop() { glide = null; },
+    get third() { return third; }, set third(v) { third = v; camInit = false; apply(0); },
+    get moving() { return moving; }, get eyeY() { return eyeY; },
     get yaw() { return yaw; },
     set enabled(v) { enabled = v; },
   };

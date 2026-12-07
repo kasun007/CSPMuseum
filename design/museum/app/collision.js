@@ -59,5 +59,17 @@ export function createCollision() {
     return !blocked(a, d.divideScalar(len), len, 0.2);
   }
 
-  return { register, unregister, groundAt, blocked, lineClear, floors, solids, near };
+  /** distance from a (e.g. the visitor's head) towards b before something solid or a floor/ceiling is hit; null if clear */
+  const seg = new THREE.Vector3();
+  function clearance(a, b) {
+    seg.subVectors(b, a); const len = seg.length(); if (len < 0.01) return null;
+    box.setFromPoints([a, b]).expandByScalar(0.3);
+    const cands = solids.filter(e => e.b.intersectsBox(box)).map(e => e.m).concat(floors.filter(e => e.b.intersectsBox(box)).map(e => e.m));
+    if (!cands.length) return null;
+    ray.set(a, seg.divideScalar(len)); ray.far = len;
+    const hit = ray.intersectObjects(cands, false)[0];
+    return hit ? hit.distance : null;
+  }
+
+  return { register, unregister, groundAt, blocked, lineClear, clearance, floors, solids, near };
 }

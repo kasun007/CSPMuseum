@@ -128,3 +128,20 @@ test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: th
     await expect(page.locator('#whereName')).toHaveText('Library')
   }
 })
+
+test('the visitor: a person shown walking ahead of the camera (default), Eye view hides him; desktop map: a name for each section, click one to go there', async ({ page }) => {
+  await open(page)
+  await expect.poll(async () => ((await S(page)) as St & { avatar: boolean }).avatar, { timeout: 120_000 }).toBe(true)
+  expect(((await S(page)) as St & { view: string }).view).toBe('visitor')
+  if (mobile(page)) return
+  await page.getByRole('button', { name: 'Eye view' }).click()
+  expect(((await S(page)) as St & { view: string }).view).toBe('eye')
+  await expect(page.getByRole('button', { name: 'Visitor view' })).toBeVisible()
+  await page.getByRole('button', { name: 'Visitor view' }).click()
+  // the map: click the Library's name (beside the plan, at the library's height)
+  const box = (await page.locator('#mapCv').boundingBox())!
+  const y = await page.evaluate(() => { const c = document.getElementById('mapCv') as HTMLCanvasElement; return (8 + (31 + 62) * ((c.height - 16) / 410)) * (c.getBoundingClientRect().height / c.height) })
+  await page.mouse.click(box.x + box.width - 60, box.y + y)
+  await expect.poll(async () => (await S(page)).x, { timeout: 60_000 }).toBeGreaterThan(10)
+  await expect(page.locator('#whereName')).toHaveText('Library')
+})
