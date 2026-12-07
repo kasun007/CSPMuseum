@@ -254,9 +254,22 @@ const feetOf = eye => new THREE.Vector3(eye.x, floorY(eye.z), eye.z);
 // the way through the building: along the middle (x = 0), through the library door at z = 24
 const zone = p => (p.x > 10.6 && p.z > 14 && p.z < 34) ? 'lib' : p.z < -1.4 ? 'out' : 'in';
 const SPINE = [-8, -1.6, 8, 18, 30, 36.5, ...content.halls.flatMap(h => [h.entry[2], Math.max(h.bounds.min[2], h.bounds.max[2]) - 1.5])];
-function route(a, b) {
+function route(a, b) { return detour(a, spine(a, b)); }
+// each leg that runs into furniture or a wall is replaced by a path round it (collision.findPath)
+function detour(a, pts) {
+  const out = []; let from = a;
+  for (const p of pts) {
+    if (from.distanceTo(p) < 60 && Math.abs(from.y - p.y) < 0.5 && !collision.lineClear(from, p)) {
+      const path = collision.findPath(from, p);
+      if (path) out.push(...path.slice(1, -1));
+    }
+    out.push(p); from = p;
+  }
+  return out;
+}
+function spine(a, b) {
   const za = zone(a), zb = zone(b), pts = [];
-  if (za === zb && (za !== 'in' || Math.abs(a.z - b.z) < 30) && collision.lineClear(a, b)) return [b];
+  if (za === zb && (za !== 'in' || Math.abs(a.z - b.z) < 30)) return [b];
   if (za === 'lib') pts.push(new THREE.Vector3(13, 1.6, 24), new THREE.Vector3(5, 1.6, 24));
   else if (za === 'out' && (Math.abs(a.x) > 2.5)) pts.push(new THREE.Vector3(0, 0, Math.min(a.z, -8)));
   const from = za === 'lib' ? 24 : a.z, to = zb === 'lib' ? 24 : b.z;
@@ -271,7 +284,7 @@ function route(a, b) {
 function goTo(eye, lookAt, opts = {}) {
   const target = feetOf(eye);
   areas.prefetch(target);   // start loading the destination now
-  controls.travel(route(controls.feet, target), { lookAt, locked: true, speed: 7, ...opts });
+  controls.travel(route(controls.feet, target), { lookAt, locked: true, speed: 6, ...opts });
 }
 
 // ---- clicks and taps ----------------------------------------------------------------------------------------
@@ -290,7 +303,7 @@ function tap(x, y) {
   if (collision.floors.some(e => e.m === o)) {
     const p = hit.point.clone();
     if (p.distanceTo(controls.feet) < 0.6) return;
-    controls.travel(route(controls.feet, p), { speed: 3.2 });
+    controls.travel(route(controls.feet, p));
   }
 }
 function openHotspot(hs) {
@@ -299,7 +312,7 @@ function openHotspot(hs) {
 }
 function openCspBook(b, at) {   // stand in front of the book (on the door side), facing it
   const p = b.at || V3(b.place), stand = new THREE.Vector3(p.x - 2.0, 1.6 + EYE, p.z);
-  goTo(stand, at || p, { done: () => showBook(b), speed: 4 });
+  goTo(stand, at || p, { done: () => showBook(b) });
 }
 
 // ---- panels -------------------------------------------------------------------------------------------------
@@ -527,9 +540,11 @@ renderer.setAnimationLoop(() => {
   const f = controls.feet;
   avatar.visible = controls.third;
   if (avatar.visible) {
-    avatar.position.set(f.x, controls.eyeY - EYE, f.z); avatar.rotation.y = controls.yaw;
-    AV.m += (Math.min(1, moving) - AV.m) * Math.min(1, dt * 8);
-    if (AV.walk) { AV.walk.setEffectiveWeight(AV.m); AV.walk.timeScale = Math.max(0.6, moving); }
+    avatar.position.set(f.x, controls.eyeY - EYE, f.z); avatar.rotation.y = controls.bodyYaw;   // he faces the way he walks
+    // legs that match the ground: blend walk/idle by the speed actually walked, the stride rate from that speed
+    const sp = controls.speed;
+    AV.m += (THREE.MathUtils.smoothstep(sp, 0.05, 0.6) - AV.m) * Math.min(1, dt * 6);
+    if (AV.walk) { AV.walk.setEffectiveWeight(AV.m); AV.walk.timeScale = THREE.MathUtils.clamp(sp / 1.35, 0.55, 2.4); }
     if (AV.idle) AV.idle.setEffectiveWeight(1 - AV.m);
     if (AV.mixer) AV.mixer.update(REDUCED ? 0 : dt);
   }
@@ -586,5 +601,7 @@ window.__museum = {
     loaded: [...areas.areas.entries()].filter(([, a]) => a.status === 'ready').map(([k]) => k), doors: doors.open, tour: tourOn ? tourI : -1,
     panel: $('panel').hidden ? null : $('panelTitle').textContent, ao: effects.ao, sound: audio.on, view: controls.third ? 'visitor' : 'eye', avatar: avatar.visible && avatar.children.length > 0 }),
   goPlace, openHotspot, openCspBook, startTour, stopTour,
+  travelTo: ([x, z]) => controls.travel(route(controls.feet, new THREE.Vector3(x, floorY(z), z))),   // as a floor click does
+  routeTo: ([x, z]) => route(controls.feet, new THREE.Vector3(x, floorY(z), z)).map(v => [v.x, v.z]),
   place: (eye, look) => controls.place(V3(eye), look ? V3(look) : null),
 };

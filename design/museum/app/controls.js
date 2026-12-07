@@ -67,6 +67,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     if (g !== null && Math.abs(g - feet.y) < 0.8) feet.y = g;
     eyeY = feet.y + eyeHeight; vel.set(0, 0); glide = null;
     if (lookAt) face(lookAt, true);
+    bodyYaw = yaw; heading.set(-Math.sin(yaw), 0, -Math.cos(yaw));
     camInit = false; apply(0);
   }
   function face(p, now) {
@@ -76,68 +77,111 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     if (now) { yaw = ty; pitch = tp; } return { ty, tp };
   }
   /**
-   * Glide along points (feet positions, the last is the destination), easing in and out; at the end face lookAt.
-   * locked: dragging to look does not cancel it (the tour and Go to).
+   * Travel along points (feet positions, the last is the destination) the way a person walks there: following the
+   * route, steering round anything in the way (tables, cases, benches), speeding up gently and slowing for the last
+   * metres; at the end face lookAt. Short trips are at walking pace; long ones (Go to, the tour) cruise faster.
+   * locked: dragging to look does not cancel it.
    */
-  function travel(points, { lookAt = null, speed = 4, locked = false, done = null } = {}) {
+  function travel(points, { lookAt = null, speed = 2, locked = false, done = null } = {}) {
     const pts = [feet.clone(), ...points.map(p => p.clone())];
+    const end = pts[pts.length - 1];
+    if (reduced) {   // reduced motion: arrive at once
+      feet.copy(end); const g = collision.groundAt(feet.x, feet.z, end.y, 0.8); if (g !== null && Math.abs(g - end.y) < 0.8) feet.y = g;
+      eyeY = feet.y + eyeHeight; vel.set(0, 0); glide = null;
+      if (lookAt) face(lookAt, true); else bodyYaw = yaw;
+      camInit = false; done && done(); return;
+    }
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.3);
     const len = curve.getLength();
-    const dur = reduced ? 0.01 : THREE.MathUtils.clamp(len / speed, 0.6, 9);
-    const start = face(lookAt || pts[pts.length - 1].clone().setY(feet.y + eyeHeight));
-    glide = { curve, t: 0, dur, lookAt, locked, done, yaw0: yaw, pitch0: pitch, end: start };
+    const cruise = len > 25 ? THREE.MathUtils.clamp(len / 12, WALK, Math.max(WALK, speed)) : WALK;
+    glide = { curve, len, u: 0, v: Math.hypot(vel.x, vel.y), cruise, end, lookAt, locked, done, stuck: 0,
+      endFace: lookAt ? face(lookAt) : null };
+    vel.set(0, 0);
   }
-  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const angLerp = (a, b, k) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
+  const STEER = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75];
 
-  const WALK = 2.2, RUN = 4.2;
-  const dir = new THREE.Vector3(), tmp = new THREE.Vector3();
+  /** one step of `len` along dir (unit), sliding or steering round obstacles; returns the distance actually moved */
+  function stepAlong(d, len, steer) {
+    let use = d;
+    if (collision.blocked(feet, d, len)) {
+      use = null;
+      if (steer) for (const a of STEER) { const c = Math.cos(a), s2 = Math.sin(a); tmp.set(d.x * c - d.z * s2, 0, d.x * s2 + d.z * c); if (!collision.blocked(feet, tmp, len)) { use = tmp.clone(); break; } }
+      else {   // keys: slide along the wall
+        const ax = new THREE.Vector3(Math.sign(d.x) || 1, 0, 0), az = new THREE.Vector3(0, 0, Math.sign(d.z) || 1);
+        const mx = Math.abs(d.x) * len, mz = Math.abs(d.z) * len;
+        const okX = mx > 1e-4 && !collision.blocked(feet, ax, mx), okZ = mz > 1e-4 && !collision.blocked(feet, az, mz);
+        if (okX || okZ) use = new THREE.Vector3(okX ? d.x : 0, 0, okZ ? d.z : 0).normalize();
+      }
+      if (!use) return 0;
+    }
+    const nx = feet.x + use.x * len, nz = feet.z + use.z * len;
+    const g = collision.groundAt(nx, nz, feet.y);
+    // no floor there, a step too high, a drop (keep visitors on the ground), or a hall that has not loaded yet
+    if (g === null || g - feet.y > 0.55 || feet.y - g > 0.6 || !canEnter(nx, nz)) return 0;
+    feet.set(nx, g, nz); heading.copy(use);
+    return len;
+  }
+
+  const WALK = 1.5, RUN = 3.4;   // m/s: an unhurried museum walk, and Shift
+  const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
+  let bodyYaw = 0, speed = 0;
   function update(dt) {
     moving = 0;
+    last.copy(feet);
     if (glide) {
-      glide.t = Math.min(1, glide.t + dt / glide.dur);
-      const k = ease(glide.t), p = glide.curve.getPointAt(k);
-      const g = collision.groundAt(p.x, p.z, p.y, 0.7);
-      feet.set(p.x, g !== null && Math.abs(g - p.y) < 0.8 ? g : p.y, p.z);   // the floor may not be loaded yet: keep the path's height
-      // turn: towards the way ahead, then (in the second half) towards the target
-      const ahead = glide.curve.getPointAt(Math.min(1, k + 0.05));
-      const along = glide.t < 0.98 && ahead.distanceTo(p) > 0.05 ? Math.atan2(-(ahead.x - p.x), -(ahead.z - p.z)) : glide.end.ty;
-      const w = THREE.MathUtils.smoothstep(glide.t, 0.45, 1);
-      yaw = angLerp(yaw, angLerp(along, glide.end.ty, w), Math.min(1, dt * 5));
-      pitch += ((glide.lookAt ? glide.end.tp * w : 0) - pitch) * Math.min(1, dt * 4);
-      moving = glide.t < 1 ? Math.min(1, glide.curve.getLength() / glide.dur / WALK) : 0;
-      if (glide.t >= 1) { const d = glide.done; if (glide.lookAt) face(glide.lookAt, true); glide = null; d && d(); }
+      const G = glide;
+      // a "carrot" on the route about 1.2 m ahead of the visitor
+      let carrot = G.curve.getPointAt(G.u);
+      while (G.u < 1 && Math.hypot(carrot.x - feet.x, carrot.z - feet.z) < 1.2) { G.u = Math.min(1, G.u + 0.3 / Math.max(1, G.len)); carrot = G.curve.getPointAt(G.u); }
+      const toEnd = Math.hypot(G.end.x - feet.x, G.end.z - feet.z);
+      const want = Math.min(G.cruise, Math.max(0.3, toEnd * 1.3));   // slow down over the last metres
+      G.v += (want - G.v) * Math.min(1, dt * 2.2);                     // and speed up gently
+      dir.set(carrot.x - feet.x, 0, carrot.z - feet.z);
+      const dl = dir.length();
+      let moved = 0;
+      if (dl > 0.01) {
+        dir.divideScalar(dl);
+        const len = Math.min(G.v * dt, G.u >= 1 ? toEnd : Infinity);
+        moved = stepAlong(dir, len, true);
+        if (!moved && collision.groundAt(feet.x + dir.x * len, feet.z + dir.z * len, feet.y) === null) {   // the floor ahead is not loaded yet: follow the route's own height
+          const nx = feet.x + dir.x * len, nz = feet.z + dir.z * len;
+          feet.set(nx, carrot.y, nz); heading.copy(dir); moved = len;
+        }
+      }
+      G.stuck = moved < G.v * dt * 0.2 ? G.stuck + dt : 0;
+      // turn towards the way ahead; near the end, towards what is being visited
+      const near = THREE.MathUtils.smoothstep(2.5 - toEnd, 0, 2.5);
+      const ahead = Math.atan2(-heading.x, -heading.z);
+      const ty = G.endFace ? angLerp(ahead, G.endFace.ty, near) : ahead;
+      yaw = angLerp(yaw, ty, Math.min(1, dt * 3.5));
+      pitch += ((G.endFace ? G.endFace.tp * near : 0) - pitch) * Math.min(1, dt * 3);
+      if ((G.u >= 1 && toEnd < 0.06) || G.stuck > 1.5) {
+        const d = G.done; glide = null; if (G.lookAt) face(G.lookAt, true);
+        d && d();
+      }
     } else if (enabled) {
       const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
       const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
-      yaw += ((keys.ArrowLeft || keys.KeyQ ? 1 : 0) - (keys.ArrowRight || keys.KeyE ? 1 : 0)) * 1.7 * dt;
+      yaw += ((keys.ArrowLeft || keys.KeyQ ? 1 : 0) - (keys.ArrowRight || keys.KeyE ? 1 : 0)) * 1.6 * dt;
       const sp = keys.ShiftLeft || keys.ShiftRight ? RUN : WALK;
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       let tx = (fx * f - fz * s), tz = (fz * f + fx * s);
       const tl = Math.hypot(tx, tz); if (tl > 1) { tx /= tl; tz /= tl; }
-      const acc = tl > 0.01 ? 7 : 9;   // speed up a little slower than slowing down
+      const acc = tl > 0.01 ? 4.5 : 7;   // speed up gently, stop a little quicker
       vel.x += (tx * sp - vel.x) * Math.min(1, dt * acc);
       vel.y += (tz * sp - vel.y) * Math.min(1, dt * acc);
       const v = vel.length();
       if (v > 0.02) {
-        const step = v * dt;
         dir.set(vel.x / v, 0, vel.y / v);
-        let mx = dir.x * step, mz = dir.z * step;
-        if (collision.blocked(feet, dir, step)) {   // slide along the wall
-          const ax = tmp.set(Math.sign(dir.x) || 1, 0, 0), az = new THREE.Vector3(0, 0, Math.sign(dir.z) || 1);
-          const okX = Math.abs(mx) > 1e-4 && !collision.blocked(feet, ax, Math.abs(mx));
-          const okZ = Math.abs(mz) > 1e-4 && !collision.blocked(feet, az, Math.abs(mz));
-          mx = okX ? mx : 0; mz = okZ ? mz : 0;
-          if (!okX && !okZ) { vel.multiplyScalar(0.2); }
-        }
-        const g = collision.groundAt(feet.x + mx, feet.z + mz, feet.y);
-        // no floor there, a step too high, a drop (keep visitors on the ground), or a hall that has not loaded yet
-        if (g === null || g - feet.y > 0.55 || feet.y - g > 0.6 || !canEnter(feet.x + mx, feet.z + mz)) { mx = 0; mz = 0; vel.multiplyScalar(0.2); }
-        else feet.y = g;
-        feet.x += mx; feet.z += mz;
-        moving = Math.min(1.6, Math.hypot(mx, mz) / dt / WALK);
+        if (!stepAlong(dir, v * dt, false)) vel.multiplyScalar(0.3);
       } else { const g = collision.groundAt(feet.x, feet.z, feet.y); if (g !== null && Math.abs(g - feet.y) < 0.6) feet.y = g; }
     }
+    // the speed actually walked (for the legs), and the body turning to face the way it goes
+    const walked = Math.hypot(feet.x - last.x, feet.z - last.z) / Math.max(dt, 1e-3);
+    speed += (walked - speed) * Math.min(1, dt * 10);
+    if (speed > 0.15) bodyYaw = angLerp(bodyYaw, Math.atan2(-heading.x, -heading.z), Math.min(1, dt * 7));
+    moving = Math.min(1.6, speed / WALK);
     // smooth step-up / step-down and the head-bob
     const target = feet.y + eyeHeight;
     eyeY += (target - eyeY) * Math.min(1, dt * (target > eyeY ? 10 : 14));
@@ -175,7 +219,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     feet, place, travel, face, update,
     get gliding() { return !!glide; }, stop() { glide = null; },
     get third() { return third; }, set third(v) { third = v; camInit = false; apply(0); },
-    get moving() { return moving; }, get eyeY() { return eyeY; },
+    get moving() { return moving; }, get eyeY() { return eyeY; }, get speed() { return speed; }, get bodyYaw() { return bodyYaw; },
     get yaw() { return yaw; },
     set enabled(v) { enabled = v; },
   };

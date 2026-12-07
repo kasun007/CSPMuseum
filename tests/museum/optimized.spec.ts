@@ -125,7 +125,7 @@ test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: th
     await page.getByRole('button', { name: 'Go to' }).click()
     await page.locator('#goMenu').getByRole('button', { name: /Library/ }).click()
     await expect.poll(async () => (await S(page)).x, { timeout: 60_000 }).toBeCloseTo(13, 0)
-    await expect(page.locator('#whereName')).toHaveText('Library')
+    await expect(page.locator('#whereName')).toHaveText('Library', { timeout: 30_000 })
   }
 })
 
@@ -143,5 +143,29 @@ test('the visitor: a person shown walking ahead of the camera (default), Eye vie
   const y = await page.evaluate(() => { const c = document.getElementById('mapCv') as HTMLCanvasElement; return (8 + (31 + 62) * ((c.height - 16) / 410)) * (c.getBoundingClientRect().height / c.height) })
   await page.mouse.click(box.x + box.width - 60, box.y + y)
   await expect.poll(async () => (await S(page)).x, { timeout: 60_000 }).toBeGreaterThan(10)
-  await expect(page.locator('#whereName')).toHaveText('Library')
+  await expect(page.locator('#whereName')).toHaveText('Library', { timeout: 30_000 })
+})
+
+test('furniture: walking into a library table stops at it; a trip across the library goes round all three tables', async ({ page }) => {
+  test.skip(mobile(page), 'keyboard walking is a desktop control')
+  await open(page)
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
+  type R = { routeTo: (t: number[]) => number[][] }
+  // the route: no corner on a table top (tables at x = 17, 22, 27 ± 0.7, z 22.2 … 25.8), and no leg crossing one
+  await page.evaluate(() => (window as unknown as W).__museum.place([14.5, 3.2, 24], [30, 3, 24]))
+  const pts = await page.evaluate(() => ((window as unknown as W).__museum as unknown as R).routeTo([29.5, 24]))
+  let prev = [14.5, 24]
+  for (const [x, z] of pts) {
+    for (let t = 0; t <= 1; t += 0.02) {
+      const px = prev[0] + (x - prev[0]) * t, pz = prev[1] + (z - prev[1]) * t
+      expect([17, 22, 27].some((tx) => Math.abs(px - tx) < 0.7 && pz > 22.2 && pz < 25.8), `(${px.toFixed(1)}, ${pz.toFixed(1)}) on a table`).toBe(false)
+    }
+    prev = [x, z]
+  }
+  expect(pts[pts.length - 1]).toEqual([29.5, 24])
+  // walking straight at table 1 from the west: stops before its chairs (x 20.95) and its top (x 21.3)
+  await page.evaluate(() => (window as unknown as W).__museum.place([19.6, 3.2, 24], [30, 3, 24]))
+  await page.locator('#c').focus()
+  await page.keyboard.down('KeyW'); await page.waitForTimeout(10_000); await page.keyboard.up('KeyW')
+  expect((await S(page)).x).toBeLessThan(20.95)
 })
