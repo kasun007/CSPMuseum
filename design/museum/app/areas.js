@@ -32,7 +32,7 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
   const halls = content.halls.map((h, i) => ({ id: h.id, file: h.file, k: i + 1, entry: new THREE.Vector3(...h.entry),
     z0: Math.min(h.bounds.min[2], h.bounds.max[2]), z1: Math.max(h.bounds.min[2], h.bounds.max[2]) }));
   const areas = new Map();   // id → { status, root, promise, bytes }
-  const id = file => file.replace(/\.glb$/, '');
+  const id = file => file.replace(/\.glb$/, '').replace(/-mobile$/, '');   // entrance-mobile.glb is still the entrance
 
   function load(file, onBytes) {
     const key = id(file);

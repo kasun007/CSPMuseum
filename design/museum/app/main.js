@@ -47,6 +47,8 @@ mark('content');
 const i18n = createI18n(content);
 const VER = content.versions[VERSION];
 const EYE = content.eyeHeight || 1.6;
+// phones and tablets get a lighter entrance (textures at most 512 px: about 1.9 MB instead of 3.2–3.8 MB)
+const ENTRANCE = MOBILE ? 'entrance-mobile.glb' : 'entrance.glb';
 
 const env = createEnvironment({ scene, renderer, mobile: MOBILE });
 const collision = createCollision();
@@ -63,7 +65,7 @@ const bar = () => { $('bar').firstElementChild.style.width = `${Math.round(pEntr
 const doors = { L: null, R: null, open: 0 };
 const hsTargets = [];   // { area, o }: frames, portraits and book cases that open their hotspot
 const areas = createAreas({
-  scene, base: BASE, content, extraFiles: VER.extraFiles || [], prefetched: EARLY ? { 'entrance.glb': EARLY.entrance } : null,
+  scene, base: BASE, content, extraFiles: VER.extraFiles || [], prefetched: EARLY && EARLY.entranceFile === ENTRANCE ? { [ENTRANCE]: EARLY.entrance } : null,
   onReady: processArea, onDispose: key => { collision.unregister(key); for (let i = hsTargets.length - 1; i >= 0; i--) if (hsTargets[i].area === key) hsTargets.splice(i, 1); updateMarkers(); },
 });
 
@@ -534,7 +536,7 @@ addEventListener('pointerdown', () => audio.firstGesture(), { once: true });
 // the entrance first, on its own (it is what the visitor sees); then the sky and the visitor. The museum shows as soon as
 // the entrance is in, with a plain sky of the right colour until the real one arrives.
 env.interim(VERSION === 'futuristic' || timeKey === 'night');
-const entranceOk = await areas.load('entrance.glb', f => { pEntrance = f; bar(); });
+const entranceOk = await areas.load(ENTRANCE, f => { pEntrance = f; bar(); });
 const skyIn = env.setTime(timeKey).then(() => mark('sky')).catch(e => console.error('The sky could not be loaded', e));
 loadVisitor();
 if (!entranceOk) {

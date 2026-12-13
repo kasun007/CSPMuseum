@@ -18,7 +18,7 @@ dev server. Targets assumed (not specified): **desktop 60 fps, mid-range mobile 
 2. **Draco-compress the logo plaque and the people**: plaque 3.54 → 0.39 MB, teacher 0.90 → 0.23 MB, visitor 0.47 → 0.14 MB (made with Blender's own exporter; checked: they load, animate and render).
 3. **Cut draw calls at the entrance**: ambient occlusion repeats the whole scene (~240 of the 501 calls) and the shadow pass adds 115. Run AO only indoors (or only when the visitor stands still), and let only large objects cast shadows.
 
-The optimized assets for fixes 1 and 2 are in `perf/suggested/` — **not applied**; see §3 for how to apply them.
+**Update (2026-12-13): fixes 1 and 2 are applied** — phones and tablets load `entrance-mobile.glb`, and the plaque and people are Draco-compressed; measured on the mobile profile: museum visible 17.8 → 10.7 s.
 
 ## 2. Measurements
 
@@ -121,5 +121,5 @@ Audited headless (read only) from `csp-museum.blend` and `csp-museum-futuristic.
 - Lighthouse and `gltf-transform` could not be installed (downloads are not allowed here); equivalent measurements were made with Playwright and a Python GLB inspector.
 - The mobile profile emulates network and CPU but uses the Mac's GPU: real phone frame rates and GPU memory were not measured. Testing on a real mid-range Android phone is recommended.
 - Measured against `next dev` on localhost; a production server/CDN will differ (compression, HTTP/2, caching).
-- Not applied (suggestions only): `perf/suggested/` (phone entrances, Draco plaque and people), F3, F6, F7 and the Blender fixes.
+- Applied after the review (on request): F1 and F2. Not applied (suggestions): F3, F6, F7 and the Blender fixes.
 - Applied in this session: F4, F5, the incremental sync and a loading-screen race fix (museum tests 18 passed, 2 desktop-only skips; site tests in Chrome and WebKit 8 passed; `pnpm check` passed).

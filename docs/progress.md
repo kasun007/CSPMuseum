@@ -460,3 +460,7 @@ Work in `design/walkthrough/`, one commit per group; the rules are in `docs/desi
   - Safari did not match the `<link rel=preload>` hints and downloaded the content file and the entrance twice: the page head now fetches them itself (`window.__early`, with the loading bar on the entrance's bytes) and the app parses those bytes.
   - `scripts/sync-museum.mjs` is incremental (copies only new/changed files, removes deleted ones): 2.8 s → 0.09 s on each `pnpm dev`/`pnpm build` when nothing changed.
   - First frame now ~0.55 s in WebKit and ~0.35 s in Chrome on this Mac.
+- **Phone entrance and compressed extras (2026-12-13, from performance-review.md fixes 1 and 2):**
+  - `design/museum/{futuristic,contemporary}/entrance-mobile.glb`: the entrance with every texture at most 512 px (`scripts/optimize-glb.py … --max 512`): 1.87 MB / 2.19 MB instead of 3.35 / 3.95 MB. Phones and tablets load it (the same test in `index.html`'s early download and in `app/main.js`); desktop keeps the full one. After a new entrance export, make it again: `python3 scripts/optimize-glb.py design/museum/<v>/entrance.glb design/museum/<v>/entrance-mobile.glb --max 512`.
+  - Draco-compressed (Blender 5.3 glTF exporter, on copies): `extras/csp-logo-plaque.glb` 3.54 → 0.39 MB (both versions), `assets/people/teacher.glb` 0.90 → 0.23 MB, `visitor.glb` 0.47 → 0.14 MB. Materials, animations and skins unchanged.
+  - Measured (slow 4G 1.6 Mbit/s, 4× CPU, phone viewport): museum visible 17.8 → 10.7 s (3.4 → 1.97 MB); desktop unchanged (0.2 s).

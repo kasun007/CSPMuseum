@@ -103,6 +103,9 @@ em.g{color:var(--accent);font-style:normal}
   // (A <link rel=preload> is not matched by Safari, which then downloaded both twice.)
   (function () {
     var v = new URLSearchParams(location.search).get('v') === 'contemporary' ? 'contemporary' : 'futuristic';
+    // the same test as app/main.js: phones and tablets get the lighter entrance
+    var touch = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && innerWidth < 1100);
+    var entranceFile = touch || innerWidth < 760 ? 'entrance-mobile.glb' : 'entrance.glb';
     function bytes(url, onProgress) {
       return fetch(url).then(function (r) {
         if (!r.ok) throw new Error(r.status + ' ' + url);
@@ -120,7 +123,8 @@ em.g{color:var(--accent);font-style:normal}
     window.__early = {
       version: v,
       content: fetch(v + '/museum-content.json').then(function (r) { return r.json(); }),
-      entrance: bytes(v + '/entrance.glb', function (f) { var b = document.querySelector('#bar i'); if (b) b.style.width = Math.round(f * 100) + '%'; }),
+      entranceFile: entranceFile,
+      entrance: bytes(v + '/' + entranceFile, function (f) { var b = document.querySelector('#bar i'); if (b) b.style.width = Math.round(f * 100) + '%'; }),
     };
     window.__early.content.catch(function () {}); window.__early.entrance.catch(function () {});
   })();
