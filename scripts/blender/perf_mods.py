@@ -61,10 +61,14 @@ if lib:
     for (i, mat), objs in groups.items():
         if len(objs) < 2: continue
         act = objs[0]
-        inv = act.matrix_world.inverted()
+        # world matrices computed from the parent chain: objects in an excluded collection are not evaluated, so their
+        # matrix_world can be stale (that stacked every part of a group on one spot)
+        def world(o):
+            return world(o.parent) @ o.matrix_parent_inverse @ o.matrix_basis if o.parent else o.matrix_basis.copy()
+        inv = world(act).inverted()
         bm = bmesh.new()
         for o in objs:   # merge the mesh data directly (no editor context needed), in the first object's space
-            tmp = o.data.copy(); tmp.transform(inv @ o.matrix_world); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
+            tmp = o.data.copy(); tmp.transform(inv @ world(o)); bm.from_mesh(tmp); bpy.data.meshes.remove(tmp)
         me = bpy.data.meshes.new(act.data.name + '_joined'); bm.to_mesh(me); bm.free()
         me.materials.append(act.material_slots[0].material)
         act.data = me
