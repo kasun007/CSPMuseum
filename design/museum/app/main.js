@@ -12,6 +12,7 @@ import { createEffects } from './effects.js';
 import { createAudio } from './audio.js';
 import { treeLODs, instanceRepeats, mergeStatic, mergeSiblings } from './optimize.js';
 import { wind, windKind, addWind } from './wind.js';
+import { helpSections } from './help.js';
 
 const $ = id => document.getElementById(id);
 const Q = new URLSearchParams(location.search);
@@ -507,6 +508,7 @@ function seg(el, items, cur, onPick) {
 }
 let timeKey = VERSION === 'contemporary' ? (Q.get('time') && TIME_ORDER.includes(Q.get('time')) ? Q.get('time') : VER.timeOfDay || 'sunset') : 'night';
 function renderBar() {
+  $('helpBtn').textContent = i18n.t('help');
   $('goBtn').textContent = i18n.t('goTo'); $('tourBtn').textContent = tourOn ? i18n.t('exit') : i18n.t('tour');
   $('langBtn').textContent = i18n.t('language'); $('langBtn').lang = i18n.lang === 'en' ? 'si' : 'en';
   $('soundBtn').textContent = audio.on ? i18n.t('soundOn') : i18n.t('soundOff'); $('soundBtn').setAttribute('aria-pressed', String(audio.on));
@@ -526,13 +528,36 @@ $('langBtn').onclick = () => { i18n.set(i18n.lang === 'en' ? 'si' : 'en'); };
 i18n.onChange(renderBar);
 $('soundBtn').onclick = () => { audio.setOn(!audio.on); renderBar(); };
 $('viewBtn').onclick = () => { controls.third = !controls.third; try { localStorage.setItem('csp-view', controls.third ? 'visitor' : 'eye'); } catch (e) { /* ignore */ } renderBar(); };
+// "How to visit": a plain-language guide (app/help.js); shown once on a first visit, and with the Help button
+function renderHelp() {
+  $('helpTitle').textContent = i18n.t('helpTitle'); $('helpLead').textContent = i18n.t('helpLead');
+  $('helpOk').textContent = i18n.t('helpOk'); $('helpX').textContent = '✕'; $('helpX').setAttribute('aria-label', i18n.t('close'));
+  $('helpBody').replaceChildren(...helpSections(TOUCH).flatMap(sec => {
+    const h = document.createElement('h3'); h.textContent = sec.title;
+    const ul = document.createElement('ul');
+    for (const t of sec.items) { const li = document.createElement('li'); li.textContent = t; ul.append(li); }
+    return [h, ul];
+  }));
+  $('help').lang = 'en';   // English until a Sinhala text is supplied
+}
+let helpReturn = null;
+function openHelp() {
+  closeMenus(); renderHelp(); helpReturn = document.activeElement;
+  $('helpShade').hidden = false; $('help').hidden = false; $('helpOk').focus({ preventScroll: true });
+}
+function closeHelp() {
+  $('help').hidden = true; $('helpShade').hidden = true;
+  try { localStorage.setItem('csp-help-seen', '1'); } catch (e) { /* ignore */ }
+  (helpReturn && helpReturn.focus ? helpReturn : canvas).focus({ preventScroll: true });
+}
+$('helpBtn').onclick = openHelp; $('helpX').onclick = closeHelp; $('helpOk').onclick = closeHelp; $('helpShade').onclick = closeHelp;
 $('moreBtn').onclick = () => { const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('moreBtn').setAttribute('aria-expanded', String(o)); };
 // ambient occlusion only indoors (outdoors the sun's shadows give the depth, and AO would draw the whole forecourt twice);
 // the button switches it off everywhere
 let aoOn = !MOBILE && Q.get('ao') !== '0';
 $('aoBtn').onclick = () => { aoOn = !aoOn; renderBar(); };
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') { if (!$('panel').hidden) hidePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
+  if (e.code === 'Escape') { if (!$('help').hidden) closeHelp(); else if (!$('panel').hidden) hidePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
   else if (e.target === canvas) audio.firstGesture();
 });
 addEventListener('pointerdown', () => audio.firstGesture(), { once: true });
@@ -551,7 +576,10 @@ if (!entranceOk) {
 }
 controls.place(V3(content.spawn.position), V3(content.spawn.lookAt));
 renderBar();
-$('hud').hidden = false; $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
+$('hud').hidden = false;
+// a first visit: the guide opens by itself once the museum is on screen (not during tests' reduced-motion runs with ?help=0)
+let helpSeen = false; try { helpSeen = localStorage.getItem('csp-help-seen') === '1'; } catch (e) { /* ignore */ }
+if (!helpSeen && Q.get('help') !== '0') setTimeout(openHelp, 1200); $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
 const firstViewMs = Math.round(performance.now() - t0);
 mark('hud');
 requestAnimationFrame(() => requestAnimationFrame(() => mark('first-frame')));

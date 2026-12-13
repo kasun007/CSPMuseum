@@ -16,7 +16,7 @@ async function open(page: Page, query = '') {
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()) })
   page.on('response', (r) => { if (r.status() >= 400) errors.push(`${r.status()} ${r.url()}`) })
-  await page.goto(`/museum/index.html?reduced=1&ao=0${query}`)
+  await page.goto(`/museum/index.html?reduced=1&ao=0&help=0${query}`)
   await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
   return errors
 }
@@ -181,4 +181,23 @@ test('furniture: walking into a library table stops at it; a trip across the lib
   await page.locator('#c').focus()
   await page.keyboard.down('KeyW'); await page.waitForTimeout(10_000); await page.keyboard.up('KeyW')
   expect((await S(page)).x).toBeLessThan(20.95)
+})
+
+test('Help: a plain-language guide opens by itself on a first visit, and again from the Help button; Esc closes it', async ({ page }) => {
+  await page.goto('/museum/index.html?reduced=1&ao=0')   // no help=0: a first visit
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  const guide = page.getByRole('dialog', { name: 'How to visit the museum' })
+  await expect(guide).toBeVisible({ timeout: 30_000 })
+  await expect(guide.getByRole('heading', { name: 'Walking around' })).toBeVisible()
+  await expect(guide).toContainText(mobile(page) ? 'round pad' : 'arrow keys')
+  await guide.getByRole('button', { name: 'Start exploring' }).click()
+  await expect(guide).toBeHidden()
+  await page.reload()   // remembered: not again on the next visit
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  await page.waitForTimeout(3000)
+  await expect(guide).toBeHidden()
+  await page.getByRole('button', { name: 'Help' }).click()
+  await expect(guide).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(guide).toBeHidden()
 })
