@@ -66,30 +66,38 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
   /** the hall the visitor is in (1–7), or 0 outside the halls */
   const hallAt = z => (halls.find(h => z >= h.z0 && z < h.z1) || { k: 0 }).k;
 
-  // the rest of loadOrder after the entrance (halls 2–7 are left to update())
+  // after the entrance only the small parts seen from the forecourt (the ruins and props, the futuristic effects);
+  // everything else loads when the visitor heads towards it (update)
   function startBackground() {
-    const order = content.loadOrder.filter(f => f !== 'entrance.glb' && !/^hall-[2-7]\.glb$/.test(f)).concat(extraFiles);
+    const order = content.loadOrder.filter(f => /^ancient-props\.glb$/.test(f)).concat(extraFiles);
     return order.reduce((p, f) => p.then(() => load(f)), Promise.resolve());
   }
+  // the rotunda as the visitor nears the steps; the library once inside the building
+  const ROOMS = [['rotunda.glb', p => p.z > -16], ['library.glb', p => p.z > 1]];
+  const near = new Set();   // areas asked for because the visitor is heading there (for the "Loading…" note)
 
   const tmp = new THREE.Vector3();
   function update(pos) {
     const cur = hallAt(pos.z);
+    for (const [file, when] of ROOMS) if (when(pos) && !areas.has(id(file))) { near.add(id(file)); load(file); }
     for (const h of halls) {
       const d = tmp.set(pos.x, h.entry.y, pos.z).distanceTo(h.entry);
-      const want = d < 25 || Math.abs(h.k - cur) <= 1;   // (outside the halls cur = 0, so hall 1 stays wanted)
+      const want = d < 25 || (cur > 0 && Math.abs(h.k - cur) <= 1);   // within ~25 m of its entry, or next to the hall the visitor is in
       const far = Math.abs(h.k - cur) > 2 && d > 25;
-      if (want && !areas.has(h.id)) load(h.file);
+      if (want && !areas.has(h.id)) { near.add(h.id); load(h.file); }
       else if (far && areas.has(h.id)) dispose(h.id);
     }
   }
+  /** is a part the visitor is heading for still downloading? */
+  const loadingNear = () => [...near].some(k => areas.get(k)?.status === 'loading');
 
   /** load (never dispose) what a destination needs: its hall and the halls next to it */
   function prefetch(pos) {
     const cur = hallAt(pos.z);
-    for (const h of halls) if (tmp.set(pos.x, h.entry.y, pos.z).distanceTo(h.entry) < 25 || (cur && Math.abs(h.k - cur) <= 1)) load(h.file);
+    for (const [file, when] of ROOMS) if (when(pos) || cur) { near.add(id(file)); load(file); }   // a hall is reached through the rotunda
+    for (const h of halls) if (tmp.set(pos.x, h.entry.y, pos.z).distanceTo(h.entry) < 25 || (cur && Math.abs(h.k - cur) <= 1)) { near.add(h.id); load(h.file); }
   }
 
-  return { load, dispose, update, prefetch, startBackground, hallAt, halls, areas,
+  return { load, dispose, update, prefetch, startBackground, loadingNear, hallAt, halls, areas,
     isReady: key => areas.get(key)?.status === 'ready', root: key => areas.get(key)?.root || null };
 }

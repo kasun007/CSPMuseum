@@ -21,11 +21,20 @@ async function open(page: Page, query = '') {
   return errors
 }
 
-test('loads the entrance first, then the rest in the background; no console errors or 404s', async ({ page }) => {
+test('loads the entrance first and each other part only when the visitor heads there; no console errors or 404s', async ({ page }) => {
   const errors = await open(page)
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60_000 })   // faded and removed (slow under SwiftShader)
   await expect(page.locator('#whereName')).toHaveText('Entrance')
+  // at the start: the entrance and the small parts seen from the forecourt only
+  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects')
+  await page.waitForTimeout(3000)
+  expect((await S(page)).loaded).not.toContain('rotunda')
+  // nearing the steps loads the rotunda; inside, the library and hall 1
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 1.6, -12], [0, 6, 0]))
+  await expect.poll(async () => (await S(page)).loaded, { timeout: 200_000 }).toContain('rotunda')
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))
   await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects,hall-1,library,rotunda')
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 1.6, -40], [0, 6, 0]))
   expect(await page.evaluate(() => (window as unknown as W).__museum.version)).toBe('futuristic') // the default
   const s = await S(page)
   expect(s.y).toBeCloseTo(0, 0) // on the forecourt
@@ -58,6 +67,7 @@ test('language: Sinhala labels from museum-content.json, remembered after a relo
 
 test('a philosopher hotspot: glide to it, then the panel (name, dates, hall intro, stand-in note); Esc closes it', async ({ page }) => {
   await open(page)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))   // inside: the library and hall 1 load
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('hall-1')), { timeout: 200_000 }).toBe(true)
   await page.evaluate(() => { const M = (window as unknown as W).__museum; M.openHotspot(M.content.halls[0].hotspots[1]) })
   await expect(page.locator('#panelTitle')).toHaveText('Socrates', { timeout: 60_000 })
@@ -71,6 +81,7 @@ test('a philosopher hotspot: glide to it, then the panel (name, dates, hall intr
 
 test('a CSP book in the library: its cover, both titles and a csp.lk link in a new tab', async ({ page }) => {
   await open(page)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))   // inside: the library and hall 1 load
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
   await page.evaluate(() => { const M = (window as unknown as W).__museum; M.openCspBook(M.content.library.cspBooks[1]) })
   await expect(page.locator('#panelTitle')).toHaveText('Being and Thought', { timeout: 60_000 })
@@ -97,6 +108,7 @@ test('guided tour: the first stop from tour[], Next moves on, Exit ends it', asy
 test('walking: walls stop the visitor; the doors open only when the visitor reaches them', async ({ page }) => {
   test.skip(mobile(page), 'keyboard walking is a desktop control')
   await open(page)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))   // inside: the library and hall 1 load
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('hall-1')), { timeout: 200_000 }).toBe(true)
   await page.evaluate(() => (window as unknown as W).__museum.place([-5.5, 3.2, 62], [-9, 3.2, 62]))
   await page.locator('#c').focus()
@@ -149,6 +161,7 @@ test('the visitor: a person shown walking ahead of the camera (default), Eye vie
 test('furniture: walking into a library table stops at it; a trip across the library goes round all three tables', async ({ page }) => {
   test.skip(mobile(page), 'keyboard walking is a desktop control')
   await open(page)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))   // inside: the library and hall 1 load
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
   type R = { routeTo: (t: number[]) => number[][] }
   // the route: no corner on a table top (tables at x = 17, 22, 27 ± 0.7, z 22.2 … 25.8), and no leg crossing one

@@ -82,6 +82,7 @@ em.g{color:var(--accent);font-style:normal}
 #joy{position:fixed;left:24px;bottom:28px;z-index:6;width:120px;height:120px;border-radius:50%;border:1px solid var(--ink-soft);background:rgba(20,38,58,.45);touch-action:none}
 #joy i{position:absolute;left:50%;top:50%;width:52px;height:52px;margin:-26px 0 0 -26px;border-radius:50%;background:rgba(246,245,241,.85)}
 #keys{position:fixed;left:16px;bottom:16px;z-index:4;font-size:12px;color:var(--tint);text-shadow:0 1px 2px #000}
+#netNote{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);z-index:6;padding:8px 14px;border-radius:100px;font-size:13px;color:var(--tint)}
 #dbg{position:fixed;left:16px;top:70px;z-index:9;font:12px/1.5 ui-monospace,monospace;background:rgba(0,0,0,.6);padding:8px 10px;border-radius:8px;white-space:pre}
 
 @media (max-width:760px){
@@ -186,6 +187,7 @@ em.g{color:var(--accent);font-style:normal}
 <div id="joy" hidden aria-hidden="true"><i></i></div>
 <div id="keys" hidden></div>
 <div id="dbg" hidden></div>
+<div id="netNote" class="card" hidden role="status" aria-live="polite"></div>
 
 <script type="module" src="app/main.js"></script>
 </body>

@@ -117,6 +117,7 @@ function processArea(key, gltf) {
     placeCspBooks(root);
   }
   if (/^hall-\d$/.test(key)) {
+    people.filter(p => p.hall === key).forEach(loadPerson);
     const h = content.halls.find(x => x.id === key);
     for (const hs of h.hotspots) {
       const o = root.getObjectByName(hs.object);
@@ -242,14 +243,15 @@ const people = [
   { file: 'assets/people/kid.glb', hall: 'hall-1', at: [-1.6, 66], face: [-7.6, 64], clip: 'Kid_Idle' },
   { file: 'assets/people/teacher.glb', hall: 'hall-2', at: [-4.9, 97], face: [-7.6, 97], clip: 'Read' },
 ];
-later.push(() => { for (const p of people) gltfLoader.loadAsync(p.file).then(g => {
+// each person loads with their hall (see processArea)
+function loadPerson(p) { if (p.loading) return; p.loading = true; gltfLoader.loadAsync(p.file).then(g => {
   const fl = content.floorHeight.inside;
   p.obj = g.scene; mergeSiblings(p.obj); p.obj.position.set(p.at[0], fl, p.at[1]);
   p.obj.rotation.y = Math.atan2(p.face[0] - p.at[0], p.face[1] - p.at[1]);   // the models face +z
   p.obj.visible = false; scene.add(p.obj); prewarm(p.obj);
   const clip = g.animations.find(a => a.name === p.clip) || g.animations.find(a => a.name === 'Idle');
   if (clip) { p.mixer = new THREE.AnimationMixer(p.obj); const a = p.mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
-}).catch(() => console.warn(`${p.file} could not be loaded`)); });
+}).catch(() => console.warn(`${p.file} could not be loaded`)); }
 
 // ---- the visitor: the person you walk with (third person, the default); "Eye view" switches to first person ------------
 const avatar = new THREE.Group(); avatar.name = 'Visitor'; avatar.visible = false; scene.add(avatar);
@@ -508,9 +510,9 @@ function renderBar() {
   $('goBtn').textContent = i18n.t('goTo'); $('tourBtn').textContent = tourOn ? i18n.t('exit') : i18n.t('tour');
   $('langBtn').textContent = i18n.t('language'); $('langBtn').lang = i18n.lang === 'en' ? 'si' : 'en';
   $('soundBtn').textContent = audio.on ? i18n.t('soundOn') : i18n.t('soundOff'); $('soundBtn').setAttribute('aria-pressed', String(audio.on));
-  $('aoBtn').textContent = effects.ao ? i18n.t('aoOn') : i18n.t('aoOff'); $('aoBtn').setAttribute('aria-pressed', String(effects.ao));
+  $('aoBtn').textContent = aoOn ? i18n.t('aoOn') : i18n.t('aoOff'); $('aoBtn').setAttribute('aria-pressed', String(aoOn));
   $('viewBtn').textContent = controls.third ? i18n.t('eyeView') : i18n.t('visitorView');
-  $('mapLbl').textContent = i18n.t('map'); $('moreBtn').setAttribute('aria-label', i18n.t('more'));
+  $('mapLbl').textContent = i18n.t('map'); $('netNote').textContent = i18n.t('loading'); $('moreBtn').setAttribute('aria-label', i18n.t('more'));
   $('keys').textContent = i18n.t('keys');
   seg($('verSeg'), [['contemporary', i18n.t('contemporary')], ['futuristic', i18n.t('futuristic')]], VERSION, k => {
     if (k === VERSION) return; const u = new URL(location.href); u.searchParams.set('v', k); location.href = u.href;
@@ -525,7 +527,10 @@ i18n.onChange(renderBar);
 $('soundBtn').onclick = () => { audio.setOn(!audio.on); renderBar(); };
 $('viewBtn').onclick = () => { controls.third = !controls.third; try { localStorage.setItem('csp-view', controls.third ? 'visitor' : 'eye'); } catch (e) { /* ignore */ } renderBar(); };
 $('moreBtn').onclick = () => { const o = !$('tools').classList.contains('open'); $('tools').classList.toggle('open', o); $('moreBtn').setAttribute('aria-expanded', String(o)); };
-$('aoBtn').onclick = () => { effects.ao = !effects.ao; renderBar(); };
+// ambient occlusion only indoors (outdoors the sun's shadows give the depth, and AO would draw the whole forecourt twice);
+// the button switches it off everywhere
+let aoOn = !MOBILE && Q.get('ao') !== '0';
+$('aoBtn').onclick = () => { aoOn = !aoOn; renderBar(); };
 addEventListener('keydown', e => {
   if (e.code === 'Escape') { if (!$('panel').hidden) hidePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
   else if (e.target === canvas) audio.firstGesture();
@@ -597,6 +602,8 @@ renderer.setAnimationLoop(() => {
   doors.open += ((near ? 1 : 0) - doors.open) * (REDUCED ? 1 : Math.min(1, dt * 3.5));
   if (doors.L && doors.R) { const e = doors.open < 0.5 ? 2 * doors.open ** 2 : 1 - (-2 * doors.open + 2) ** 2 / 2; doors.L.rotation.y = -e * 1.6; doors.R.rotation.y = e * 1.6; }
   env.update(f, out);
+  effects.ao = aoOn && out < 0.5;
+  $('netNote').hidden = !areas.loadingNear();
   wind.time.value = REDUCED ? 0 : t;
   effects.update(dt, t, f, out < 0.5 && !REDUCED);
   if (birds) birds.visible = out > 0.5;
@@ -640,7 +647,7 @@ window.__museum = {
   stats: () => ({ ...stats, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),
   state: () => ({ x: controls.feet.x, y: controls.feet.y, z: controls.feet.z, gliding: controls.gliding, hall: areas.hallAt(controls.feet.z),
     loaded: [...areas.areas.entries()].filter(([, a]) => a.status === 'ready').map(([k]) => k), doors: doors.open, tour: tourOn ? tourI : -1,
-    panel: $('panel').hidden ? null : $('panelTitle').textContent, ao: effects.ao, sound: audio.on, view: controls.third ? 'visitor' : 'eye', avatar: avatar.visible && avatar.children.length > 0 }),
+    panel: $('panel').hidden ? null : $('panelTitle').textContent, ao: aoOn, aoActive: effects.ao, sound: audio.on, view: controls.third ? 'visitor' : 'eye', avatar: avatar.visible && avatar.children.length > 0 }),
   timings: () => performance.getEntriesByType('mark').filter(m => m.name.startsWith('csp:')).map(m => [m.name.slice(4), Math.round(m.startTime)]),
   goPlace, openHotspot, openCspBook, startTour, stopTour,
   travelTo: ([x, z]) => controls.travel(route(controls.feet, new THREE.Vector3(x, floorY(z), z))),   // as a floor click does
