@@ -2,7 +2,7 @@
 """
 Shrink the images inside a museum .glb (the meshes, Draco-compressed, are left untouched) and repair missing textures.
 
-    python3 scripts/optimize-glb.py IN.glb OUT.glb [--bark design/museum/assets/textures]
+    python3 scripts/optimize-glb.py IN.glb OUT.glb [--bark design/museum/assets/textures] [--max 512]
 
 - roughness / displacement maps: at most 512 px
 - normal maps of outdoor surfaces (grass, leaves, bark, concrete): 512 px; other normal maps at most 1024 px
@@ -10,6 +10,7 @@ Shrink the images inside a museum .glb (the meshes, Draco-compressed, are left u
 - every image is re-encoded as WebP and kept only if smaller than before
 - --bark DIR: textures that have no image (the optimized entrance.glb has two, the bark of the realistic trees) get the
   willow bark from DIR (bark_willow_02_diff_1k.jpg / bark_willow_02_nor_gl_1k.jpg), by material slot
+- --max N: every image at most N px (a lighter copy, e.g. for phones)
 The source files in Documents/CSP Museum are never changed: run it on the project's copies.
 """
 import io, json, re, struct, sys
@@ -49,8 +50,11 @@ def webp(img, q, lossless=False):
     img.save(buf, 'WEBP', quality=q, method=6, lossless=lossless)
     return buf.getvalue()
 
+MAX = None   # --max N: cap every image at N px (e.g. a lighter copy for phones)
+
 def plan(name):
     n = name.lower()
+    if MAX: return MAX, 80
     if re.search(r'rough|disp', n): return 512, 85
     if re.search(r'nor(_gl)?|normal', n): return (512 if re.search(r'grass|leaf|bark|concrete', n) else 1024), 88
     if '2k' in n: return 1024, 85
@@ -60,6 +64,8 @@ def main():
     a = sys.argv[1:]
     src, dst = a[0], a[1]
     bark = a[a.index('--bark') + 1] if '--bark' in a else None
+    global MAX
+    MAX = int(a[a.index('--max') + 1]) if '--max' in a else None
     js, bin_ = read_glb(src)
     views = [bin_[v.get('byteOffset', 0):v.get('byteOffset', 0) + v['byteLength']] for v in js['bufferViews']]
     before = sum(len(x) for x in views)

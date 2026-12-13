@@ -73,7 +73,10 @@ export function createEnvironment({ scene, renderer, mobile, shadows = true }) {
     sun.target.position.copy(SHADOW_CENTER);
     sun.position.copy(SHADOW_CENTER).addScaledVector(d, 120);
     sun.intensity = cur.sunI * out;
-    sun.castShadow = shadows && out > 0.05;
+    // the sun always "casts" (switching castShadow changes every material's shader, a long stall in Safari at the doors);
+    // indoors its shadow map is simply not redrawn
+    sun.castShadow = shadows;
+    sun.shadow.autoUpdate = out > 0.05;
     scene.environmentIntensity = cur.envI;
     indoor.intensity = (1 - out) * 0.2;
     scene.fog.density = 0.0045 * out;

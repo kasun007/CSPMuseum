@@ -98,13 +98,31 @@ em.g{color:var(--accent);font-style:normal}
 { "imports": { "three": "./vendor/three/three.module.min.js", "three/addons/": "./vendor/three/addons/" } }
 </script>
 <script>
-  // start the big downloads at once (they would otherwise wait for every module and the content file)
+  // start the two big downloads at once, here in the page head (they would otherwise wait for every module): the content
+  // file and the entrance. The app picks them up from window.__early; the loading bar follows the entrance's bytes.
+  // (A <link rel=preload> is not matched by Safari, which then downloaded both twice.)
   (function () {
     var v = new URLSearchParams(location.search).get('v') === 'contemporary' ? 'contemporary' : 'futuristic';
-    // the entrance first (the sky and everything else start once it is in)
-    [[v + '/museum-content.json', 'high'], [v + '/entrance.glb', 'high']].forEach(function (f) {
-      var l = document.createElement('link'); l.rel = 'preload'; l.as = 'fetch'; l.href = f[0]; l.crossOrigin = 'anonymous'; l.fetchPriority = f[1]; document.head.appendChild(l);
-    });
+    function bytes(url, onProgress) {
+      return fetch(url).then(function (r) {
+        if (!r.ok) throw new Error(r.status + ' ' + url);
+        var total = +r.headers.get('content-length') || 0;
+        if (!r.body || !total || !window.ReadableStream) return r.arrayBuffer();
+        var reader = r.body.getReader(), got = 0, parts = [];
+        return (function pump() {
+          return reader.read().then(function (c) {
+            if (c.done) { var out = new Uint8Array(got), o = 0; parts.forEach(function (p) { out.set(p, o); o += p.length; }); return out.buffer; }
+            parts.push(c.value); got += c.value.length; onProgress && onProgress(got / total); return pump();
+          });
+        })();
+      });
+    }
+    window.__early = {
+      version: v,
+      content: fetch(v + '/museum-content.json').then(function (r) { return r.json(); }),
+      entrance: bytes(v + '/entrance.glb', function (f) { var b = document.querySelector('#bar i'); if (b) b.style.width = Math.round(f * 100) + '%'; }),
+    };
+    window.__early.content.catch(function () {}); window.__early.entrance.catch(function () {});
   })();
 </script>
 <link rel="modulepreload" href="vendor/three/three.module.min.js"><link rel="modulepreload" href="vendor/three/three.core.min.js">

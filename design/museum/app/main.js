@@ -40,7 +40,9 @@ renderer.info.autoReset = false;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 900);
 
-const content = await fetch(BASE + 'museum-content.json').then(r => r.json());
+// the page head started the content file and the entrance already (window.__early); fall back to fetching them here
+const EARLY = window.__early && window.__early.version === VERSION ? window.__early : null;
+const content = await (EARLY ? EARLY.content.catch(() => fetch(BASE + 'museum-content.json').then(r => r.json())) : fetch(BASE + 'museum-content.json').then(r => r.json()));
 mark('content');
 const i18n = createI18n(content);
 const VER = content.versions[VERSION];
@@ -61,7 +63,7 @@ const bar = () => { $('bar').firstElementChild.style.width = `${Math.round(pEntr
 const doors = { L: null, R: null, open: 0 };
 const hsTargets = [];   // { area, o }: frames, portraits and book cases that open their hotspot
 const areas = createAreas({
-  scene, base: BASE, content, extraFiles: VER.extraFiles || [],
+  scene, base: BASE, content, extraFiles: VER.extraFiles || [], prefetched: EARLY ? { 'entrance.glb': EARLY.entrance } : null,
   onReady: processArea, onDispose: key => { collision.unregister(key); for (let i = hsTargets.length - 1; i >= 0; i--) if (hsTargets[i].area === key) hsTargets.splice(i, 1); updateMarkers(); },
 });
 
@@ -131,7 +133,21 @@ function processArea(key, gltf) {
   if (key !== 'future-effects') mergeStatic(root, { skip: o => /^Door_|^Medallion_|^Rotunda_Compass|^CSP_Book_\d|^Lamp_Globe/.test(o.name) });
   if (key === 'rotunda') placePlaques();
   updateMarkers();
+  prewarm(root);
   mark(key + ':processed');
+}
+
+// compile an area's (or a model's) shaders as soon as it loads, in parallel where the browser can (Safari and Chrome both
+// can), instead of all at once the first time it comes into view — that was a freeze of seconds in Safari at the doors
+function prewarm(obj) {
+  // compile for the render target the museum is really drawn into (the effect composer's buffer): drawing into a target
+  // uses other shader settings than drawing to the screen
+  const vis = obj.visible, rt = renderer.getRenderTarget();
+  obj.visible = true;
+  renderer.setRenderTarget(effects.composer.readBuffer);
+  renderer.compileAsync(obj, camera, scene).catch(() => {});
+  renderer.setRenderTarget(rt);
+  obj.visible = vis;
 }
 
 // ---- the CSP logo plaque (extras/csp-logo-plaque.glb) in the rotunda floor; on the pediment only if the export still has
@@ -192,7 +208,7 @@ async function placeCspBooks(root) {
     h.traverse(o => { if (o.isMesh) o.userData.cspBook = b; });
     const mk = new THREE.Sprite(markerMat.clone()); mk.scale.setScalar(0.26); mk.name = 'BookMarker_' + b.id;
     mk.position.set(p.x, p.y + sz.y * S / 2 + 0.3, p.z); mk.userData.cspBook = b; mk.userData.pulse = true;
-    root.add(h, mk);
+    root.add(h, mk); prewarm(h);
     clickables.push(h, mk); bookMarkers.push(mk);
   }));
 }
@@ -228,7 +244,7 @@ later.push(() => { for (const p of people) gltfLoader.loadAsync(p.file).then(g =
   const fl = content.floorHeight.inside;
   p.obj = g.scene; mergeSiblings(p.obj); p.obj.position.set(p.at[0], fl, p.at[1]);
   p.obj.rotation.y = Math.atan2(p.face[0] - p.at[0], p.face[1] - p.at[1]);   // the models face +z
-  p.obj.visible = false; scene.add(p.obj);
+  p.obj.visible = false; scene.add(p.obj); prewarm(p.obj);
   const clip = g.animations.find(a => a.name === p.clip) || g.animations.find(a => a.name === 'Idle');
   if (clip) { p.mixer = new THREE.AnimationMixer(p.obj); const a = p.mixer.clipAction(clip); a.play(); a.time = Math.random() * clip.duration; }
 }).catch(() => console.warn(`${p.file} could not be loaded`)); });
@@ -240,7 +256,7 @@ const loadVisitor = () => gltfLoader.loadAsync('assets/people/visitor.glb').then
   const model = g.scene; mergeSiblings(model);
   model.rotation.y = Math.PI;   // modelled facing +z; the visitor walks towards −z at yaw 0
   model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
-  avatar.add(model);
+  avatar.add(model); prewarm(avatar);
   AV.mixer = new THREE.AnimationMixer(model);
   const act = n => { const c = g.animations.find(a => a.name === n); if (!c) return null; const a = AV.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a; };
   AV.walk = act('Walk'); AV.idle = act('Idle');
@@ -250,7 +266,7 @@ let thirdPerson = true; try { thirdPerson = localStorage.getItem('csp-view') !==
 // ---- birds (birds.glb): play every clip, looping; only outdoors -------------------------------------------
 let birds = null;
 later.push(() => gltfLoader.loadAsync(BASE + (content.birds && content.birds.file || 'birds.glb')).then(g => {
-  birds = g.scene; birds.name = 'Birds'; scene.add(birds);
+  birds = g.scene; birds.name = 'Birds'; scene.add(birds); prewarm(birds);
   const mx = new THREE.AnimationMixer(birds); g.animations.forEach(c => mx.clipAction(c).setLoop(THREE.LoopRepeat).play()); mixers.set('birds', mx);
 }).catch(() => console.warn('birds.glb could not be loaded')));
 
@@ -532,10 +548,12 @@ $('hud').hidden = false; $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
 const firstViewMs = Math.round(performance.now() - t0);
 mark('hud');
 requestAnimationFrame(() => requestAnimationFrame(() => mark('first-frame')));
-requestAnimationFrame(() => requestAnimationFrame(() => $('loading').classList.add('done')));
-setTimeout(() => $('loading').remove(), 1200);
+// fade the loading screen once a frame is on screen, then remove it (either step may come first on a very slow device)
+requestAnimationFrame(() => requestAnimationFrame(() => { const l = $('loading'); if (l) l.classList.add('done'); setTimeout(() => { const l2 = $('loading'); if (l2) l2.remove(); }, 1000); }));
 // then the rest: the sky first (it changes the whole view), then the other areas, then the extras
 Promise.race([skyIn, new Promise(r => setTimeout(r, 4000))]).then(() => {
+  // the hotspot markers and the indoor dust are hidden at the start: compile them now (with the real sky), not on the way in
+  prewarm(markers[0]); { const d = scene.getObjectByName('Dust'); if (d) prewarm(d); }
   areas.startBackground();
   setTimeout(() => later.splice(0).forEach(f => f()), 300);
 });

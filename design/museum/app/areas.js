@@ -22,7 +22,7 @@ export const missingTextures = parser => ({
   },
 });
 
-export function createAreas({ scene, base, content, extraFiles = [], onReady, onDispose, onProgress }) {
+export function createAreas({ scene, base, content, extraFiles = [], onReady, onDispose, onProgress, prefetched = null }) {
   const manager = new THREE.LoadingManager();
   manager.onProgress = (url, loaded, total) => onProgress && onProgress(url, loaded, total);
   const draco = new DRACOLoader(manager).setDecoderPath('vendor/three/addons/libs/draco/');
@@ -39,7 +39,11 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
     const a = areas.get(key);
     if (a) return a.promise;
     const rec = { status: 'loading', root: null };
-    rec.promise = loader.loadAsync(base + file, e => onBytes && e.total && onBytes(e.loaded / e.total)).then(g => {
+    // the page head may already be downloading this file (the entrance): parse those bytes rather than fetch it again
+    const early = prefetched && prefetched[file];
+    const got = early ? early.then(buf => loader.parseAsync(buf, base)).catch(() => loader.loadAsync(base + file))
+      : loader.loadAsync(base + file, e => onBytes && e.total && onBytes(e.loaded / e.total));
+    rec.promise = got.then(g => {
       if (rec.status === 'cancelled') { disposeTree(g.scene); return null; }
       rec.status = 'ready'; rec.root = g.scene; rec.gltf = g; g.scene.name = 'area:' + key;
       scene.add(g.scene);
