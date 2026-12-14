@@ -91,6 +91,12 @@ test('a CSP book in the library: its cover, both titles and a csp.lk link in a n
   await expect(a).toHaveAttribute('href', 'https://csp.lk/en/books/index.html')
   await expect(a).toHaveAttribute('target', '_blank')
   expect((await S(page)).y).toBeCloseTo(1.6, 1)
+  // the visitor reached the book, and the camera shows it close up until the card is closed
+  const near = await page.evaluate(() => { const M = (window as unknown as { __museum: { state: () => St; controls: { focused: boolean }; content: { library: { cspBooks: { at: { x: number; z: number } }[] } } } }).__museum; const s = M.state(), b = M.content.library.cspBooks[1].at; return { d: Math.hypot(s.x - b.x, s.z - b.z), focused: M.controls.focused } })
+  expect(near.d).toBeLessThan(2.6)
+  expect(near.focused).toBe(true)
+  await page.locator('#panelX').click()
+  expect(await page.evaluate(() => (window as unknown as { __museum: { controls: { focused: boolean } } }).__museum.controls.focused)).toBe(false)
 })
 
 test('guided tour: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {

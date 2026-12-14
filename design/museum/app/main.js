@@ -195,7 +195,13 @@ async function placeCspBooks(root) {
   await Promise.all(content.library.cspBooks.map(async b => {
     const g = await gltfLoader.loadAsync(BASE + b.model).catch(() => null);
     if (!g || !areas.isReady('library')) return;
-    const m = g.scene, box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
+    const m = g.scene;
+    // in five of the six models the spine title was exported up to 1.5 m away from its book: put it back on the spine
+    // first (otherwise the book is centred on book + stray title, and stands off its place on the table)
+    const base = b.model.split('/').pop().replace(/\.glb$/, '');
+    const shell = m.getObjectByName('BookShell_' + base), spine = m.getObjectByName('SpineTitle_' + base);
+    if (shell && spine) { shell.geometry.computeBoundingBox(); spine.position.x = shell.geometry.boundingBox.min.x - 0.0008; }
+    const box = new THREE.Box3().setFromObject(m), sz = box.getSize(new THREE.Vector3()), c0 = box.getCenter(new THREE.Vector3());
     m.position.sub(c0);
     const h = new THREE.Group(); h.add(m); h.name = 'CSPBook_' + b.id;
     h.scale.setScalar(S); h.rotation.set(-LEAN, -Math.PI / 2, 0, 'YXZ');   // upright, the cover towards the door (−x), leaning back
@@ -208,7 +214,7 @@ async function placeCspBooks(root) {
       for (let n = 0; n < 6 && clutter.some(c => c.intersectsBox(fp())); n++) p.z = THREE.MathUtils.clamp(p.z + (n % 2 ? -0.45 * n : 0.45 * n), top.min.z + hd, top.max.z - hd);
       p.y = top.max.y + sz.y * S / 2 * Math.cos(LEAN) + 0.004;
     }
-    h.position.copy(p); b.at = p.clone();
+    h.position.copy(p); b.at = p.clone(); b.facing = new THREE.Vector3(-1, 0, 0);   // the cover faces the library door
     h.traverse(o => { if (o.isMesh) o.userData.cspBook = b; });
     const mk = new THREE.Sprite(markerMat.clone()); mk.scale.setScalar(0.26); mk.name = 'BookMarker_' + b.id;
     mk.position.set(p.x, p.y + sz.y * S / 2 + 0.3, p.z); mk.userData.cspBook = b; mk.userData.pulse = true;
@@ -342,9 +348,24 @@ function openHotspot(hs) {
   if (tourOn) stopTour();
   goTo(V3(hs.standAt), V3(hs.pos), { done: () => showHotspot(hs) });
 }
-function openCspBook(b, at) {   // stand in front of the book (on the door side), facing it
-  const p = b.at || V3(b.place), stand = new THREE.Vector3(p.x - 2.0, 1.6 + EYE, p.z);
-  goTo(stand, at || p, { done: () => showBook(b) });
+// a CSP book: walk right up to it (the nearest free spot in front of its cover, round the chairs), then a close-up of the
+// book itself with its card
+function openCspBook(b, at) {
+  const p = b.at || V3(b.place), n = b.facing || new THREE.Vector3(-1, 0, 0), fl = content.floorHeight.inside;
+  let stand = null;
+  for (const d of [0.75, 0.95, 1.15, 1.4, 1.7, 2.0, 2.4]) {
+    for (const side of [0, 0.3, -0.3, 0.6, -0.6, 0.9, -0.9]) {
+      const x = p.x + n.x * d - n.z * side, z = p.z + n.z * d + n.x * side;
+      if (collision.freeAt(x, z, fl)) { stand = new THREE.Vector3(x, fl + EYE, z); break; }
+    }
+    if (stand) break;
+  }
+  if (!stand) stand = new THREE.Vector3(p.x + n.x * 2.0, fl + EYE, p.z + n.z * 2.0);
+  goTo(stand, at || p, { speed: 4, done: () => {
+    // the close-up: in front of the cover, a little above, looking at the book
+    controls.setFocus(new THREE.Vector3(p.x + n.x * 0.85, p.y + 0.18, p.z + n.z * 0.85), p);
+    showBook(b);
+  } });
 }
 
 // ---- panels -------------------------------------------------------------------------------------------------
@@ -358,7 +379,7 @@ function showPanel({ kind, title, sub, text, img, note, actions = [] }) {
   $('panelX').textContent = '✕'; $('panelX').setAttribute('aria-label', i18n.t('close'));
   $('panel').hidden = false; $('panelX').focus({ preventScroll: true });
 }
-function hidePanel() { $('panel').hidden = true; panelFor = null; canvas.focus({ preventScroll: true }); }
+function hidePanel() { $('panel').hidden = true; panelFor = null; controls.setFocus(null); canvas.focus({ preventScroll: true }); }
 $('panelX').onclick = hidePanel;
 function showHotspot(hs) {
   panelFor = { type: 'hotspot', hs };

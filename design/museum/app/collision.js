@@ -152,5 +152,20 @@ export function createCollision() {
     return out;
   }
 
-  return { register, unregister, groundAt, blocked, lineClear, clearance, findPath, floors, solids, near };
+  /** room for the visitor to stand at (x, z): a floor near `feet` height, and nothing solid within `radius` */
+  function freeAt(x, z, feet, radius = 0.36) {
+    const g = groundAt(x, z, feet); if (g === null || Math.abs(g - feet) > 0.6) return false;
+    box.set(new THREE.Vector3(x - radius, g + 0.15, z - radius), new THREE.Vector3(x + radius, g + 1.8, z + radius));
+    const cands = solids.filter(e => e.b.intersectsBox(box)).map(e => e.m);
+    if (!cands.length) return true;
+    for (const [dx, dz] of [[0, 0], [radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {   // anything at chest to knee height here?
+      ray.set(o.set(x + dx, g + 1.6, z + dz), down); ray.far = 1.45;
+      if (ray.intersectObjects(cands, false).length) return false;
+    }
+    const d4 = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (const [dx, dz] of d4) { ray.set(o.set(x, g + 0.6, z), new THREE.Vector3(dx, 0, dz)); ray.far = radius; if (ray.intersectObjects(cands, false).length) return false; }
+    return true;
+  }
+
+  return { register, unregister, groundAt, blocked, lineClear, clearance, findPath, freeAt, floors, solids, near };
 }
