@@ -262,7 +262,7 @@ function loadPerson(p) { if (p.loading) return; p.loading = true; gltfLoader.loa
 
 // ---- the visitor: the person you walk with (third person, the default); "Eye view" switches to first person ------------
 const avatar = new THREE.Group(); avatar.name = 'Visitor'; avatar.visible = false; scene.add(avatar);
-const AV = { mixer: null, walk: null, idle: null, m: 0 };
+const AV = { mixer: null, walk: null, idle: null, m: 0, neck: null, bow: 0 };   // bow: how far he looks down (at a book)
 const loadVisitor = () => gltfLoader.loadAsync('assets/people/visitor.glb').then(g => {
   const model = g.scene; mergeSiblings(model);
   model.rotation.y = Math.PI;   // modelled facing +z; the visitor walks towards −z at yaw 0
@@ -270,7 +270,7 @@ const loadVisitor = () => gltfLoader.loadAsync('assets/people/visitor.glb').then
   avatar.add(model); prewarm(avatar);
   AV.mixer = new THREE.AnimationMixer(model);
   const act = n => { const c = g.animations.find(a => a.name === n); if (!c) return null; const a = AV.mixer.clipAction(c); a.play(); a.setEffectiveWeight(0); return a; };
-  AV.walk = act('Walk'); AV.idle = act('Idle');
+  AV.walk = act('Walk'); AV.idle = act('Idle'); AV.neck = model.getObjectByName('neck');
 }).catch(() => console.warn('visitor.glb could not be loaded'));
 let thirdPerson = true; try { thirdPerson = localStorage.getItem('csp-view') !== 'eye'; } catch (e) { /* ignore */ }
 
@@ -642,6 +642,9 @@ renderer.setAnimationLoop(() => {
     if (AV.walk) { AV.walk.setEffectiveWeight(AV.m); AV.walk.timeScale = THREE.MathUtils.clamp(sp / 1.35, 0.55, 2.4); }
     if (AV.idle) AV.idle.setEffectiveWeight(1 - AV.m);
     if (AV.mixer) AV.mixer.update(REDUCED ? 0 : dt);
+    // reading a book: he bows his head towards it (on top of the animation)
+    AV.bow += ((controls.focused ? 1 : 0) - AV.bow) * (REDUCED ? 1 : Math.min(1, dt * 4));
+    if (AV.neck && AV.bow > 0.001) AV.neck.rotateX(0.45 * AV.bow);
   }
   // outdoors 0…1, from the doors (z ≈ 3.5) inwards
   const doorZ = content.entrance.doors[2];

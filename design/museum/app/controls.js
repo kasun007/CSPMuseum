@@ -84,12 +84,13 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
    * locked: dragging to look does not cancel it.
    */
   function travel(points, { lookAt = null, speed = 2, locked = false, done = null } = {}) {
+    turnTo = null;
     const pts = [feet.clone(), ...points.map(p => p.clone())];
     const end = pts[pts.length - 1];
     if (reduced) {   // reduced motion: arrive at once
       feet.copy(end); const g = collision.groundAt(feet.x, feet.z, end.y, 0.8); if (g !== null && Math.abs(g - end.y) < 0.8) feet.y = g;
       eyeY = feet.y + eyeHeight; vel.set(0, 0); glide = null;
-      if (lookAt) face(lookAt, true); else bodyYaw = yaw;
+      if (lookAt) face(lookAt, true); bodyYaw = yaw;
       camInit = false; done && done(); return;
     }
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.3);
@@ -126,7 +127,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
 
   const WALK = 1.5, RUN = 3.4;   // m/s: an unhurried museum walk, and Shift
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
-  let bodyYaw = 0, speed = 0;
+  let bodyYaw = 0, speed = 0, turnTo = null;   // turnTo: the way to face once arrived (an exhibit, a book)
   function update(dt) {
     moving = 0;
     last.copy(feet);
@@ -158,7 +159,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
       yaw = angLerp(yaw, ty, Math.min(1, dt * 3.5));
       pitch += ((G.endFace ? G.endFace.tp * near : 0) - pitch) * Math.min(1, dt * 3);
       if ((G.u >= 1 && toEnd < 0.06) || G.stuck > 1.5) {
-        const d = G.done; glide = null; if (G.lookAt) face(G.lookAt, true);
+        const d = G.done; glide = null; if (G.lookAt) { face(G.lookAt, true); turnTo = yaw; }
         d && d();
       }
     } else if (enabled) {
@@ -182,7 +183,8 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     // the speed actually walked (for the legs), and the body turning to face the way it goes
     const walked = Math.hypot(feet.x - last.x, feet.z - last.z) / Math.max(dt, 1e-3);
     speed += (walked - speed) * Math.min(1, dt * 10);
-    if (speed > 0.15) bodyYaw = angLerp(bodyYaw, Math.atan2(-heading.x, -heading.z), Math.min(1, dt * 7));
+    if (speed > 0.15) { bodyYaw = angLerp(bodyYaw, Math.atan2(-heading.x, -heading.z), Math.min(1, dt * 7)); if (!glide) turnTo = null; }
+    else if (turnTo !== null) bodyYaw = reduced ? turnTo : angLerp(bodyYaw, turnTo, Math.min(1, dt * 5));   // arrived: turn to face what was visited
     moving = Math.min(1.6, speed / WALK);
     // smooth step-up / step-down and the head-bob
     const target = feet.y + eyeHeight;
@@ -197,7 +199,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
   const head = new THREE.Vector3(), want = new THREE.Vector3(), aim = new THREE.Vector3();
   // focus: a close-up of something (a CSP book): the camera eases to `pos` looking at `look`, and lets go as soon as the
   // visitor walks, uses the joystick or drags to look
-  let focus = null; const fPos = new THREE.Vector3(), fLook = new THREE.Vector3();
+  let focus = null; const shoulder = new THREE.Vector3(), shoulderLook = new THREE.Vector3(), fPos = new THREE.Vector3(), fLook = new THREE.Vector3();
   function setFocus(pos, look) {
     if (!pos) { if (focus) { focus = null; camInit = false; } return; }
     if (!focus) { fPos.copy(camera.position); fLook.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3())); }
@@ -205,8 +207,15 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
   }
   function apply(dt = 0) {
     if (focus) {
-      if (reduced || !dt) { fPos.copy(focus.pos); fLook.copy(focus.look); }
-      else { fPos.lerp(focus.pos, 1 - Math.exp(-4 * dt)); fLook.lerp(focus.look, 1 - Math.exp(-5 * dt)); }
+      let tp = focus.pos, tl = focus.look;
+      if (third) {   // over the visitor's shoulder: they are seen turned to it, looking at it
+        const L = focus.look, ux = L.x - feet.x, uz = L.z - feet.z, ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul;
+        const hy = feet.y + 1.6;
+        tp = shoulder.set(feet.x - dx * 0.9 - dz * 0.85, Math.max(hy + 0.3, L.y + 0.5), feet.z - dz * 0.9 + dx * 0.85);
+        tl = shoulderLook.set(L.x * 0.8 + feet.x * 0.2, L.y * 0.75 + hy * 0.25, L.z * 0.8 + feet.z * 0.2);
+      }
+      if (reduced || !dt) { fPos.copy(tp); fLook.copy(tl); }
+      else { fPos.lerp(tp, 1 - Math.exp(-4 * dt)); fLook.lerp(tl, 1 - Math.exp(-5 * dt)); }
       camera.position.copy(fPos); camera.lookAt(fLook);
       return;
     }
