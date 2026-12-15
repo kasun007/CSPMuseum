@@ -7,12 +7,12 @@ export function helpSections(touch) {
     {
       title: 'Walking around',
       items: touch ? [
-        'Put your thumb on the round pad at the bottom left and push it the way you want to walk.',
+        'Put your thumb on the round pad at the bottom left and push it the way you want to walk (pull it down to turn round).',
         'Slide a finger anywhere else on the screen to look around.',
         'Tap a spot on the floor and you will walk there by yourself.',
         'Outside, tap the museum building (the doors or the front) to walk up to it and go in.',
       ] : [
-        'Use the arrow keys, or W A S D, to walk. Hold Shift to walk faster.',
+        'Use the arrow keys, or W A S D, to walk. S or ↓ turns you round to walk the other way. Hold Shift to walk faster.',
         'Click and drag with the mouse to look around.',
         'Click a spot on the floor and you will walk there by yourself.',
         'Outside, click the museum building (the doors or the front) to walk up to it and go in.',
@@ -56,6 +56,7 @@ export function helpSections(touch) {
     {
       title: 'Good to know',
       items: [
+        `When the museum opens, it shows the CSP logo over the doors, then your visitor runs inside. ${touch ? 'Tap the screen' : 'Press any key or click'} to skip this.`,
         'Each room downloads when you walk towards it. If you see "Loading…" at the bottom, wait a moment and the next room will appear.',
         'Portraits marked as stand-ins are placeholders until licensed portraits are added.',
         'Press "Help" at any time to see this guide again.',

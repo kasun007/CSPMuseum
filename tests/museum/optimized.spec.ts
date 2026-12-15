@@ -153,6 +153,28 @@ test('outside: a click on the museum building (the doors, the front) walks the v
   await expect.poll(async () => (await S(page)).z, { timeout: 60_000 }).toBeGreaterThan(5)
 })
 
+test('the opening: the camera starts on the CSP logo, comes back to the visitor, and he runs to the doors and in', async ({ page }) => {
+  await page.goto('/museum/index.html?ao=0&help=0')   // with motion (no reduced=1)
+  await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
+  const M = () => page.evaluate(() => { const m = (window as unknown as { __museum: { state: () => St; controls: { focused: boolean } } }).__museum; return { z: m.state().z, focused: m.controls.focused } })
+  expect((await M()).focused).toBe(true)   // on the logo
+  await expect.poll(async () => (await M()).focused, { timeout: 30_000 }).toBe(false)
+  await expect.poll(async () => (await M()).z, { timeout: 90_000 }).toBeGreaterThan(5)
+})
+
+test('no walking backwards: S turns the visitor round, then he walks forward the way he faces', async ({ page }) => {
+  test.skip(mobile(page), 'keyboard walking is a desktop control')
+  await open(page)
+  const st = () => page.evaluate(() => { const m = (window as unknown as { __museum: { state: () => St; controls: { yaw: number; bodyYaw: number } } }).__museum; return { z: m.state().z, yaw: m.controls.yaw, body: m.controls.bodyYaw } })
+  const a = await st()
+  await page.locator('#c').focus()
+  await page.keyboard.down('KeyS'); await page.waitForTimeout(2500); await page.keyboard.up('KeyS')
+  const b = await st()
+  expect(Math.abs(Math.cos(b.yaw - a.yaw) + 1)).toBeLessThan(0.05)   // turned round (half a turn)
+  expect(b.z).toBeLessThan(a.z - 1)                                    // and walked away from the museum
+  expect(Math.cos(b.body - b.yaw)).toBeGreaterThan(0.95)               // facing the way he went
+})
+
 test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: the mini-map and Go to menu', async ({ page }) => {
   await open(page)
   if (mobile(page)) {

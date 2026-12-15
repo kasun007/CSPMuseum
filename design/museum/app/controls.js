@@ -101,7 +101,15 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
       endFace: lookAt ? face(lookAt) : null };
     vel.set(0, 0);
   }
-  const angLerp = (a, b, k) => { const d = ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; return a + d * k; };
+  const angDiff = (a, b) => ((b - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+  const angLerp = (a, b, k) => a + angDiff(a, b) * k;
+  // the visitor never walks backwards or crabs: the body turns towards the way to go first, and only moves as far as
+  // it faces that way (align: 1 facing it … 0 side-on or away)
+  function faceWay(dx, dz, dt) {
+    const t = Math.atan2(-dx, -dz);
+    bodyYaw = reduced ? t : angLerp(bodyYaw, t, Math.min(1, dt * 10));
+    return Math.max(0, Math.cos(angDiff(bodyYaw, t)));
+  }
   const STEER = [0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.4, -1.4, 1.75, -1.75];
 
   /** one step of `len` along dir (unit), sliding or steering round obstacles; returns the distance actually moved */
@@ -128,7 +136,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
 
   const WALK = 2.6, RUN = 5;   // m/s: a fast walk, and Shift
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
-  let bodyYaw = 0, speed = 0, turnTo = null;   // turnTo: the way to face once arrived (an exhibit, a book)
+  let bodyYaw = 0, speed = 0, turnTo = null, flip = null, turned = false;   // turnTo: the way to face once arrived (an exhibit, a book)
   function update(dt) {
     moving = 0;
     last.copy(feet);
@@ -145,14 +153,15 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
       let moved = 0;
       if (dl > 0.01) {
         dir.divideScalar(dl);
-        const len = Math.min(G.v * dt, G.u >= 1 ? toEnd : Infinity);
+        const align = faceWay(dir.x, dir.z, dt);
+        const len = Math.min(G.v * dt, G.u >= 1 ? toEnd : Infinity) * align * align;
         moved = stepAlong(dir, len, true);
         if (!moved && collision.groundAt(feet.x + dir.x * len, feet.z + dir.z * len, feet.y) === null) {   // the floor ahead is not loaded yet: follow the route's own height
           const nx = feet.x + dir.x * len, nz = feet.z + dir.z * len;
           feet.set(nx, carrot.y, nz); heading.copy(dir); moved = len;
         }
       }
-      G.stuck = moved < G.v * dt * 0.2 ? G.stuck + dt : 0;
+      G.stuck = moved < G.v * dt * 0.2 && Math.abs(angDiff(bodyYaw, Math.atan2(-dir.x, -dir.z))) < 0.5 ? G.stuck + dt : 0;
       // turn towards the way ahead; near the end, towards what is being visited
       const near = THREE.MathUtils.smoothstep(2.5 - toEnd, 0, 2.5);
       const ahead = Math.atan2(-heading.x, -heading.z);
@@ -164,14 +173,26 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
         d && d();
       }
     } else if (enabled) {
-      const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
-      const s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+      let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
+      let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
       yaw += ((keys.ArrowLeft || keys.KeyQ ? 1 : 0) - (keys.ArrowRight || keys.KeyE ? 1 : 0)) * 1.6 * dt;
       if (focus && (Math.abs(f) > 0.05 || Math.abs(s) > 0.05)) setFocus(null);   // walking ends a close-up
+      // back (S, ↓, the joystick pulled down): no walking backwards — the visitor turns round (the view with them),
+      // then walks forward that way for as long as it is held
+      const back = f < -0.3 && Math.abs(f) >= Math.abs(s);
+      if (!back) turned = false;
+      else if (!turned && flip === null) flip = yaw + Math.PI;
+      if (flip !== null) {
+        yaw = reduced ? flip : angLerp(yaw, flip, Math.min(1, dt * 6));
+        bodyYaw = reduced ? yaw : angLerp(bodyYaw, yaw, Math.min(1, dt * 8));
+        if (Math.abs(angDiff(yaw, flip)) < 0.06) { yaw = flip; flip = null; turned = true; }
+        f = 0; s = 0;
+      } else if (back) f = -f;
       const sp = keys.ShiftLeft || keys.ShiftRight ? RUN : WALK;
       const fx = -Math.sin(yaw), fz = -Math.cos(yaw);
       let tx = (fx * f - fz * s), tz = (fz * f + fx * s);
       const tl = Math.hypot(tx, tz); if (tl > 1) { tx /= tl; tz /= tl; }
+      if (tl > 0.01) { const a = faceWay(tx, tz, dt); tx *= a * a; tz *= a * a; }
       const acc = tl > 0.01 ? 4.5 : 7;   // speed up gently, stop a little quicker
       vel.x += (tx * sp - vel.x) * Math.min(1, dt * acc);
       vel.y += (tz * sp - vel.y) * Math.min(1, dt * acc);
@@ -201,10 +222,26 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
   // focus: a close-up of something (a CSP book): the camera eases to `pos` looking at `look`, and lets go as soon as the
   // visitor walks, uses the joystick or drags to look
   let focus = null; const shoulder = new THREE.Vector3(), shoulderLook = new THREE.Vector3(), fPos = new THREE.Vector3(), fLook = new THREE.Vector3();
-  function setFocus(pos, look) {
-    if (!pos) { if (focus) { focus = null; camInit = false; } return; }
-    if (!focus) { fPos.copy(camera.position); fLook.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3())); }
-    focus = { pos: pos.clone(), look: look.clone() };
+  // opts: raw (exactly pos/look, not over the visitor's shoulder), snap (go there at once), rate (how fast it eases);
+  // release: setFocus(null, { smooth: true }) eases back to the usual view instead of cutting to it
+  function setFocus(pos, look, opts = {}) {
+    if (!pos) {
+      if (focus) { focus = null; if (opts.smooth && third) { camPos.copy(camera.position); camLook.copy(fLook); camInit = true; } else camInit = false; }
+      return;
+    }
+    if (!focus || opts.snap) {
+      if (opts.snap) { fPos.copy(pos); fLook.copy(look); }
+      else { fPos.copy(camera.position); fLook.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3())); }
+    }
+    focus = { pos: pos.clone(), look: look.clone(), raw: !!opts.raw, rate: opts.rate || 4 };
+  }
+  /** where the camera sits when following the visitor (or their eyes, in eye view) */
+  function chasePose(pos, look) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), base = eyeY - eyeHeight;
+    if (!third) { pos.set(feet.x, eyeY, feet.z); look.set(feet.x + fx * 3, eyeY - pitch * 3, feet.z + fz * 3); return; }
+    const up = THREE.MathUtils.clamp(0.75 + pitch * 1.6, 0.1, 2.4);
+    pos.set(feet.x - fx * 3.3, base + 1.55 + up, feet.z - fz * 3.3);
+    look.set(feet.x + fx * 3, base + 1.35 - pitch * 3, feet.z + fz * 3);
   }
   // zoom: the close-up narrows the lens when the visitor had to stop further back (chairs in the way), so the book stays large
   const baseFov = camera.fov; let zoom = 1, zoomTo = 1;
@@ -216,7 +253,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     zoomTo = 1;
     if (focus) {
       let tp = focus.pos, tl = focus.look;
-      if (third) {   // over the visitor's shoulder: they are seen turned to it, looking at it
+      if (third && !focus.raw) {   // over the visitor's shoulder: they are seen turned to it, looking at it
         const L = focus.look, ux = L.x - feet.x, uz = L.z - feet.z, ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul;
         const hy = feet.y + 1.6, far = THREE.MathUtils.clamp((ul - 1.1) / 0.9, 0, 1);   // 0 at the book … 1 two metres back
         const side = 0.85 + 0.2 * far, up = 0.3 + 0.3 * far;   // further back: a wider, higher view, past the head
@@ -225,7 +262,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
         tl = shoulderLook.set(L.x * 0.8 + feet.x * 0.2, L.y * 0.75 + hy * 0.25, L.z * 0.8 + feet.z * 0.2);
       }
       if (reduced || !dt) { fPos.copy(tp); fLook.copy(tl); }
-      else { fPos.lerp(tp, 1 - Math.exp(-4 * dt)); fLook.lerp(tl, 1 - Math.exp(-5 * dt)); }
+      else { fPos.lerp(tp, 1 - Math.exp(-focus.rate * dt)); fLook.lerp(tl, 1 - Math.exp(-focus.rate * 1.25 * dt)); }
       camera.position.copy(fPos); camera.lookAt(fLook);
       applyZoom(dt);
       return;
@@ -256,7 +293,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     feet, place, travel, face, update,
     get gliding() { return !!glide; }, stop() { glide = null; },
     get third() { return third; }, set third(v) { third = v; camInit = false; apply(0); },
-    setFocus, get focused() { return !!focus; },
+    setFocus, chasePose, get focused() { return !!focus; },
     get moving() { return moving; }, get eyeY() { return eyeY; }, get speed() { return speed; }, get bodyYaw() { return bodyYaw; },
     get yaw() { return yaw; },
     set enabled(v) { enabled = v; },

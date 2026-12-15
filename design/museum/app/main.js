@@ -387,11 +387,37 @@ function goTo(eye, lookAt, opts = {}) {
 }
 
 // walk up to the doors and in (a click on the building from outside)
-function enterMuseum() {
+function enterMuseum({ run = false } = {}) {
   const doorZ = content.entrance.doors[2], inside = new THREE.Vector3(0, content.floorHeight.inside, doorZ + 3);
   areas.prefetch(inside);
-  controls.travel(route(controls.feet, inside), { lookAt: new THREE.Vector3(0, inside.y + EYE, doorZ + 12) });
+  controls.travel(route(controls.feet, inside), { lookAt: new THREE.Vector3(0, inside.y + EYE, doorZ + 12), speed: run ? 6 : 2 });
 }
+
+// ---- the opening: the camera close on the CSP logo over the doors, then back to the visitor, who runs to the doors
+// and in. Any key, click, tap or drag skips it; not with reduced motion (or ?intro=0) ---------------------------------
+let intro = null;   // null: not played yet; false: done or skipped
+const INTRO = { hold: 2.6, back: 2.0 };
+function startIntro() {
+  if (intro !== null) return;
+  const r = areas.root('entrance'), ring = r && ['Pediment_Emblem', 'Pediment_Plaque', 'Medallion_Ring'].map(n => r.getObjectByName(n)).find(Boolean);   // futuristic, contemporary, older exports
+  if (REDUCED || Q.get('intro') === '0' || !ring) { intro = false; return; }
+  const c = new THREE.Box3().setFromObject(ring).getCenter(new THREE.Vector3());
+  intro = { t: 0, stage: 0 };
+  controls.setFocus(new THREE.Vector3(c.x, c.y - 0.8, c.z - 10), c, { raw: true, snap: true });   // the logo, from in front
+  controls.setFocus(new THREE.Vector3(c.x, c.y - 0.6, c.z - 6.5), c.clone().setY(c.y - 0.15), { raw: true, rate: 0.9 });  // and closing in on it
+}
+const chaseP = new THREE.Vector3(), chaseL = new THREE.Vector3();
+function stepIntro(dt) {
+  if (!intro) return;
+  intro.t += dt;
+  if (intro.stage === 0 && intro.t > INTRO.hold) {   // back to the visitor
+    intro.stage = 1; controls.chasePose(chaseP, chaseL); controls.setFocus(chaseP, chaseL, { raw: true, rate: 1.8 });
+  } else if (intro.stage === 1 && intro.t > INTRO.hold + INTRO.back) {   // and he runs to the doors
+    intro = false; controls.setFocus(null, { smooth: true }); enterMuseum({ run: true });
+  }
+}
+function skipIntro() { if (intro) { intro = false; controls.setFocus(null, { smooth: true }); } }
+for (const ev of ['pointerdown', 'keydown', 'wheel']) addEventListener(ev, skipIntro, { capture: true });
 
 // ---- clicks and taps ----------------------------------------------------------------------------------------
 const ray = new THREE.Raycaster();
@@ -657,6 +683,7 @@ function openHelp() {
 function closeHelp() {
   $('help').hidden = true; $('helpShade').hidden = true;
   try { localStorage.setItem('csp-help-seen', '1'); } catch (e) { /* ignore */ }
+  if (intro === null) setTimeout(startIntro, 300);
   (helpReturn && helpReturn.focus ? helpReturn : canvas).focus({ preventScroll: true });
 }
 $('helpBtn').onclick = openHelp; $('helpX').onclick = closeHelp; $('helpOk').onclick = closeHelp; $('helpShade').onclick = closeHelp;
@@ -688,7 +715,9 @@ renderBar();
 $('hud').hidden = false;
 // a first visit: the guide opens by itself once the museum is on screen (not during tests' reduced-motion runs with ?help=0)
 let helpSeen = false; try { helpSeen = localStorage.getItem('csp-help-seen') === '1'; } catch (e) { /* ignore */ }
-if (!helpSeen && Q.get('help') !== '0') setTimeout(openHelp, 1200); $('map').hidden = MOBILE; $('keys').hidden = TOUCH;
+const helpFirst = !helpSeen && Q.get('help') !== '0';
+$('map').hidden = MOBILE; $('keys').hidden = TOUCH;
+if (helpFirst) setTimeout(openHelp, 1200); else startIntro();   // the opening plays now, or once the guide is closed
 const firstViewMs = Math.round(performance.now() - t0);
 mark('hud');
 requestAnimationFrame(() => requestAnimationFrame(() => mark('first-frame')));
@@ -759,7 +788,7 @@ renderer.setAnimationLoop(() => {
   const z = zone(f), name = hall ? i18n.pick(content.halls[hall - 1].name) : z === 'lib' ? i18n.pick(content.library.name) : f.z > 12 ? i18n.pick(content.rotunda.name) : i18n.pick(content.entrance.name);
   if ($('whereName').textContent !== name) { $('whereName').textContent = name; $('whereSub').textContent = hall ? `${i18n.t('hall')} ${hall} · ${content.halls[hall - 1].period}` : ''; }
   audio.update(out, out > 0.5 && Math.abs(f.x) > 4.5 && f.z < -6);
-  updateBookTags();
+  updateBookTags(); stepIntro(dt);
   for (const m of markers.concat(bookMarkers)) if (m.visible) m.scale.setScalar(0.26 * (1 + (REDUCED ? 0 : Math.sin(t * 2.4 + m.position.z) * 0.12)));
   renderer.info.reset();
   effects.render();
