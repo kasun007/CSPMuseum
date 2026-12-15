@@ -10,10 +10,12 @@ export function helpSections(touch) {
         'Put your thumb on the round pad at the bottom left and push it the way you want to walk.',
         'Slide a finger anywhere else on the screen to look around.',
         'Tap a spot on the floor and you will walk there by yourself.',
+        'Outside, tap the museum building (the doors or the front) to walk up to it and go in.',
       ] : [
         'Use the arrow keys, or W A S D, to walk. Hold Shift to walk faster.',
         'Click and drag with the mouse to look around.',
         'Click a spot on the floor and you will walk there by yourself.',
+        'Outside, click the museum building (the doors or the front) to walk up to it and go in.',
       ],
     },
     {

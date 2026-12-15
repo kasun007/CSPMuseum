@@ -125,7 +125,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     return len;
   }
 
-  const WALK = 1.5, RUN = 3.4;   // m/s: an unhurried museum walk, and Shift
+  const WALK = 2.1, RUN = 4.2;   // m/s: a brisk walk, and Shift
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
   let bodyYaw = 0, speed = 0, turnTo = null;   // turnTo: the way to face once arrived (an exhibit, a book)
   function update(dt) {

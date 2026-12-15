@@ -129,6 +129,15 @@ test('walking: walls stop the visitor; the doors open only when the visitor reac
   await expect.poll(async () => (await S(page)).doors, { timeout: 60_000 }).toBeGreaterThan(0.9)
 })
 
+test('outside: a click on the museum building (the doors, the front) walks the visitor up to it and in', async ({ page }) => {
+  await open(page)
+  const start = await S(page)
+  expect(start.z).toBeCloseTo(-24, 0)   // the start: 27.5 m from the doors
+  const v = page.viewportSize()!
+  await page.locator('#c').click({ position: { x: v.width / 2, y: v.height * 0.44 } })   // the doors
+  await expect.poll(async () => (await S(page)).z, { timeout: 60_000 }).toBeGreaterThan(5)
+})
+
 test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: the mini-map and Go to menu', async ({ page }) => {
   await open(page)
   if (mobile(page)) {

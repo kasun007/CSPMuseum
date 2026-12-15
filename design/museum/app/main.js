@@ -325,6 +325,13 @@ function goTo(eye, lookAt, opts = {}) {
   controls.travel(route(controls.feet, target), { lookAt, locked: true, speed: 6, ...opts });
 }
 
+// walk up to the doors and in (a click on the building from outside)
+function enterMuseum() {
+  const doorZ = content.entrance.doors[2], inside = new THREE.Vector3(0, content.floorHeight.inside, doorZ + 3);
+  areas.prefetch(inside);
+  controls.travel(route(controls.feet, inside), { lookAt: new THREE.Vector3(0, inside.y + EYE, doorZ + 12) });
+}
+
 // ---- clicks and taps ----------------------------------------------------------------------------------------
 const ray = new THREE.Raycaster();
 function tap(x, y) {
@@ -334,7 +341,16 @@ function tap(x, y) {
   ray.far = 60;
   const targets = [...markers.filter(m => m.visible), ...hsTargets.map(e => e.o), ...clickables, ...collision.floors.map(e => e.m), ...collision.solids.map(e => e.m)];
   const hit = ray.intersectObjects(targets, true)[0];
-  if (!hit) return;
+  if (!hit) {
+    // from outside, the doors and the lettering are not click targets (the doors must let the visitor through and the
+    // inside is not loaded yet): a click on the front of the building, where the ray crosses it, means "go in"
+    const d = ray.ray.direction, o = ray.ray.origin, doorZ = content.entrance.doors[2];
+    if (zone(controls.feet) === 'out' && d.z > 0.05) {
+      const t = (doorZ - 4 - o.z) / d.z, x = o.x + d.x * t, y = o.y + d.y * t;
+      if (t > 0 && t < 80 && Math.abs(x) < 16 && y > -1 && y < 22) enterMuseum();
+    }
+    return;
+  }
   const o = hit.object, hs = o.userData.hotspot, book = o.userData.cspBook;
   if (hs) return openHotspot(hs);
   if (book) return openCspBook(book, hit.point);
@@ -342,7 +358,18 @@ function tap(x, y) {
     const p = hit.point.clone();
     if (p.distanceTo(controls.feet) < 0.6) return;
     controls.travel(route(controls.feet, p));
+    return;
   }
+  // the museum building itself (doors, columns, front, lettering) from outside: walk up to the doors and in
+  const f = controls.feet;
+  if (zone(f) === 'out' && hit.point.z > -12 && Math.abs(hit.point.x) < 30) return enterMuseum();
+  // anything else (a wall, a case, a tree): walk up to it, stopping a little short, on the floor in front of it
+  const back = new THREE.Vector3(f.x - hit.point.x, 0, f.z - hit.point.z);
+  if (back.length() < 1.2) return;
+  back.setLength(0.8);
+  const sx = hit.point.x + back.x, sz = hit.point.z + back.z, g = collision.groundAt(sx, sz, f.y + 0.3, 1.2);
+  if (g === null) return;
+  controls.travel(route(f, new THREE.Vector3(sx, g, sz)), { lookAt: hit.point.clone() });
 }
 function openHotspot(hs) {
   if (tourOn) stopTour();
