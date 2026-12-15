@@ -22,7 +22,7 @@ export function helpSections(touch) {
       title: 'Exhibits',
       items: [
         `The small glowing dots mark the exhibits: portraits of philosophers and their books. ${touch ? 'Tap' : 'Click'} a dot (or the picture itself) to walk up to it and read about it.`,
-        'In the library, the six books of the Colombo School of Philosophy stand on the reading tables. Open one to see its cover and a link to read more on csp.lk.',
+        `In the library, the six books of the Colombo School of Philosophy stand on the reading tables, each with a sign above it (a book icon, or "Open book" when you are close). ${touch ? 'Tap' : 'Click'} the sign or the book: you walk up to it, see it close up, and get its card with a link to read more on csp.lk.`,
         `Close a card with the ✕ button${touch ? '' : ' or the Esc key'}.`,
       ],
     },

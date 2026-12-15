@@ -99,6 +99,21 @@ test('a CSP book in the library: its cover, both titles and a csp.lk link in a n
   expect(await page.evaluate(() => (window as unknown as { __museum: { controls: { focused: boolean } } }).__museum.controls.focused)).toBe(false)
 })
 
+test('library: an "Open book" sign above the CSP books; it opens the book, and hides while the card is open', async ({ page }) => {
+  await open(page)
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
+  await page.evaluate(() => (window as unknown as W).__museum.place([15, 3.2, 21], [19, 2.6, 25]))
+  const tags = page.locator('.bookTag:not(.far)')
+  await expect.poll(() => tags.count(), { timeout: 30_000 }).toBeGreaterThan(2)
+  await expect(tags.first()).toHaveAttribute('aria-label', /^Open book: /)
+  await tags.first().focus(); await page.keyboard.press('Enter')
+  await expect(page.locator('#panel')).toBeVisible({ timeout: 60_000 })
+  await expect(tags).toHaveCount(0)
+  await page.locator('#panelX').click()
+  await expect.poll(() => tags.count(), { timeout: 30_000 }).toBeGreaterThan(0)
+})
+
 test('guided tour: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {
   await open(page)
   await page.getByRole('button', { name: 'Guided tour' }).click()

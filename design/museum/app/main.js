@@ -20,6 +20,7 @@ const VERSION = Q.get('v') === 'contemporary' ? 'contemporary' : 'futuristic';  
 const BASE = VERSION + '/';
 const DEBUG = Q.get('debug') === '1';
 const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.get('reduced') === '1';
+if (REDUCED) document.documentElement.classList.add('reduced');
 const TOUCH = matchMedia('(pointer: coarse)').matches || (navigator.maxTouchPoints > 0 && innerWidth < 1100);
 const MOBILE = TOUCH || innerWidth < 760;
 const V3 = (a, b, c) => Array.isArray(a) ? new THREE.Vector3(a[0], a[1], a[2]) : new THREE.Vector3(a, b, c);
@@ -215,14 +216,74 @@ async function placeCspBooks(root) {
       p.y = top.max.y + sz.y * S / 2 * Math.cos(LEAN) + 0.004;
     }
     h.position.copy(p); b.at = p.clone(); b.facing = new THREE.Vector3(-1, 0, 0);   // the cover faces the library door
+    b.top = new THREE.Vector3(p.x, p.y + sz.y * S / 2 + 0.08, p.z);   // where its "Open book" tag points
     h.traverse(o => { if (o.isMesh) o.userData.cspBook = b; });
     const mk = new THREE.Sprite(markerMat.clone()); mk.scale.setScalar(0.26); mk.name = 'BookMarker_' + b.id;
-    mk.position.set(p.x, p.y + sz.y * S / 2 + 0.3, p.z); mk.userData.cspBook = b; mk.userData.pulse = true;
+    mk.position.set(p.x, p.y + sz.y * S / 2 + 0.3, p.z); mk.userData.cspBook = b; mk.userData.pulse = true; mk.visible = false;   // the tag shows instead
     root.add(h, mk); prewarm(h);
-    clickables.push(h, mk); bookMarkers.push(mk);
+    clickables.push(h); bookMarkers.push(mk); addBookTag(b, h);
   }));
 }
 const clickables = [], bookMarkers = [];
+
+// ---- "Open book" tags: a pill above each CSP book with a gold arrow down to it, so visitors see what to click. Real
+// buttons (keyboard and screen readers reach them), placed over the 3D view each frame; shown in the library when the
+// book is in view and within reach, hidden while a card is open
+const BOOK_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5.5C3 4.7 3.7 4 4.5 4H10a2 2 0 0 1 2 2v14a1.5 1.5 0 0 0-1.5-1.5h-6A1.5 1.5 0 0 1 3 17V5.5Z"/><path d="M21 5.5c0-.8-.7-1.5-1.5-1.5H14a2 2 0 0 0-2 2v14a1.5 1.5 0 0 1 1.5-1.5h6A1.5 1.5 0 0 0 21 17V5.5Z"/></svg>';
+const bookTags = [];
+function addBookTag(b, h) {
+  const el = document.createElement('button');
+  el.type = 'button'; el.className = 'bookTag far'; el.tabIndex = -1;
+  el.innerHTML = BOOK_ICON + '<span></span>';
+  el.addEventListener('click', e => { e.stopPropagation(); audio.firstGesture(); openCspBook(b); });
+  $('bookTags').appendChild(el);
+  const t = { b, h, el }; bookTags.push(t); labelBookTag(t);
+}
+function labelBookTag(t) {
+  t.el.querySelector('span').textContent = i18n.t('openBook');
+  t.el.setAttribute('aria-label', `${i18n.t('openBook')}: ${i18n.pick(t.b.title)}`);
+}
+const tagV = new THREE.Vector3();
+let hotBook = null;
+function updateBookTags() {
+  const open = !$('panel').hidden, inLib = zone(controls.feet) === 'lib', placed = [];
+  const list = [];
+  for (const t of bookTags) {
+    t.show = false;
+    if (open || !inLib || !t.b.top || !t.h.parent) continue;
+    t.d = tagV.copy(t.b.top).distanceTo(camera.position);
+    tagV.project(camera);
+    if (t.d > 16 || tagV.z >= 1 || Math.abs(tagV.x) > 1.1 || Math.abs(tagV.y) > 1.1) continue;
+    t.x = (tagV.x + 1) / 2 * innerWidth; t.y = (1 - tagV.y) / 2 * innerHeight; list.push(t);
+  }
+  // nearest first: near books get the full "Open book" pill, far ones a small round book icon; a tag that would cover
+  // one already placed becomes small, or waits until the visitor is closer
+  list.sort((a, b) => a.d - b.d);
+  const hits = (x, y, w) => placed.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 40);
+  for (const t of list) {
+    let mini = t.d > 6.5 && hotBook !== t.b, w = mini ? 34 : 126;
+    if (hits(t.x, t.y, w) && !mini) { mini = true; w = 34; }
+    if (hits(t.x, t.y, w)) continue;
+    placed.push({ x: t.x, y: t.y, w }); t.show = true; t.mini = mini;
+    t.el.style.left = t.x.toFixed(1) + 'px'; t.el.style.top = t.y.toFixed(1) + 'px';
+  }
+  for (const t of bookTags) {
+    t.el.classList.toggle('far', !t.show); t.el.tabIndex = t.show ? 0 : -1;
+    t.el.classList.toggle('mini', !!(t.show && t.mini));
+    t.el.classList.toggle('hot', t.show && hotBook === t.b);
+  }
+}
+// pointing at a book (or its tag): the hand cursor and the tag lights up
+const hoverRay = new THREE.Raycaster(); let hoverT = 0;
+canvas.addEventListener('pointermove', e => {
+  if (e.pointerType === 'touch' || e.buttons || !bookTags.length || performance.now() - hoverT < 60) return;
+  hoverT = performance.now();
+  hoverRay.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  hoverRay.far = 14;
+  const hit = zone(controls.feet) === 'lib' ? hoverRay.intersectObjects(bookTags.map(t => t.h), true)[0] : null;
+  hotBook = hit ? hit.object.userData.cspBook : null;
+  canvas.style.cursor = hotBook ? 'pointer' : '';
+});
 
 // ---- hotspot markers --------------------------------------------------------------------------------------
 const glow = (() => {
@@ -573,7 +634,7 @@ function renderBar() {
   const h = areas.hallAt(controls.feet.z); if (!$('intro').classList.contains('hide') && h) showIntro(h);
 }
 $('langBtn').onclick = () => { i18n.set(i18n.lang === 'en' ? 'si' : 'en'); };
-i18n.onChange(renderBar);
+i18n.onChange(renderBar); i18n.onChange(() => bookTags.forEach(labelBookTag));
 $('soundBtn').onclick = () => { audio.setOn(!audio.on); renderBar(); };
 $('viewBtn').onclick = () => { controls.third = !controls.third; try { localStorage.setItem('csp-view', controls.third ? 'visitor' : 'eye'); } catch (e) { /* ignore */ } renderBar(); };
 // "How to visit": a plain-language guide (app/help.js); shown once on a first visit, and with the Help button
@@ -698,6 +759,7 @@ renderer.setAnimationLoop(() => {
   const z = zone(f), name = hall ? i18n.pick(content.halls[hall - 1].name) : z === 'lib' ? i18n.pick(content.library.name) : f.z > 12 ? i18n.pick(content.rotunda.name) : i18n.pick(content.entrance.name);
   if ($('whereName').textContent !== name) { $('whereName').textContent = name; $('whereSub').textContent = hall ? `${i18n.t('hall')} ${hall} · ${content.halls[hall - 1].period}` : ''; }
   audio.update(out, out > 0.5 && Math.abs(f.x) > 4.5 && f.z < -6);
+  updateBookTags();
   for (const m of markers.concat(bookMarkers)) if (m.visible) m.scale.setScalar(0.26 * (1 + (REDUCED ? 0 : Math.sin(t * 2.4 + m.position.z) * 0.12)));
   renderer.info.reset();
   effects.render();
