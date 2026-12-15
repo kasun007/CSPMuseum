@@ -95,7 +95,8 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     }
     const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal', 0.3);
     const len = curve.getLength();
-    const cruise = len > 25 ? THREE.MathUtils.clamp(len / 12, WALK, Math.max(WALK, speed)) : WALK;
+    // short trips at walking pace; from 8 m on, faster (up to 4 m/s, or the caller's speed for long trips)
+    const cruise = len > 8 ? THREE.MathUtils.clamp(len / 6, WALK, Math.max(4, speed)) : WALK;
     glide = { curve, len, u: 0, v: Math.hypot(vel.x, vel.y), cruise, end, lookAt, locked, done, stuck: 0,
       endFace: lookAt ? face(lookAt) : null };
     vel.set(0, 0);
@@ -125,7 +126,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     return len;
   }
 
-  const WALK = 2.1, RUN = 4.2;   // m/s: a brisk walk, and Shift
+  const WALK = 2.6, RUN = 5;   // m/s: a fast walk, and Shift
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
   let bodyYaw = 0, speed = 0, turnTo = null;   // turnTo: the way to face once arrived (an exhibit, a book)
   function update(dt) {

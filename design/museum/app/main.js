@@ -666,7 +666,7 @@ renderer.setAnimationLoop(() => {
     // legs that match the ground: blend walk/idle by the speed actually walked, the stride rate from that speed
     const sp = controls.speed;
     AV.m += (THREE.MathUtils.smoothstep(sp, 0.05, 0.6) - AV.m) * Math.min(1, dt * 6);
-    if (AV.walk) { AV.walk.setEffectiveWeight(AV.m); AV.walk.timeScale = THREE.MathUtils.clamp(sp / 1.35, 0.55, 2.4); }
+    if (AV.walk) { AV.walk.setEffectiveWeight(AV.m); AV.walk.timeScale = THREE.MathUtils.clamp(sp / 1.35, 0.55, 3.2); }
     if (AV.idle) AV.idle.setEffectiveWeight(1 - AV.m);
     if (AV.mixer) AV.mixer.update(REDUCED ? 0 : dt);
     // reading a book: he bows his head towards it (on top of the animation)
