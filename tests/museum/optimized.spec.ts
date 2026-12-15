@@ -99,7 +99,7 @@ test('a CSP book in the library: its cover, both titles and a csp.lk link in a n
   expect(await page.evaluate(() => (window as unknown as { __museum: { controls: { focused: boolean } } }).__museum.controls.focused)).toBe(false)
 })
 
-test('library: an "Open book" sign above the CSP books; it opens the book, and hides while the card is open', async ({ page }) => {
+test('library: an "Open book" sign above every CSP book; it opens the book, and steps aside while that card is open', async ({ page }) => {
   await open(page)
   await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))
   await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('library')), { timeout: 200_000 }).toBe(true)
@@ -107,11 +107,12 @@ test('library: an "Open book" sign above the CSP books; it opens the book, and h
   const tags = page.locator('.bookTag:not(.far)')
   await expect.poll(() => tags.count(), { timeout: 30_000 }).toBeGreaterThan(2)
   await expect(tags.first()).toHaveAttribute('aria-label', /^Open book: /)
+  const label = await tags.first().getAttribute('aria-label')
   await tags.first().focus(); await page.keyboard.press('Enter')
   await expect(page.locator('#panel')).toBeVisible({ timeout: 60_000 })
-  await expect(tags).toHaveCount(0)
+  await expect(page.locator(`.bookTag:not(.far)[aria-label="${label}"]`)).toHaveCount(0)   // its own sign steps aside for the close-up
   await page.locator('#panelX').click()
-  await expect.poll(() => tags.count(), { timeout: 30_000 }).toBeGreaterThan(0)
+  await expect.poll(() => page.locator(`.bookTag:not(.far)[aria-label="${label}"]`).count(), { timeout: 30_000 }).toBe(1)
 })
 
 test('guided tour: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {
@@ -156,9 +157,9 @@ test('outside: a click on the museum building (the doors, the front) walks the v
 test('the opening: the camera starts on the CSP logo, comes back to the visitor, and he runs to the doors and in', async ({ page }) => {
   await page.goto('/museum/index.html?ao=0&help=0')   // with motion (no reduced=1)
   await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
-  const M = () => page.evaluate(() => { const m = (window as unknown as { __museum: { state: () => St; controls: { focused: boolean } } }).__museum; return { z: m.state().z, focused: m.controls.focused } })
-  expect((await M()).focused).toBe(true)   // on the logo
-  await expect.poll(async () => (await M()).focused, { timeout: 30_000 }).toBe(false)
+  const M = () => page.evaluate(() => { const m = (window as unknown as { __museum: { state: () => St; intro: string } }).__museum; return { z: m.state().z, intro: m.intro } })
+  expect((await M()).intro).not.toBe('none')   // it played (without a GPU the first frames are so slow it may be over already)
+  await expect.poll(async () => (await M()).intro, { timeout: 60_000 }).toBe('done')
   await expect.poll(async () => (await M()).z, { timeout: 90_000 }).toBeGreaterThan(5)
 })
 
@@ -168,11 +169,22 @@ test('no walking backwards: S turns the visitor round, then he walks forward the
   const st = () => page.evaluate(() => { const m = (window as unknown as { __museum: { state: () => St; controls: { yaw: number; bodyYaw: number } } }).__museum; return { z: m.state().z, yaw: m.controls.yaw, body: m.controls.bodyYaw } })
   const a = await st()
   await page.locator('#c').focus()
-  await page.keyboard.down('KeyS'); await page.waitForTimeout(2500); await page.keyboard.up('KeyS')
+  await page.keyboard.down('KeyS')   // held until he has walked a metre (slow without a GPU)
+  await expect.poll(async () => (await st()).z, { timeout: 60_000 }).toBeLessThan(a.z - 1)
+  await page.keyboard.up('KeyS')
   const b = await st()
   expect(Math.abs(Math.cos(b.yaw - a.yaw) + 1)).toBeLessThan(0.05)   // turned round (half a turn)
   expect(b.z).toBeLessThan(a.z - 1)                                    // and walked away from the museum
   expect(Math.cos(b.body - b.yaw)).toBeGreaterThan(0.95)               // facing the way he went
+})
+
+test('map: an instruction line; "Go here" on hover; "Going to" and a pin during a trip', async ({ page }) => {
+  test.skip(mobile(page), 'the mini-map is a desktop feature')
+  await open(page)
+  await expect(page.locator('#mapHint')).toHaveText('Click a room to go there', { timeout: 30_000 })
+  const box = (await page.locator('#mapCv').boundingBox())!
+  await page.mouse.move(box.x + 120, box.y + 210)
+  await expect(page.locator('#mapHint')).toHaveText(/^Go here: /, { timeout: 30_000 })
 })
 
 test('phones and tablets: a joystick, the ⋯ settings, no mini-map; desktop: the mini-map and Go to menu', async ({ page }) => {

@@ -244,32 +244,46 @@ function labelBookTag(t) {
   t.el.setAttribute('aria-label', `${i18n.t('openBook')}: ${i18n.pick(t.b.title)}`);
 }
 const tagV = new THREE.Vector3();
+const leaders = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); leaders.id = 'bookLeaders'; leaders.setAttribute('aria-hidden', 'true'); $('bookTags').appendChild(leaders);
 let hotBook = null;
 function updateBookTags() {
-  const open = !$('panel').hidden, inLib = zone(controls.feet) === 'lib', placed = [];
-  const list = [];
+  const openB = !$('panel').hidden && panelFor && panelFor.type === 'book' ? panelFor.b : null;
+  const inLib = zone(controls.feet) === 'lib', placed = [], list = [];
   for (const t of bookTags) {
     t.show = false;
-    if (open || !inLib || !t.b.top || !t.h.parent) continue;
+    if (!inLib || !t.b.top || !t.h.parent || t.b === openB) continue;
     t.d = tagV.copy(t.b.top).distanceTo(camera.position);
     tagV.project(camera);
-    if (t.d > 16 || tagV.z >= 1 || Math.abs(tagV.x) > 1.1 || Math.abs(tagV.y) > 1.1) continue;
+    if (tagV.z >= 1 || Math.abs(tagV.x) > 1.05 || Math.abs(tagV.y) > 1.05) continue;
     t.x = (tagV.x + 1) / 2 * innerWidth; t.y = (1 - tagV.y) / 2 * innerHeight; list.push(t);
   }
-  // nearest first: near books get the full "Open book" pill, far ones a small round book icon; a tag that would cover
-  // one already placed becomes small, or waits until the visitor is closer
-  list.sort((a, b) => a.d - b.d);
-  const hits = (x, y, w) => placed.some(r => Math.abs(r.x - x) < (r.w + w) / 2 + 4 && Math.abs(r.y - y) < 40);
+  // every book keeps its "Open book" sign. Signs that would overlap (books one behind another) are set side by side in
+  // a row above them, each with a thin gold line down to its own book
+  const near = (a, b) => Math.abs(a.x - b.x) < 134 && Math.abs(a.y - b.y) < 40;
+  const groups = [];
   for (const t of list) {
-    let mini = t.d > 6.5 && hotBook !== t.b, w = mini ? 34 : 126;
-    if (hits(t.x, t.y, w) && !mini) { mini = true; w = 34; }
-    if (hits(t.x, t.y, w)) continue;
-    placed.push({ x: t.x, y: t.y, w }); t.show = true; t.mini = mini;
-    t.el.style.left = t.x.toFixed(1) + 'px'; t.el.style.top = t.y.toFixed(1) + 'px';
+    const gs = groups.filter(g => g.some(o => near(o, t)));
+    const g = gs.length ? gs.reduce((a, b) => { if (a !== b) { a.push(...b); groups.splice(groups.indexOf(b), 1); } return a; }) : (groups.push([]), groups[groups.length - 1]);
+    g.push(t);
   }
+  let svg = '';
+  const TOP = 96, W = 132;
+  for (const g of groups) {
+    if (g.length === 1) { const t = g[0]; t.show = true; t.px = t.x; t.py = Math.max(TOP, t.y); t.lead = false; continue; }
+    g.sort((a, b) => a.x - b.x || a.d - b.d);
+    const mid = g.reduce((m, t) => m + t.x, 0) / g.length, width = g.length * W;
+    const x0 = THREE.MathUtils.clamp(mid - width / 2, 8, Math.max(8, innerWidth - 8 - width)) + W / 2;
+    const y = Math.max(TOP, Math.min(...g.map(t => t.y)) - 46);
+    g.forEach((t, i) => {
+      t.show = true; t.px = x0 + i * W; t.py = y; t.lead = true;
+      const ln = `x1="${t.px.toFixed(1)}" y1="${(y - 2).toFixed(1)}" x2="${t.x.toFixed(1)}" y2="${t.y.toFixed(1)}"`;
+      svg += `<line class="u" ${ln}/><line ${ln}/><circle cx="${t.x.toFixed(1)}" cy="${t.y.toFixed(1)}" r="3"/>`;
+    });
+  }
+  for (const t of list) { t.el.style.left = t.px.toFixed(1) + 'px'; t.el.style.top = t.py.toFixed(1) + 'px'; t.el.classList.toggle('lifted', t.lead); }
+  if (leaders.dataset.s !== svg) { leaders.innerHTML = svg; leaders.dataset.s = svg; }
   for (const t of bookTags) {
     t.el.classList.toggle('far', !t.show); t.el.tabIndex = t.show ? 0 : -1;
-    t.el.classList.toggle('mini', !!(t.show && t.mini));
     t.el.classList.toggle('hot', t.show && hotBook === t.b);
   }
 }
@@ -395,21 +409,22 @@ function enterMuseum({ run = false } = {}) {
 
 // ---- the opening: the camera close on the CSP logo over the doors, then back to the visitor, who runs to the doors
 // and in. Any key, click, tap or drag skips it; not with reduced motion (or ?intro=0) ---------------------------------
-let intro = null;   // null: not played yet; false: done or skipped
+let intro = null, introPlayed = false;   // intro — null: not played yet; false: done or skipped
 const INTRO = { hold: 2.6, back: 2.0 };
 function startIntro() {
   if (intro !== null) return;
   const r = areas.root('entrance'), ring = r && ['Pediment_Emblem', 'Pediment_Plaque', 'Medallion_Ring'].map(n => r.getObjectByName(n)).find(Boolean);   // futuristic, contemporary, older exports
   if (REDUCED || Q.get('intro') === '0' || !ring) { intro = false; return; }
   const c = new THREE.Box3().setFromObject(ring).getCenter(new THREE.Vector3());
-  intro = { t: 0, stage: 0 };
+  intro = { t0: 0, t: 0, stage: 0 }; introPlayed = true;   // timed by the clock from the first frame drawn: the same on a slow device
   controls.setFocus(new THREE.Vector3(c.x, c.y - 0.8, c.z - 10), c, { raw: true, snap: true });   // the logo, from in front
   controls.setFocus(new THREE.Vector3(c.x, c.y - 0.6, c.z - 6.5), c.clone().setY(c.y - 0.15), { raw: true, rate: 0.9 });  // and closing in on it
 }
 const chaseP = new THREE.Vector3(), chaseL = new THREE.Vector3();
 function stepIntro(dt) {
   if (!intro) return;
-  intro.t += dt;
+  if (!intro.t0) intro.t0 = performance.now();
+  intro.t = (performance.now() - intro.t0) / 1000;
   if (intro.stage === 0 && intro.t > INTRO.hold) {   // back to the visitor
     intro.stage = 1; controls.chasePose(chaseP, chaseL); controls.setFocus(chaseP, chaseL, { raw: true, rate: 1.8 });
   } else if (intro.stage === 1 && intro.t > INTRO.hold + INTRO.back) {   // and he runs to the doors
@@ -477,7 +492,7 @@ function openCspBook(b, at) {
   if (!stand) stand = new THREE.Vector3(p.x + n.x * 2.0, fl + EYE, p.z + n.z * 2.0);
   goTo(stand, at || p, { speed: 4, done: () => {
     // the close-up: in front of the cover, a little above, looking at the book
-    controls.setFocus(new THREE.Vector3(p.x + n.x * 0.85, p.y + 0.18, p.z + n.z * 0.85), p);
+    controls.setFocus(new THREE.Vector3(p.x + n.x * 0.85, p.y + 0.18, p.z + n.z * 0.85), p, { size: b.top ? (b.top.y - 0.08 - p.y) * 2 : 0.6 });
     showBook(b);
   } });
 }
@@ -558,24 +573,35 @@ function sectionAt(f) {
   const z = zone(f); return z === 'lib' ? 'library' : z === 'out' ? 'entrance' : 'rotunda';
 }
 let mapHits = [];
+let mapHover = null;
 function drawMap() {
   const c = mx2d, W = mapCv.width, H = mapCv.height, k = mapScale(), cur = sectionAt(controls.feet);
+  const dest = controls.destination, destId = dest ? sectionAt(dest) : null;
   c.clearRect(0, 0, W, H); mapHits = [];
   const labelX = mapPt(MAP.x1, 0)[0] + 8;
   c.textBaseline = 'middle';
   for (const sct of SECTIONS()) {
-    const [ax, ay] = mapPt(sct.x[0], sct.z[0]), [bx, by] = mapPt(sct.x[1], sct.z[1]), on = sct.id === cur;
+    const [ax, ay] = mapPt(sct.x[0], sct.z[0]), [bx, by] = mapPt(sct.x[1], sct.z[1]), on = sct.id === cur, hov = sct.id === mapHover && !on;
     if (sct.circle) { const [cx, cy] = mapPt(0, 24); c.fillStyle = on ? 'rgba(168,131,74,.9)' : 'rgba(246,245,241,.5)'; c.beginPath(); c.arc(cx, cy, 10.5 * k, 0, 7); c.fill(); c.fillRect(mapPt(-6, 0)[0], mapPt(0, -2)[1], 12 * k, 12 * k); }
-    else { c.fillStyle = on ? 'rgba(168,131,74,.9)' : (sct.fill || 'rgba(246,245,241,.4)'); c.fillRect(ax, ay, bx - ax, by - ay); }
+    else { c.fillStyle = on ? 'rgba(168,131,74,.9)' : hov ? 'rgba(246,245,241,.85)' : (sct.fill || 'rgba(246,245,241,.4)'); c.fillRect(ax, ay, bx - ax, by - ay); }
     // the name, beside the section (the library sits beside the rotunda: its name goes just below the rotunda's)
     const ly = sct.id === 'library' ? mapPt(0, 31)[1] : sct.id === 'rotunda' ? mapPt(0, 8)[1] : (ay + by) / 2;
-    c.font = `${on ? 600 : 400} 11px "Work Sans", "Noto Sans Sinhala", sans-serif`;
-    c.fillStyle = on ? '#d9b779' : 'rgba(239,232,218,.9)';
+    c.font = `${on || hov || sct.id === destId ? 600 : 400} 11px "Work Sans", "Noto Sans Sinhala", sans-serif`;
+    c.fillStyle = on ? '#d9b779' : hov ? '#fff' : 'rgba(239,232,218,.9)';
     let txt = sct.name; const maxW = W - labelX - 6;
     while (c.measureText(txt).width > maxW && txt.length > 4) txt = txt.slice(0, -2) + '…';
     c.fillText(txt, labelX, ly);
     c.strokeStyle = 'rgba(239,232,218,.25)'; c.lineWidth = 1; c.beginPath(); c.moveTo(Math.max(bx, ax) + 1, ly); c.lineTo(labelX - 3, ly); c.stroke();
     mapHits.push({ id: sct.id, y0: Math.min(ay, ly - 7), y1: Math.max(by, ly + 7), x0: ax });
+  }
+  // on a trip: a dotted line to a gold pin where the visitor is going
+  if (dest) {
+    const [px0, py0] = mapPt(controls.feet.x, controls.feet.z), [dx, dy] = mapPt(dest.x, dest.z);
+    c.save(); c.setLineDash([3, 3]); c.strokeStyle = 'rgba(217,183,121,.9)'; c.lineWidth = 1.5;
+    c.beginPath(); c.moveTo(px0, py0); c.lineTo(dx, dy); c.stroke(); c.restore();
+    c.fillStyle = '#a8834a'; c.strokeStyle = '#fff'; c.lineWidth = 1.5;
+    c.beginPath(); c.arc(dx, dy - 10, 6.5, Math.PI * 0.8, Math.PI * 0.2); c.lineTo(dx, dy); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(dx, dy - 10, 2.4, 0, 7); c.fill();
   }
   // the visitor: an arrow pointing the way they face (map x = world x, map y = world z)
   const [px, py] = mapPt(controls.feet.x, controls.feet.z), yaw = controls.yaw;
@@ -583,6 +609,23 @@ function drawMap() {
   c.fillStyle = '#fff'; c.strokeStyle = '#14263a'; c.lineWidth = 1.5;
   c.beginPath(); c.moveTo(7, 0); c.lineTo(-4, 4.5); c.lineTo(-4, -4.5); c.closePath(); c.fill(); c.stroke(); c.restore();
 }
+function mapSectionAt(e) {
+  const r = mapCv.getBoundingClientRect(), my = (e.clientY - r.top) / r.height * mapCv.height, mx = (e.clientX - r.left) / r.width * mapCv.width;
+  const labelX = mapPt(MAP.x1, 0)[0] + 8;
+  let hit = null, bd = 1e9;
+  for (const h of mapHits) { const cy = (h.y0 + h.y1) / 2, d = Math.abs(cy - my); if ((mx >= labelX || (my >= h.y0 && my <= h.y1)) && d < bd) { bd = d; hit = h.id; } }
+  return hit;
+}
+// the line under "Map": what to do, where the pointer would take you, or where you are going
+function mapHint() {
+  const name = id => (SECTIONS().find(x => x.id === id) || {}).name || '';
+  const dest = controls.destination;
+  const txt = mapHover ? `${i18n.t('goHere')}: ${name(mapHover)}` : dest ? `${i18n.t('goingTo')}: ${name(sectionAt(dest))}` : i18n.t('mapHint');
+  if ($('mapHint').textContent !== txt) $('mapHint').textContent = txt;
+  $('mapHint').classList.toggle('on', !!(mapHover || dest));
+}
+mapCv.onpointermove = e => { mapHover = mapSectionAt(e); };
+mapCv.onpointerleave = () => { mapHover = null; };
 mapCv.onclick = e => {
   const r = mapCv.getBoundingClientRect(), my = (e.clientY - r.top) / r.height * mapCv.height, mx = (e.clientX - r.left) / r.width * mapCv.width;
   const labelX = mapPt(MAP.x1, 0)[0] + 8;
@@ -649,7 +692,7 @@ function renderBar() {
   $('soundBtn').textContent = audio.on ? i18n.t('soundOn') : i18n.t('soundOff'); $('soundBtn').setAttribute('aria-pressed', String(audio.on));
   $('aoBtn').textContent = aoOn ? i18n.t('aoOn') : i18n.t('aoOff'); $('aoBtn').setAttribute('aria-pressed', String(aoOn));
   $('viewBtn').textContent = controls.third ? i18n.t('eyeView') : i18n.t('visitorView');
-  $('mapLbl').textContent = i18n.t('map'); $('netNote').textContent = i18n.t('loading'); $('moreBtn').setAttribute('aria-label', i18n.t('more'));
+  $('mapLbl').textContent = i18n.t('map'); mapHint(); $('netNote').textContent = i18n.t('loading'); $('moreBtn').setAttribute('aria-label', i18n.t('more'));
   $('keys').textContent = i18n.t('keys');
   seg($('verSeg'), [['contemporary', i18n.t('contemporary')], ['futuristic', i18n.t('futuristic')]], VERSION, k => {
     if (k === VERSION) return; const u = new URL(location.href); u.searchParams.set('v', k); location.href = u.href;
@@ -795,7 +838,7 @@ renderer.setAnimationLoop(() => {
   stats.calls = renderer.info.render.calls; stats.tris = renderer.info.render.triangles; stats.frames++;
   const now = performance.now();
   if (now - stats.last > 1000) { stats.fps = Math.round(stats.frames * 1000 / (now - stats.last)); stats.frames = 0; stats.last = now; }
-  if ((mapT += dt) > 0.15 && !MOBILE) { mapT = 0; drawMap(); }
+  if ((mapT += dt) > 0.15 && !MOBILE) { mapT = 0; drawMap(); mapHint(); }
   if (DEBUG) {
     $('dbg').hidden = false;
     $('dbg').textContent = `${stats.fps} fps · ${stats.calls} draw calls · ${(stats.tris / 1000).toFixed(0)}k tris\nloaded: ${[...areas.areas.keys()].join(', ')}\nfirst view ${firstViewMs} ms`;
@@ -812,6 +855,7 @@ addEventListener('resize', () => {
 // for tests and the debug overlay
 window.__museum = {
   version: VERSION, content, scene, camera, renderer, controls, collision, areas, effects,
+  get intro() { return intro ? ['logo', 'back'][intro.stage] : introPlayed ? 'done' : 'none'; },
   get lang() { return i18n.lang; }, setLang: l => i18n.set(l),
   get time() { return env.key; }, setTime: k => { timeKey = k; renderBar(); return env.setTime(k); },
   stats: () => ({ ...stats, geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }),

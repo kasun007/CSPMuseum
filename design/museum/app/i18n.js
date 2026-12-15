@@ -11,6 +11,7 @@ export const EXTRA_EN = {
   keys: 'W A S D or arrows to walk · drag to look · click the floor or a marker to go there',
   step: 'Stop', of: 'of', hall: 'Hall', more: 'More settings', eyeView: 'Eye view', visitorView: 'Visitor view',
   openBook: 'Open book',
+  mapHint: 'Click a room to go there', goHere: 'Go here', goingTo: 'Going to',
   help: 'Help', helpTitle: 'How to visit the museum', helpOk: 'Start exploring',
   helpLead: 'Welcome to the virtual museum of the Colombo School of Philosophy. You can walk through it as if you were there. Here is all you need to know.',
 };

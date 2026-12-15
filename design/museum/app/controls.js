@@ -233,7 +233,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
       if (opts.snap) { fPos.copy(pos); fLook.copy(look); }
       else { fPos.copy(camera.position); fLook.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3())); }
     }
-    focus = { pos: pos.clone(), look: look.clone(), raw: !!opts.raw, rate: opts.rate || 4 };
+    focus = { pos: pos.clone(), look: look.clone(), raw: !!opts.raw, rate: opts.rate || 4, size: opts.size || 0 };
   }
   /** where the camera sits when following the visitor (or their eyes, in eye view) */
   function chasePose(pos, look) {
@@ -253,13 +253,15 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     zoomTo = 1;
     if (focus) {
       let tp = focus.pos, tl = focus.look;
-      if (third && !focus.raw) {   // over the visitor's shoulder: they are seen turned to it, looking at it
+      if (third && !focus.raw) {   // just beside the visitor's head: they are seen turned to it, and it fills the view
         const L = focus.look, ux = L.x - feet.x, uz = L.z - feet.z, ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul;
-        const hy = feet.y + 1.6, far = THREE.MathUtils.clamp((ul - 1.1) / 0.9, 0, 1);   // 0 at the book … 1 two metres back
-        const side = 0.85 + 0.2 * far, up = 0.3 + 0.3 * far;   // further back: a wider, higher view, past the head
-        tp = shoulder.set(feet.x - dx * 0.9 - dz * side, Math.max(hy + up, L.y + 0.5 + 0.3 * far), feet.z - dz * 0.9 + dx * side);
-        zoomTo = 1 - 0.25 * far;
-        tl = shoulderLook.set(L.x * 0.8 + feet.x * 0.2, L.y * 0.75 + hy * 0.25, L.z * 0.8 + feet.z * 0.2);
+        const hy = feet.y + 1.6;
+        tp = shoulder.set(feet.x - dx * 0.55 - dz * 0.7, Math.max(hy + 0.35, L.y + 0.55), feet.z - dz * 0.55 + dx * 0.7);
+        tl = shoulderLook.copy(L);
+        if (focus.size) {   // the lens: the object about 45% of the view's height
+          const D = tp.distanceTo(L), want = 2 * Math.atan(focus.size / 0.45 / 2 / D) * 180 / Math.PI;
+          zoomTo = THREE.MathUtils.clamp(want / baseFov, 0.3, 1);
+        }
       }
       if (reduced || !dt) { fPos.copy(tp); fLook.copy(tl); }
       else { fPos.lerp(tp, 1 - Math.exp(-focus.rate * dt)); fLook.lerp(tl, 1 - Math.exp(-focus.rate * 1.25 * dt)); }
@@ -294,6 +296,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     get gliding() { return !!glide; }, stop() { glide = null; },
     get third() { return third; }, set third(v) { third = v; camInit = false; apply(0); },
     setFocus, chasePose, get focused() { return !!focus; },
+    get destination() { return glide ? glide.end : null; },
     get moving() { return moving; }, get eyeY() { return eyeY; }, get speed() { return speed; }, get bodyYaw() { return bodyYaw; },
     get yaw() { return yaw; },
     set enabled(v) { enabled = v; },
