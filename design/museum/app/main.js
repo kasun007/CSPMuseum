@@ -509,7 +509,21 @@ function showPanel({ kind, title, sub, text, img, note, actions = [] }) {
   $('panel').hidden = false; $('panelX').focus({ preventScroll: true });
 }
 function hidePanel() { $('panel').hidden = true; panelFor = null; controls.setFocus(null); canvas.focus({ preventScroll: true }); }
-$('panelX').onclick = hidePanel;
+// the visitor closes a card: they turn (smoothly, without moving) to what comes next, so they need not turn by hand —
+// the next exhibit in the hall (or, after the last, on down the hall), or the next CSP book (after the last, the door)
+function closePanel() {
+  const was = panelFor; hidePanel();
+  if (!was || tourOn) return;
+  const y = controls.feet.y + EYE;
+  if (was.type === 'hotspot') {
+    const hall = content.halls.find(h => h.hotspots.includes(was.hs)), i = hall.hotspots.indexOf(was.hs), next = hall.hotspots[i + 1];
+    controls.lookTowards(next ? V3(next.pos) : new THREE.Vector3(0, y, Math.max(hall.bounds.min[2], hall.bounds.max[2]) + 6));
+  } else {
+    const list = content.library.cspBooks, next = list[list.indexOf(was.b) + 1];
+    controls.lookTowards(next && next.at ? next.at.clone() : new THREE.Vector3(10.6, y, 24));
+  }
+}
+$('panelX').onclick = closePanel;
 function showHotspot(hs) {
   panelFor = { type: 'hotspot', hs };
   const hall = content.halls.find(h => h.hotspots.includes(hs)), k = content.halls.indexOf(hall) + 1;
@@ -668,7 +682,6 @@ function renderTour() {
 }
 function startTour() { audio.firstGesture(); hidePanel(); closeMenus(); tourOn = true; tourPaused = false; $('tourBar').hidden = false; tourStop(0); }
 function stopTour() { tourOn = false; clearTimeout(tourTimer); if (synth) synth.cancel(); $('tourBar').hidden = true; controls.stop(); }
-$('tourBtn').onclick = () => tourOn ? stopTour() : startTour();
 $('tourNext').onclick = () => { tourPaused = false; tourStop(tourI + 1); };
 $('tourExit').onclick = stopTour;
 $('tourPause').onclick = () => {
@@ -687,7 +700,7 @@ function seg(el, items, cur, onPick) {
 let timeKey = VERSION === 'contemporary' ? (Q.get('time') && TIME_ORDER.includes(Q.get('time')) ? Q.get('time') : VER.timeOfDay || 'sunset') : 'night';
 function renderBar() {
   $('helpBtn').textContent = i18n.t('help');
-  $('goBtn').textContent = i18n.t('goTo'); $('tourBtn').textContent = tourOn ? i18n.t('exit') : i18n.t('tour');
+  $('goBtn').textContent = i18n.t('goTo');
   $('langBtn').textContent = i18n.t('language'); $('langBtn').lang = i18n.lang === 'en' ? 'si' : 'en';
   $('soundBtn').textContent = audio.on ? i18n.t('soundOn') : i18n.t('soundOff'); $('soundBtn').setAttribute('aria-pressed', String(audio.on));
   $('aoBtn').textContent = aoOn ? i18n.t('aoOn') : i18n.t('aoOff'); $('aoBtn').setAttribute('aria-pressed', String(aoOn));
@@ -736,7 +749,7 @@ $('moreBtn').onclick = () => { const o = !$('tools').classList.contains('open');
 let aoOn = !MOBILE && Q.get('ao') !== '0';
 $('aoBtn').onclick = () => { aoOn = !aoOn; renderBar(); };
 addEventListener('keydown', e => {
-  if (e.code === 'Escape') { if (!$('help').hidden) closeHelp(); else if (!$('panel').hidden) hidePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
+  if (e.code === 'Escape') { if (!$('help').hidden) closeHelp(); else if (!$('panel').hidden) closePanel(); else if (!$('goMenu').hidden) closeMenus(); else if (tourOn) stopTour(); }
   else if (e.target === canvas) audio.firstGesture();
 });
 addEventListener('pointerdown', () => audio.firstGesture(), { once: true });

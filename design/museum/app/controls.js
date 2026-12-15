@@ -33,6 +33,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
       yaw += dx * k; pitch = THREE.MathUtils.clamp(pitch + dy * k, -1.1, 1.1);
       if (glide && !glide.locked) glide = null;   // looking around stops a floor glide
       if (focus) setFocus(null);                    // and ends a close-up
+      turnView = null;
     }
   });
   const endDrag = e => {
@@ -83,7 +84,10 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
    * metres; at the end face lookAt. Short trips are at walking pace; long ones (Go to, the tour) cruise faster.
    * locked: dragging to look does not cancel it.
    */
+  /** turn (view and body) smoothly to look towards p, without moving */
+  function lookTowards(p) { const r = face(p); turnView = { ty: r.ty, tp: THREE.MathUtils.clamp(r.tp, -0.15, 0.25) }; }
   function travel(points, { lookAt = null, speed = 2, locked = false, done = null } = {}) {
+    turnView = null;
     turnTo = null;
     const pts = [feet.clone(), ...points.map(p => p.clone())];
     const end = pts[pts.length - 1];
@@ -136,7 +140,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
 
   const WALK = 2.6, RUN = 5;   // m/s: a fast walk, and Shift
   const dir = new THREE.Vector3(), tmp = new THREE.Vector3(), heading = new THREE.Vector3(0, 0, -1), last = new THREE.Vector3();
-  let bodyYaw = 0, speed = 0, turnTo = null, flip = null, turned = false;   // turnTo: the way to face once arrived (an exhibit, a book)
+  let bodyYaw = 0, speed = 0, turnTo = null, flip = null, turned = false, turnView = null;   // turnView: a smooth turn of the view (and body) to {ty, tp}   // turnTo: the way to face once arrived (an exhibit, a book)
   function update(dt) {
     moving = 0;
     last.copy(feet);
@@ -175,6 +179,15 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     } else if (enabled) {
       let f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) - joy.y;
       let s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + joy.x;
+      if (turnView) {   // turning to look somewhere (after a card is closed): eased, and any walking takes over
+        if (Math.abs(f) > 0.05 || Math.abs(s) > 0.05 || keys.ArrowLeft || keys.ArrowRight || keys.KeyQ || keys.KeyE) turnView = null;
+        else {
+          const k = reduced ? 1 : Math.min(1, dt * 3.2);
+          yaw = angLerp(yaw, turnView.ty, k); pitch += (turnView.tp - pitch) * k;
+          bodyYaw = reduced ? yaw : angLerp(bodyYaw, yaw, Math.min(1, dt * 6)); turnTo = null;
+          if (Math.abs(angDiff(yaw, turnView.ty)) < 0.01) { yaw = turnView.ty; turnView = null; }
+        }
+      }
       yaw += ((keys.ArrowLeft || keys.KeyQ ? 1 : 0) - (keys.ArrowRight || keys.KeyE ? 1 : 0)) * 1.6 * dt;
       if (focus && (Math.abs(f) > 0.05 || Math.abs(s) > 0.05)) setFocus(null);   // walking ends a close-up
       // back (S, ↓, the joystick pulled down): no walking backwards — the visitor turns round (the view with them),
@@ -295,7 +308,7 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     feet, place, travel, face, update,
     get gliding() { return !!glide; }, stop() { glide = null; },
     get third() { return third; }, set third(v) { third = v; camInit = false; apply(0); },
-    setFocus, chasePose, get focused() { return !!focus; },
+    setFocus, chasePose, lookTowards, get focused() { return !!focus; },
     get destination() { return glide ? glide.end : null; },
     get moving() { return moving; }, get eyeY() { return eyeY; }, get speed() { return speed; }, get bodyYaw() { return bodyYaw; },
     get yaw() { return yaw; },

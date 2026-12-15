@@ -23,14 +23,7 @@ export function helpSections(touch) {
       items: [
         `The small glowing dots mark the exhibits: portraits of philosophers and their books. ${touch ? 'Tap' : 'Click'} a dot (or the picture itself) to walk up to it and read about it.`,
         `In the library, the six books of the Colombo School of Philosophy stand on the reading tables, each with a sign above it (a book icon, or "Open book" when you are close). ${touch ? 'Tap' : 'Click'} the sign or the book: you walk up to it, see it close up, and get its card with a link to read more on csp.lk.`,
-        `Close a card with the ✕ button${touch ? '' : ' or the Esc key'}.`,
-      ],
-    },
-    {
-      title: 'Let the museum guide you',
-      items: [
-        'Press "Guided tour" and you will be taken from room to room, with a short spoken introduction at each stop.',
-        'Use "Next" to move on, "Pause" to stop for a while, and "Exit tour" to explore on your own again.',
+        `Close a card with the ✕ button${touch ? '' : ' or the Esc key'}. You then turn by yourself to face the next exhibit (after the last one in a hall, on towards the next hall), so you can go straight on.`,
       ],
     },
     {

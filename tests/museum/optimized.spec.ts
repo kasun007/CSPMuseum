@@ -58,7 +58,7 @@ test('language: Sinhala labels from museum-content.json, remembered after a relo
   if (mobile(page)) await page.getByRole('button', { name: 'More settings' }).click()
   await page.getByRole('button', { name: 'සිංහල' }).click()
   await expect(page.locator('#goBtn')).toHaveText('යන්න')
-  await expect(page.locator('#tourBtn')).toHaveText('මඟපෙන්වන චාරිකාව')
+  await expect(page.locator('#whereName')).toHaveText('ප්\u200dරවේශය')   // the place name (Entrance), from museum-content.json
   await page.reload()
   await expect(page.locator('#hud')).toBeVisible({ timeout: 200_000 })
   await expect(page.locator('#goBtn')).toHaveText('යන්න')
@@ -115,9 +115,25 @@ test('library: an "Open book" sign above every CSP book; it opens the book, and 
   await expect.poll(() => page.locator(`.bookTag:not(.far)[aria-label="${label}"]`).count(), { timeout: 30_000 }).toBe(1)
 })
 
-test('guided tour: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {
+test('closing a card turns the visitor to the next exhibit in the hall', async ({ page }) => {
   await open(page)
-  await page.getByRole('button', { name: 'Guided tour' }).click()
+  await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 38], [0, 3.2, 50]))
+  await expect.poll(() => page.evaluate(() => (window as unknown as W).__museum.areas.isReady('hall-1')), { timeout: 200_000 }).toBe(true)
+  await page.evaluate(() => { const M = (window as unknown as { __museum: { openHotspot: (h: unknown) => void; content: { halls: { hotspots: unknown[] }[] } } }).__museum; M.openHotspot(M.content.halls[0].hotspots[0]) })
+  await expect(page.locator('#panelTitle')).toHaveText('Thales', { timeout: 60_000 })
+  await page.locator('#panelX').click()
+  // facing Socrates (the next one): the view points at his portrait
+  await expect.poll(() => page.evaluate(() => {
+    const M = (window as unknown as { __museum: { state: () => St; controls: { yaw: number }; content: { halls: { hotspots: { pos: number[] }[] }[] } } }).__museum
+    const s = M.state(), n = M.content.halls[0].hotspots[1].pos, want = Math.atan2(-(n[0] - s.x), -(n[2] - s.z))
+    return Math.cos(M.controls.yaw - want)
+  }), { timeout: 30_000 }).toBeGreaterThan(0.99)
+})
+
+test('no Guided tour button; the tour itself (kept for later) still runs: the first stop from tour[], Next moves on, Exit ends it', async ({ page }) => {
+  await open(page)
+  await expect(page.getByRole('button', { name: 'Guided tour' })).toHaveCount(0)
+  await page.evaluate(() => (window as unknown as { __museum: { startTour: () => void } }).__museum.startTour())
   await expect(page.locator('#tourBar')).toBeVisible()
   await expect(page.locator('#tourTitle')).toHaveText('Colombo School of Philosophy')
   await page.getByRole('button', { name: 'Next' }).click()
