@@ -205,20 +205,31 @@ export function createControls({ camera, canvas, collision, eyeHeight = 1.6, tou
     if (!focus) { fPos.copy(camera.position); fLook.copy(camera.position).add(camera.getWorldDirection(new THREE.Vector3())); }
     focus = { pos: pos.clone(), look: look.clone() };
   }
+  // zoom: the close-up narrows the lens when the visitor had to stop further back (chairs in the way), so the book stays large
+  const baseFov = camera.fov; let zoom = 1, zoomTo = 1;
+  function applyZoom(dt) {
+    const z = reduced || !dt ? zoomTo : zoom + (zoomTo - zoom) * Math.min(1, dt * 4);
+    if (Math.abs(z - zoom) > 1e-4 || camera.fov !== baseFov * z) { zoom = z; camera.fov = baseFov * zoom; camera.updateProjectionMatrix(); }
+  }
   function apply(dt = 0) {
+    zoomTo = 1;
     if (focus) {
       let tp = focus.pos, tl = focus.look;
       if (third) {   // over the visitor's shoulder: they are seen turned to it, looking at it
         const L = focus.look, ux = L.x - feet.x, uz = L.z - feet.z, ul = Math.hypot(ux, uz) || 1, dx = ux / ul, dz = uz / ul;
-        const hy = feet.y + 1.6;
-        tp = shoulder.set(feet.x - dx * 0.9 - dz * 0.85, Math.max(hy + 0.3, L.y + 0.5), feet.z - dz * 0.9 + dx * 0.85);
+        const hy = feet.y + 1.6, far = THREE.MathUtils.clamp((ul - 1.1) / 0.9, 0, 1);   // 0 at the book … 1 two metres back
+        const side = 0.85 + 0.2 * far, up = 0.3 + 0.3 * far;   // further back: a wider, higher view, past the head
+        tp = shoulder.set(feet.x - dx * 0.9 - dz * side, Math.max(hy + up, L.y + 0.5 + 0.3 * far), feet.z - dz * 0.9 + dx * side);
+        zoomTo = 1 - 0.25 * far;
         tl = shoulderLook.set(L.x * 0.8 + feet.x * 0.2, L.y * 0.75 + hy * 0.25, L.z * 0.8 + feet.z * 0.2);
       }
       if (reduced || !dt) { fPos.copy(tp); fLook.copy(tl); }
       else { fPos.lerp(tp, 1 - Math.exp(-4 * dt)); fLook.lerp(tl, 1 - Math.exp(-5 * dt)); }
       camera.position.copy(fPos); camera.lookAt(fLook);
+      applyZoom(dt);
       return;
     }
+    applyZoom(dt);
     if (!third) {
       const by = Math.sin(bob * 2) * 0.035 * bobAmt, bx = Math.cos(bob) * 0.022 * bobAmt;
       camera.position.set(feet.x + Math.cos(yaw) * bx, eyeY + by, feet.z - Math.sin(yaw) * bx);
