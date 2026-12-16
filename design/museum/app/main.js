@@ -10,7 +10,7 @@ import { createCollision } from './collision.js';
 import { createControls } from './controls.js';
 import { createEffects } from './effects.js';
 import { createAudio } from './audio.js';
-import { treeLODs, instanceRepeats, mergeStatic, mergeSiblings } from './optimize.js';
+import { treeLODs, instanceRepeats, mergeStatic, mergeSiblings, disposeTree } from './optimize.js';
 import { wind, windKind, addWind } from './wind.js';
 import { helpSections } from './help.js';
 
@@ -83,8 +83,6 @@ function processArea(key, gltf) {
     if (m && m.transparent) m.depthWrite = false;
     // lettering (the inscription under the pediment, signs and labels): less mirror-like, with a faint glow of its own,
     // so it reads against sunlit and shaded stone alike
-    // the hologram owl (csp_holo_owl.py) is exported very bright (3–12): a third, so the bloom keeps its shape
-    if (m && /^H_(OwlBody|OwlWire|OwlEyes|PortalRing)$/.test(m.name) && !m.userData.holo) { m.userData.holo = true; m.emissiveIntensity *= 0.33; }
     // the realistic trees' wood carries data in COLOR_0 (like the leaves' wind data), not colour: do not tint the bark with it
     if (m && m.name === 'M_Bark_Real' && m.vertexColors) { m.vertexColors = false; m.needsUpdate = true; }
     // the futuristic inscription glows by itself: half strength, so the bloom does not smear the letters
@@ -129,6 +127,7 @@ function processArea(key, gltf) {
     }
   }
   // the futuristic pediment now carries its own emblem (csp_future_emblem.py), which replaces the glow ring
+  if (key === 'future-effects') removeHologram(root, gltf);
   if (key === 'future-effects') { const r = root.getObjectByName('Pediment_GlowRing'); if (r && areas.root('entrance') && areas.root('entrance').getObjectByName('Pediment_Emblem')) r.visible = false; }
   if (gltf.animations.length && (key === 'future-effects')) {
     const mx = new THREE.AnimationMixer(root); gltf.animations.forEach(c => mx.clipAction(c).play()); mixers.set(key, mx);
@@ -153,6 +152,16 @@ function prewarm(obj) {
   renderer.compileAsync(obj, camera, scene).catch(() => {});
   renderer.setRenderTarget(rt);
   obj.visible = vis;
+}
+
+// ---- no hologram owl: the hologram (the owl, its wings, eyes, portal, beam, halo and rings) is taken out of
+// future-effects.glb as it loads, with its animations; the step glows stay
+const HOLO = /^Holo(Owl|_)/;
+function removeHologram(root, gltf) {
+  const gone = [];
+  root.traverse(o => { if (HOLO.test(o.name) && !HOLO.test(o.parent && o.parent.name || '')) gone.push(o); });
+  gone.forEach(o => { o.removeFromParent(); disposeTree(o); });
+  gltf.animations = gltf.animations.filter(c => { c.tracks = c.tracks.filter(t => !HOLO.test(t.name)); return c.tracks.length; });
 }
 
 // ---- the CSP logo plaque (extras/csp-logo-plaque.glb) in the rotunda floor; on the pediment only if the export still has
@@ -427,7 +436,10 @@ function stepIntro(dt) {
   intro.t = (performance.now() - intro.t0) / 1000;
   if (intro.stage === 0 && intro.t > INTRO.hold) {   // back to the visitor
     intro.stage = 1; controls.chasePose(chaseP, chaseL); controls.setFocus(chaseP, chaseL, { raw: true, rate: 1.8 });
-  } else if (intro.stage === 1 && intro.t > INTRO.hold + INTRO.back) {   // and he runs to the doors
+    areas.prefetch(new THREE.Vector3(0, content.floorHeight.inside, content.entrance.doors[2] + 3));   // (shows "Loading…" if the rotunda is not in yet)
+  } else if (intro.stage === 1 && intro.t > INTRO.hold + INTRO.back && (areas.isReady('rotunda') || intro.t > 20)) {
+    // and he runs to the doors — once the rotunda is in (on a slow connection he waits for it, with the "Loading…" note,
+    // rather than run into an empty room; at most 20 s)
     intro = false; controls.setFocus(null, { smooth: true }); enterMuseum({ run: true });
   }
 }
@@ -759,7 +771,10 @@ addEventListener('pointerdown', () => audio.firstGesture(), { once: true });
 // the entrance is in, with a plain sky of the right colour until the real one arrives.
 env.interim(VERSION === 'futuristic' || timeKey === 'night');
 const entranceOk = await areas.load(ENTRANCE, f => { pEntrance = f; bar(); });
-const skyIn = env.setTime(timeKey).then(() => mark('sky')).catch(e => console.error('The sky could not be loaded', e));
+// the rotunda next, on its own: it is the first room the visitor walks into (the opening runs there). Phones (often on a
+// slow connection) load the 1.3 MB sky after it, keeping the plain interim sky until then; computers load both at once.
+const rotundaIn = areas.load('rotunda.glb');
+const skyIn = (MOBILE ? rotundaIn : Promise.resolve()).then(() => env.setTime(timeKey)).then(() => mark('sky')).catch(e => console.error('The sky could not be loaded', e));
 loadVisitor();
 if (!entranceOk) {
   $('loadEn').textContent = 'The museum could not be loaded. Please check your connection and reload the page.';
@@ -780,7 +795,7 @@ requestAnimationFrame(() => requestAnimationFrame(() => mark('first-frame')));
 // fade the loading screen once a frame is on screen, then remove it (either step may come first on a very slow device)
 requestAnimationFrame(() => requestAnimationFrame(() => { const l = $('loading'); if (l) l.classList.add('done'); setTimeout(() => { const l2 = $('loading'); if (l2) l2.remove(); }, 1000); }));
 // then the rest: the sky first (it changes the whole view), then the other areas, then the extras
-Promise.race([skyIn, new Promise(r => setTimeout(r, 4000))]).then(() => {
+Promise.race([Promise.all([rotundaIn, skyIn]), new Promise(r => setTimeout(r, 6000))]).then(() => {
   // the hotspot markers and the indoor dust are hidden at the start: compile them now (with the real sky), not on the way in
   prewarm(markers[0]); { const d = scene.getObjectByName('Dust'); if (d) prewarm(d); }
   areas.startBackground();

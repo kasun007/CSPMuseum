@@ -4,6 +4,23 @@ All notable changes to the CSP Virtual Museum of Philosophy. Versions follow
 [semantic versioning](https://semver.org): a new feature raises the middle
 number, a fix only the last.
 
+## Unreleased
+
+### Changed
+- **Faster loading:** the rotunda now loads on its own right after the
+  entrance, and the library, the halls, the props and the extras wait for it.
+  Phones load the sky after the rotunda (a plain sky shows until then). Hall 1
+  starts loading once the visitor is inside, after the library. On a phone on
+  slow 4G the rotunda is ready at 16.8 s instead of 32.1 s.
+- The opening waits for the rotunda before the visitor runs in (at most 20 s),
+  so he never runs into an empty room.
+- Models, skies, images, sound and the three.js files are cached for a week
+  (then re-checked in the background for 30 days) instead of an hour.
+
+### Removed
+- The hologram owl over the futuristic forecourt (with its beam, halo, rings
+  and portal); the glowing steps stay.
+
 ## 1.2.0 — 2026-12-15
 
 ### Added

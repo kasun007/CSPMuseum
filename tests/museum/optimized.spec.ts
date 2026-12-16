@@ -21,17 +21,15 @@ async function open(page: Page, query = '') {
   return errors
 }
 
-test('loads the entrance first and each other part only when the visitor heads there; no console errors or 404s', async ({ page }) => {
+test('loads the entrance, then the rotunda, and each other part only when the visitor heads there; no console errors or 404s', async ({ page }) => {
   const errors = await open(page)
   await expect(page.locator('#loading')).toHaveCount(0, { timeout: 60_000 })   // faded and removed (slow under SwiftShader)
   await expect(page.locator('#whereName')).toHaveText('Entrance')
-  // at the start: the entrance and the small parts seen from the forecourt only
-  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects')
+  // at the start: the entrance, the rotunda (the first room the visitor walks into) and the small parts seen from the forecourt only
+  await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects,rotunda')
   await page.waitForTimeout(3000)
-  expect((await S(page)).loaded).not.toContain('rotunda')
-  // nearing the steps loads the rotunda; inside, the library and hall 1
-  await page.evaluate(() => (window as unknown as W).__museum.place([0, 1.6, -12], [0, 6, 0]))
-  await expect.poll(async () => (await S(page)).loaded, { timeout: 200_000 }).toContain('rotunda')
+  expect((await S(page)).loaded).not.toContain('library')
+  // inside: the library and hall 1
   await page.evaluate(() => (window as unknown as W).__museum.place([0, 3.2, 20], [0, 3, 30]))
   await expect.poll(async () => (await S(page)).loaded.sort().join(','), { timeout: 200_000 }).toBe('ancient-props,entrance,future-effects,hall-1,library,rotunda')
   await page.evaluate(() => (window as unknown as W).__museum.place([0, 1.6, -40], [0, 6, 0]))
