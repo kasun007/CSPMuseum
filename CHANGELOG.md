@@ -4,7 +4,7 @@ All notable changes to the CSP Virtual Museum of Philosophy. Versions follow
 [semantic versioning](https://semver.org): a new feature raises the middle
 number, a fix only the last.
 
-## Unreleased
+## 1.3.0 — 2026-12-16
 
 ### Changed
 - **Faster loading:** the rotunda now loads on its own right after the
