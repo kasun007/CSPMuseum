@@ -49,8 +49,10 @@ mark('content');
 const i18n = createI18n(content);
 const VER = content.versions[VERSION];
 const EYE = content.eyeHeight || 1.6;
-// phones and tablets get a lighter entrance (textures at most 512 px: about 1.9 MB instead of 3.2–3.8 MB)
+// phones and tablets get a lighter entrance (textures at most 512 px). Without its plants (entrance-plants*.glb): about
+// 1.5–2 MB on computers, 0.7–0.9 MB on phones
 const ENTRANCE = MOBILE ? 'entrance-mobile.glb' : 'entrance.glb';
+const PLANTS = MOBILE ? 'entrance-plants-mobile.glb' : 'entrance-plants.glb';
 
 const env = createEnvironment({ scene, renderer, mobile: MOBILE });
 const collision = createCollision();
@@ -73,6 +75,8 @@ const areas = createAreas({
 
 const RECEIVE = /Floor|Forecourt|Landscape_Field|Lawn|Path|^Step_\d|Stylobate|Kerb|Rug|^Mosaic_|Rotunda_Compass|Passage/;
 const later = [];   // loads that wait until the first view is up (so they do not compete with the entrance)
+let laterDone = false;
+const afterFirstView = f => (laterDone ? f() : later.push(f));   // (at once if the first view is already up)
 function processArea(key, gltf) {
   mark(key + ':loaded');
   const root = gltf.scene;
@@ -95,15 +99,19 @@ function processArea(key, gltf) {
   // shadows: every mesh casts; only floors and the ground receive (steps, stylobate, forecourt, lawns, paths, floors)
   root.traverse(o => { if (!o.isMesh) return; o.castShadow = !/Grass|Glass|Holo|Beam|Halo|Glow/.test(o.name); o.receiveShadow = RECEIVE.test(o.name); });
   if (key === 'entrance') {
-    treeLODs(root, 35);
-    root.traverse(o => { if (o.isMesh) { const k = windKind(o.name); if (k) addWind(o, k); } });
     root.traverse(o => { if (o.isMesh && /^Lamp_Globe/.test(o.name) && o.material.emissive) env.addLamp(o.material); });
     doors.L = root.getObjectByName('Door_L_Pivot'); doors.R = root.getObjectByName('Door_R_Pivot');
+  }
+  // the trees, bushes, palms and grass are a file of their own (entrance-plants.glb, split from the entrance with
+  // scripts/glb-tools.py), loaded just after the entrance: the first view waits only for the building and the ground
+  if (key === 'entrance' || key === 'entrance-plants') {
+    treeLODs(root, 35);
+    root.traverse(o => { if (o.isMesh) { const k = windKind(o.name); if (k) addWind(o, k); } });
     // the realistic trees' bark lost its textures in the optimized export: give it the willow bark it was made with
     const bark = new Set(); root.traverse(o => { if (o.isMesh && o.material.name === 'M_Bark_Real' && !o.material.map) bark.add(o.material); });
     if (bark.size) {   // a plain bark brown first; the texture comes after the first view (it is not needed to start)
       bark.forEach(m => { m.color.set(0x5a4636); });
-      later.push(() => {
+      afterFirstView(() => {
         const tl = new THREE.TextureLoader(), map = tl.load('assets/textures/bark_willow_02_diff_1k.jpg'), nor = tl.load('assets/textures/bark_willow_02_nor_gl_1k.jpg');
         map.colorSpace = THREE.SRGBColorSpace; for (const t of [map, nor]) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.flipY = false; }
         bark.forEach(m => { m.map = map; m.normalMap = nor; m.color.set(0xffffff); m.needsUpdate = true; });
@@ -412,7 +420,9 @@ function goTo(eye, lookAt, opts = {}) {
 // walk up to the doors and in (a click on the building from outside)
 function enterMuseum({ run = false } = {}) {
   const doorZ = content.entrance.doors[2], inside = new THREE.Vector3(0, content.floorHeight.inside, doorZ + 3);
-  areas.prefetch(inside);
+  // the rotunda only (a point just outside the doors): the library starts once the visitor is at the doors (areas.update),
+  // so its setup — a few seconds' work on a slow phone — comes after the run, not in the middle of it
+  areas.prefetch(new THREE.Vector3(0, 0, doorZ - 3));
   controls.travel(route(controls.feet, inside), { lookAt: new THREE.Vector3(0, inside.y + EYE, doorZ + 12), speed: run ? 6 : 2 });
 }
 
@@ -436,7 +446,7 @@ function stepIntro(dt) {
   intro.t = (performance.now() - intro.t0) / 1000;
   if (intro.stage === 0 && intro.t > INTRO.hold) {   // back to the visitor
     intro.stage = 1; controls.chasePose(chaseP, chaseL); controls.setFocus(chaseP, chaseL, { raw: true, rate: 1.8 });
-    areas.prefetch(new THREE.Vector3(0, content.floorHeight.inside, content.entrance.doors[2] + 3));   // (shows "Loading…" if the rotunda is not in yet)
+    areas.prefetch(new THREE.Vector3(0, 0, content.entrance.doors[2] - 3));   // the rotunda (shows "Loading…" if it is not in yet)
   } else if (intro.stage === 1 && intro.t > INTRO.hold + INTRO.back && (areas.isReady('rotunda') || intro.t > 20)) {
     // and he runs to the doors — once the rotunda is in (on a slow connection he waits for it, with the "Loading…" note,
     // rather than run into an empty room; at most 20 s)
@@ -774,6 +784,7 @@ const entranceOk = await areas.load(ENTRANCE, f => { pEntrance = f; bar(); });
 // the rotunda next, on its own: it is the first room the visitor walks into (the opening runs there). Phones (often on a
 // slow connection) load the 1.3 MB sky after it, keeping the plain interim sky until then; computers load both at once.
 const rotundaIn = areas.load('rotunda.glb');
+areas.load(PLANTS);   // the trees and the rest of the greenery, alongside the rotunda
 const skyIn = (MOBILE ? rotundaIn : Promise.resolve()).then(() => env.setTime(timeKey)).then(() => mark('sky')).catch(e => console.error('The sky could not be loaded', e));
 loadVisitor();
 if (!entranceOk) {
@@ -799,16 +810,16 @@ Promise.race([Promise.all([rotundaIn, skyIn]), new Promise(r => setTimeout(r, 60
   // the hotspot markers and the indoor dust are hidden at the start: compile them now (with the real sky), not on the way in
   prewarm(markers[0]); { const d = scene.getObjectByName('Dust'); if (d) prewarm(d); }
   areas.startBackground();
-  setTimeout(() => later.splice(0).forEach(f => f()), 300);
+  setTimeout(() => { laterDone = true; later.splice(0).forEach(f => f()); }, 300);
 });
 
 // ---- draw only the areas that can be seen from where the visitor is ----------------------------------------------------
 function cullAreas(f, hall) {
   const z = zone(f), see = new Set();
   if (hall) { see.add(`hall-${hall}`); if (hall > 1) see.add(`hall-${hall - 1}`); else see.add('rotunda').add('ancient-props').add('future-effects'); if (hall < 7) see.add(`hall-${hall + 1}`); }
-  else if (z === 'lib') see.add('library').add('rotunda').add('entrance').add('ancient-props').add('future-effects');
-  else if (z === 'out') see.add('entrance').add('rotunda').add('ancient-props').add('future-effects');
-  else see.add('entrance').add('rotunda').add('library').add('hall-1').add('ancient-props').add('future-effects');
+  else if (z === 'lib') see.add('library').add('rotunda').add('entrance').add('entrance-plants').add('ancient-props').add('future-effects');
+  else if (z === 'out') see.add('entrance').add('entrance-plants').add('rotunda').add('ancient-props').add('future-effects');
+  else see.add('entrance').add('entrance-plants').add('rotunda').add('library').add('hall-1').add('ancient-props').add('future-effects');
   for (const [k, a] of areas.areas) if (a.root) a.root.visible = see.has(k);
   updateMarkers();
 }

@@ -22,6 +22,13 @@ number, a fix only the last.
   model. The room files shrink by about 10 MB per version (rotunda 1 MB →
   0.2 MB, each hall 1.3–2 MB → 0.5–0.7 MB). A full desktop visit downloads
   12.2 MB.
+- **Faster first view:** the entrance is split in two. The first view now
+  waits only for the building and the ground (computers 3.2 → 1.5 MB
+  futuristic, 3.6 → 2.0 MB contemporary; phones 1.8 → 0.7–0.9 MB); the trees,
+  bushes, palms and grass (`entrance-plants.glb`) follow alongside the
+  rotunda.
+- The run to the doors asks only for the rotunda; the library starts at the
+  doors, so its setup no longer interrupts the run on slow devices.
 - **Lighter phone sky:** phones use a 512 × 256 copy of the sky (0.35 MB
   instead of 1.36 MB).
 - The classic page uses the 380 KB Draco copy of the CSP logo plaque
