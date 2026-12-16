@@ -16,10 +16,25 @@ number, a fix only the last.
   so he never runs into an empty room.
 - Models, skies, images, sound and the three.js files are cached for a week
   (then re-checked in the background for 30 days) instead of an hour.
+- **Shared textures:** textures that several rooms use (plaster, marble,
+  wood, leather…) are now separate files in `shared/textures`, downloaded
+  once per visit instead of once per room, and fetched alongside each room's
+  model. The room files shrink by about 10 MB per version (rotunda 1 MB →
+  0.2 MB, each hall 1.3–2 MB → 0.5–0.7 MB). A full desktop visit downloads
+  12.2 MB.
+- **Lighter phone sky:** phones use a 512 × 256 copy of the sky (0.35 MB
+  instead of 1.36 MB).
+- The classic page uses the 380 KB Draco copy of the CSP logo plaque
+  instead of the 3.5 MB one.
 
 ### Removed
 - The hologram owl over the futuristic forecourt (with its beam, halo, rings
-  and portal); the glowing steps stay.
+  and portal), on both pages; the glowing steps stay. It is removed from
+  `future-effects.glb` itself (327 KB → 6 KB).
+
+### Fixed
+- Hall 1 no longer loads and unloads over and over while the visitor is in
+  a far hall.
 
 ## 1.2.0 — 2026-12-15
 

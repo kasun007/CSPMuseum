@@ -206,6 +206,7 @@ em.g{color:var(--accent);font-style:normal}
 <script type="module">
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
 import { CSPMuseum, HALLS, AREAS } from './src/CSPMuseum.js';
 import { TOUR_HALLS, TOUR_BOOKS, CSP_BOOKS } from './data.js';
 import { createSky, TIMES, TIME_ORDER } from './src/sky.js';
@@ -266,9 +267,15 @@ if (QUALITY !== 'full') {
 }
 const floorY = (x, z) => museum.floorHeight(x, z);
 
-// animations exported with the building (the Futuristic design's turning owl hologram); still with reduced motion.
+// animations exported with the building (the door animation only, see below); still with reduced motion.
 // The exports also carry a Blender "DoorsOpen" animation on the door pivots: never played, because the museum opens
 // and closes the doors itself (when the visitor reaches them); played, it swung them open on a loop.
+// no hologram owl (as on the main page): the futuristic hologram is taken out of future-effects, with its animation
+if (museum.areas['future-effects']) {
+  const gone = []; museum.areas['future-effects'].traverse(o => { if (/^Holo(Owl|_)/.test(o.name) && !/^Holo(Owl|_)/.test(o.parent.name)) gone.push(o); });
+  gone.forEach(o => o.removeFromParent());
+  museum.animations['future-effects'] = (museum.animations['future-effects'] || []).map(c => new THREE.AnimationClip(c.name, c.duration, c.tracks.filter(t => !/^Holo(Owl|_)/.test(t.name)))).filter(c => c.tracks.length);
+}
 const buildingMixers = [];
 for (const [name, clips] of Object.entries(museum.animations || {})) {
   const keep = clips.map(c => { const t = c.tracks.filter(k => !/^Door_/.test(k.name)); return t.length ? new THREE.AnimationClip(c.name, c.duration, t) : null; }).filter(Boolean);
@@ -366,7 +373,8 @@ if (cspWallSide) { const t = museum.group.getObjectByName('CSP_Corner_Title'); i
 // the CSP logo plaque (supplied 3D model, assets/models/csp-logo-plaque.glb: navy disc, gold rim, owl and lettering):
 // in place of the kit's round medallion on the pediment over the entrance, and laid flat in place of the round inlay
 // at the centre of the rotunda floor. Loaded after the museum opens; until then (or if it fails) the kit's own stay.
-new GLTFLoader().loadAsync(WT + 'assets/models/csp-logo-plaque.glb').then(g => {
+// (the Draco copy in futuristic/extras: 380 KB instead of 3.5 MB, the same model)
+new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('vendor/three/addons/libs/draco/')).loadAsync(WT + 'futuristic/extras/csp-logo-plaque.glb').then(g => {
   const src = g.scene;
   src.traverse(o => {
     if (!o.isMesh) return;

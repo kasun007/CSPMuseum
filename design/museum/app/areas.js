@@ -34,6 +34,15 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
     z0: Math.min(h.bounds.min[2], h.bounds.max[2]), z1: Math.max(h.bounds.min[2], h.bounds.max[2]) }));
   const areas = new Map();   // id → { status, root, promise, bytes }
   const id = file => file.replace(/\.glb$/, '').replace(/-mobile$/, '');   // entrance-mobile.glb is still the entrance
+  // the rooms' textures that several rooms use are separate files (../shared/textures, scripts/glb-tools.py share), so
+  // each downloads once per visit; textures.json lists each room's, to fetch them alongside its .glb (into the
+  // browser's cache) rather than only once the .glb has arrived and been read
+  const sharedTex = fetch(base + 'textures.json').then(r => (r.ok ? r.json() : {})).catch(() => ({}));
+  const warmed = new Set();
+  const warm = file => sharedTex.then(m => (m[file] || []).forEach(u => {
+    if (warmed.has(u)) return;
+    warmed.add(u); fetch(base + u).catch(() => warmed.delete(u));
+  }));
 
   function load(file, onBytes) {
     const key = id(file);
@@ -42,6 +51,7 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
     const rec = { status: 'loading', root: null };
     // the page head may already be downloading this file (the entrance): parse those bytes rather than fetch it again
     const early = prefetched && prefetched[file];
+    warm(file);
     const got = early ? early.then(buf => loader.parseAsync(buf, base)).catch(() => loader.loadAsync(base + file))
       : loader.loadAsync(base + file, e => onBytes && e.total && onBytes(e.loaded / e.total));
     rec.promise = got.then(g => {
@@ -90,8 +100,9 @@ export function createAreas({ scene, base, content, extraFiles = [], onReady, on
     return order.reduce((p, f) => p.then(() => load(f)), load('rotunda.glb'));
   }
   // the rotunda as the visitor nears the steps; the library once inside the building; hall 1 (the way on from the
-  // rotunda) once the library is in, so it is ready before the visitor reaches it (in the background: no "Loading…" note)
-  const ROOMS = [['rotunda.glb', p => p.z > -16], ['library.glb', p => p.z > 1], ['hall-1.glb', p => p.z > 4, 'library']];
+  // rotunda) once the library is in — while the visitor is in the rotunda or the library, not from a far hall, where
+  // hall 1 is disposed — so it is ready before the visitor reaches it (in the background: no "Loading…" note)
+  const ROOMS = [['rotunda.glb', p => p.z > -16], ['library.glb', p => p.z > 1], ['hall-1.glb', p => p.z > 4 && !hallAt(p.z), 'library']];
   const near = new Set();   // areas asked for because the visitor is heading there (for the "Loading…" note)
 
   const tmp = new THREE.Vector3();

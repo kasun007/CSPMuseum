@@ -139,14 +139,13 @@ test('four museum designs: chosen on the start card or with the Design button; e
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14), doorShut: Math.abs((M.museum as unknown as { group: { getObjectByName: (n: string) => { rotation: { y: number } } } }).group.getObjectByName('Door_L_Pivot').rotation.y) < 0.01 } })
   expect(r).toEqual({ design: 'contemporary', portraits: 41, cases: 12, ruin: false, path: true, doorShut: true })
-  // Futuristic: the same exhibits, plus the effects, with the owl hologram turning
+  // Futuristic: the same exhibits, plus the effects (no hologram owl)
   await page.goto('/museum/classic.html?quality=simplified&design=futuristic')
   await expect(page.getByRole('button', { name: 'Enter the museum' })).toBeEnabled({ timeout: 300_000 })
   r = await page.evaluate(() => { const M = (window as unknown as { __museum: M & { design: string; museum: { isWalkable: (x: number, z: number) => boolean } } }).__museum; const s = M.state(); return { design: M.design, portraits: s.portraits, cases: s.cases, ruin: M.museum.isWalkable(-26, 14), path: M.museum.isWalkable(0, 14), doorShut: Math.abs((M.museum as unknown as { group: { getObjectByName: (n: string) => { rotation: { y: number } } } }).group.getObjectByName('Door_L_Pivot').rotation.y) < 0.01 } })
   expect(r).toEqual({ design: 'futuristic', portraits: 41, cases: 12, ruin: false, path: true, doorShut: true })
-  const owl = () => page.evaluate(() => (window as unknown as { __museum: { museum: { group: { getObjectByName: (n: string) => { quaternion: { y: number } } | undefined } } } }).__museum.museum.group.getObjectByName('Holo_CSP_Owl')!.quaternion.y)
-  const y0 = await owl()
-  await expect.poll(owl, { timeout: 60_000 }).not.toBeCloseTo(y0, 2)
+  const holo = await page.evaluate(() => { let n = 0; (window as unknown as { __museum: { museum: { group: { traverse: (f: (o: { name: string }) => void) => void } } } }).__museum.museum.group.traverse(o => { if (/^Holo/.test(o.name)) n++ }); return n })
+  expect(holo).toBe(0)
 })
 
 test('quality: light under 760 px or with Lightweight mode; reduced motion opens the doors at once', async ({ page }) => {

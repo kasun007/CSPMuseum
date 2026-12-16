@@ -12,7 +12,7 @@ import { dirname, join, relative } from 'node:path'
 const root = process.cwd()
 const src = join(root, 'design', 'museum')
 const dest = join(root, 'public', 'museum')
-const files = ['index.html', 'classic.html', 'app', 'contemporary', 'futuristic', 'audio', 'data.js', 'media.json', 'assets', 'src', 'vendor', 'museum', 'museum-ancient', 'museum-contemporary', 'museum-futuristic', 'portraits', 'covers']
+const files = ['index.html', 'classic.html', 'app', 'contemporary', 'futuristic', 'audio', 'data.js', 'media.json', 'assets', 'src', 'vendor', 'museum', 'museum-ancient', 'museum-contemporary', 'museum-futuristic', 'portraits', 'covers', 'shared']
 const skip = (rel) => /^museum[\\/][^\\/]+\.json$/.test(rel) || /(^|[\\/])\.DS_Store$/.test(rel)
 
 rmSync(join(root, 'public', 'walkthrough'), { recursive: true, force: true }) // the earlier walkthrough, removed

@@ -29,7 +29,9 @@ export const TIME_ORDER = ['morning', 'sunset', 'night'];
 export function createEnvironment({ scene, renderer, mobile, shadows = true }) {
   const hdr = new HDRLoader();
   const skies = new Map();
+  // phones: a 512 × 256 copy of the same sky (scripts/hdr-resize.py; about 0.33 MB instead of 1.2–1.4 MB)
   const loadSky = url => {
+    if (mobile) url = url.replace(/_1k\.hdr$/, '_512.hdr');
     if (!skies.has(url)) skies.set(url, hdr.loadAsync(url).then(t => { t.mapping = THREE.EquirectangularReflectionMapping; return t; }));
     return skies.get(url);
   };

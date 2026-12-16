@@ -154,8 +154,8 @@ function prewarm(obj) {
   obj.visible = vis;
 }
 
-// ---- no hologram owl: the hologram (the owl, its wings, eyes, portal, beam, halo and rings) is taken out of
-// future-effects.glb as it loads, with its animations; the step glows stay
+// ---- no hologram owl: future-effects.glb no longer has it (scripts/glb-tools.py strip); in case an older or
+// re-exported copy still does, the hologram (owl, wings, eyes, portal, beam, halo, rings) is taken out as it loads
 const HOLO = /^Holo(Owl|_)/;
 function removeHologram(root, gltf) {
   const gone = [];
